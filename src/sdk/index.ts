@@ -164,6 +164,8 @@ export const sys = {
       call<number>('proc.spawn', args === undefined ? [appId] : [appId, args]),
     open: (target: string): Promise<number> => call<number>('proc.open', [target]),
     kill: (pid: number): Promise<void> => call<void>('proc.kill', [pid]),
+    list: (): Promise<{ pid: number; appId: string; state: string; calls: number; files: number; startedAt: number }[]> =>
+      call('proc.list', []),
     exit: (code?: number): Promise<never> =>
       call<never>('proc.exit', code === undefined ? [] : [code]),
   },

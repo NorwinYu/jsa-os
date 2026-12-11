@@ -165,6 +165,17 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
 
   table.set('clipboard.read', () => kernel.clipboardRead());
 
+  table.set('proc.list', () =>
+    kernel.procs.list().map((proc) => ({
+      pid: proc.pid,
+      appId: proc.appId,
+      state: proc.state,
+      calls: proc.syscallCount,
+      files: proc.fds.size,
+      startedAt: proc.startedAt,
+    })),
+  );
+
   table.set('notify', (proc, args) => {
     const title = argString(args, 0, 'title').slice(0, 120);
     const body = args[1] === undefined ? '' : argString(args, 1, 'body').slice(0, 400);

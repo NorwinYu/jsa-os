@@ -9079,6 +9079,7 @@ var ee = {
 		spawn: (e, t) => _("proc.spawn", t === void 0 ? [e] : [e, t]),
 		open: (e) => _("proc.open", [e]),
 		kill: (e) => _("proc.kill", [e]),
+		list: () => _("proc.list", []),
 		exit: (e) => _("proc.exit", e === void 0 ? [] : [e])
 	},
 	images: {
@@ -9272,6 +9273,15 @@ var ee = {
 	"set.quietTo": ["到", "To"],
 	"set.quietHint": ["时间段内通知只记录、不弹吐司。", "Notifications are recorded but not shown during this window."],
 	"set.quietClear": ["清除", "Clear"],
+	"act.title": ["活动监视器", "Activity Monitor"],
+	"act.summary": ["{procs} 个进程 · {calls} 次系统调用", "{procs} processes · {calls} syscalls"],
+	"act.app": ["应用", "App"],
+	"act.state": ["状态", "State"],
+	"act.calls": ["调用", "Calls"],
+	"act.files": ["文件", "Files"],
+	"act.uptime": ["运行时长", "Uptime"],
+	"act.empty": ["没有进程", "No processes"],
+	"act.hint": ["每 2 秒自动刷新。", "Refreshes every 2 seconds."],
 	"dock.newWindow": ["新建窗口", "New window"],
 	"dock.quit": ["退出", "Quit"],
 	"dock.forceQuit": ["强制退出", "Force quit"],

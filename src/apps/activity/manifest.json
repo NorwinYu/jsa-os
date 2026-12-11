@@ -1,0 +1,9 @@
+{
+  "id": "activity",
+  "name": "活动监视器",
+  "nameEn": "Activity Monitor",
+  "version": "0.1.0",
+  "window": { "width": 620, "height": 420, "minWidth": 460, "minHeight": 300 },
+  "opens": [],
+  "permissions": { "fs": [], "spawn": false }
+}
