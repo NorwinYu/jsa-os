@@ -22,7 +22,7 @@ const ERROR_TEXT: Record<string, string> = {
 const HELP = [
   'help                显示帮助',
   'pwd                 显示当前目录',
-  'ls [目录]           列出目录内容',
+  'ls [-l] [目录]      列出目录内容，-l 显示修改时间',
   'cd [目录]           切换目录，不带参数回到 /home',
   'cat [文件]          显示文件内容，没有参数时读取管道输入',
   'mkdir <目录>        新建目录',
@@ -32,7 +32,7 @@ const HELP = [
   'cp <源> <目标>      复制文件',
   'echo <文本> [>|>> 文件]  输出文本，可重定向',
   'open <路径>         用合适的应用打开',
-  'grep <模式> [文件]  过滤行，可作为管道下游',
+  'grep [-i] [-v] [-n] <模式> [文件]  过滤行：忽略大小写/反选/行号',
   'wc                  统计行数、单词数、字节数',
   'sort                排序输入行',
   'uniq                去掉相邻重复行',
@@ -40,7 +40,7 @@ const HELP = [
   'tail [-n 行数]      显示后几行（默认 10）',
   'tree [目录]         递归显示目录结构',
   'du [目录]           统计各目录/文件占用的字节数',
-  'find <目录> [模式]  递归查找，模式支持 * 和 ?',
+  'find [目录] [-name 模式] [-type f|d]  递归查找，模式支持 * 和 ?',
   'export NAME=值      设置环境变量，export 列出全部',
   'source [文件]       执行配置文件，默认 /home/.shellrc',
   'unset NAME          删除环境变量',
@@ -263,7 +263,9 @@ function App() {
         return '';
       }
       case 'ls': {
-        const target = absolute(args[0] ?? '.');
+        const long = args.includes('-l');
+        const rest = args.filter((arg) => !arg.startsWith('-'));
+        const target = absolute(rest[0] ?? '.');
         const entries = await sys.fs.readdir(target);
         entries.sort((a, b) => {
           if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
@@ -273,7 +275,8 @@ function App() {
         return entries
           .map((entry) => {
             const size = entry.type === 'dir' ? '-' : `${entry.size} B`;
-            return `${entry.type === 'dir' ? 'd' : '-'} ${size.padStart(9)}  ${entry.name}${entry.type === 'dir' ? '/' : ''}`;
+            const when = long ? `  ${new Date(entry.mtime).toLocaleString('zh-CN', { hour12: false })}` : '';
+            return `${entry.type === 'dir' ? 'd' : '-'} ${size.padStart(9)}${when}  ${entry.name}${entry.type === 'dir' ? '/' : ''}`;
           })
           .join('\n');
       }
@@ -337,18 +340,40 @@ function App() {
         return `已启动进程 ${pid}`;
       }
       case 'grep': {
-        if (!args[0]) throw new Error('用法：grep <模式> [文件]');
-        const input = await readStdinOrFile(args[1], stdin);
-        return linesOf(input)
-          .filter((line) => line.includes(args[0] as string))
-          .join('\n');
+        let ignoreCase = false;
+        let invert = false;
+        let numbers = false;
+        const rest: string[] = [];
+        for (const arg of args) {
+          if (arg === '-i') ignoreCase = true;
+          else if (arg === '-v') invert = true;
+          else if (arg === '-n') numbers = true;
+          else if (arg.startsWith('-') && arg.length > 1) throw new Error(`grep 不认识的选项：${arg}`);
+          else rest.push(arg);
+        }
+        const pattern = rest[0];
+        if (!pattern) throw new Error('用法：grep [-i] [-v] [-n] <模式> [文件]');
+        const input = await readStdinOrFile(rest[1], stdin);
+        const needle = ignoreCase ? pattern.toLowerCase() : pattern;
+        const output: string[] = [];
+        linesOf(input).forEach((line, index) => {
+          const haystack = ignoreCase ? line.toLowerCase() : line;
+          const hit = haystack.includes(needle);
+          if (hit !== invert) output.push(numbers ? `${index + 1}:${line}` : line);
+        });
+        return output.join('\n');
       }
       case 'wc': {
-        const input = await readStdinOrFile(args[0], stdin);
-        const lines = linesOf(input).length;
-        const words = input.trim() === '' ? 0 : input.trim().split(/\s+/).length;
-        const bytes = new TextEncoder().encode(input).length;
-        return `${lines} 行  ${words} 词  ${bytes} 字节`;
+        const flags = args.filter((arg) => arg.startsWith('-'));
+        const rest = args.filter((arg) => !arg.startsWith('-'));
+        const input = await readStdinOrFile(rest[0], stdin);
+        const countLines = linesOf(input).length;
+        const countWords = input.trim() === '' ? 0 : input.trim().split(/\s+/).length;
+        const countBytes = new TextEncoder().encode(input).length;
+        if (flags.length === 0) return `${countLines} 行  ${countWords} 词  ${countBytes} 字节`;
+        return flags
+          .map((flag) => (flag === '-l' ? `${countLines}` : flag === '-w' ? `${countWords}` : flag === '-c' ? `${countBytes}` : `未知选项 ${flag}`))
+          .join(' ');
       }
       case 'sort': {
         const input = await readStdinOrFile(args[0], stdin);
@@ -423,26 +448,50 @@ function App() {
         return rows.join('\n');
       }
       case 'find': {
-        const start = absolute(args[0] ?? '.');
-        const pattern = args[1];
+        let start = '.';
+        let pattern: string | undefined;
+        let only: 'file' | 'dir' | undefined;
+        for (let index = 0; index < args.length; index += 1) {
+          const value = args[index] as string;
+          if (value === '-name') {
+            pattern = args[index + 1];
+            index += 1;
+          } else if (value === '-type') {
+            const type = args[index + 1];
+            if (type === 'f') only = 'file';
+            else if (type === 'd') only = 'dir';
+            index += 1;
+          } else if (index === 0) {
+            start = value;
+          } else if (pattern === undefined) {
+            pattern = value;
+          }
+        }
+        const base = absolute(start);
         const matcher = pattern
-          ? new RegExp(
-              '^' +
-                pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') +
-                '$',
-              'i',
-            )
+          ? /[*?]/.test(pattern)
+            ? new RegExp(
+                '^' +
+                  pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') +
+                  '$',
+                'i',
+              )
+            : null
           : null;
+        const matchesName = (name: string): boolean => {
+          if (pattern === undefined) return true;
+          return matcher ? matcher.test(name) : name.toLowerCase().includes(pattern.toLowerCase());
+        };
         const found: string[] = [];
         const walk = async (dir: string, depth: number): Promise<void> => {
           if (depth > 16) return;
           for (const entry of await sys.fs.readdir(dir)) {
             const full = path.join(dir, entry.name);
-            if (!matcher || matcher.test(entry.name)) found.push(full);
+            if (matchesName(entry.name) && (!only || only === entry.type)) found.push(full);
             if (entry.type === 'dir') await walk(full, depth + 1);
           }
         };
-        await walk(start, 0);
+        await walk(base, 0);
         return found.length === 0 ? '（没有匹配）' : found.join('\n');
       }
       case 'export':
