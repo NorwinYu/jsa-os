@@ -4,6 +4,9 @@ import { path, sys, SysError } from '@js-anything/sdk';
 import './style.css';
 
 const MAX_SIZE = 2 * 1024 * 1024;
+const RECENT_FILE = '/home/最近文档.json';
+const RECENT_LIMIT = 8;
+
 const EXTENSIONS = ['.txt', '.md', '.json'];
 
 const ERROR_TEXT: Record<string, string> = {
@@ -28,6 +31,8 @@ function App() {
   const [dirty, setDirty] = useState(false);
   const [caret, setCaret] = useState({ line: 1, column: 1 });
   const [busy, setBusy] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const valueRef = useRef(value);
   const pathRef = useRef(current);
@@ -53,6 +58,14 @@ function App() {
     void sys.dialog.message({ title: '操作失败', message: describe(err), kind: 'error' });
   };
 
+  const remember = (target: string): void => {
+    setRecent((previous) => {
+      const next = [target, ...previous.filter((item) => item !== target)].slice(0, RECENT_LIMIT);
+      void sys.fs.writeText(RECENT_FILE, JSON.stringify(next, null, 2)).catch(() => {});
+      return next;
+    });
+  };
+
   const load = async (target: string): Promise<void> => {
     try {
       const stat = await sys.fs.stat(target);
@@ -69,6 +82,7 @@ function App() {
       setCurrent(target);
       setDirty(false);
       setCaret({ line: 1, column: 1 });
+      remember(target);
     } catch (err) {
       showError(err);
     }
@@ -85,6 +99,7 @@ function App() {
       await sys.fs.writeText(target, valueRef.current);
       setCurrent(target);
       setDirty(false);
+      remember(target);
       return true;
     } catch (err) {
       if (err instanceof SysError && err.code === 'ENOSPC') {
@@ -131,6 +146,33 @@ function App() {
     return true;
   };
 
+  const openRecent = async (target: string): Promise<void> => {
+    setMenuOpen(false);
+    if (busyRef.current) return;
+    if (target === pathRef.current) return;
+    if (!(await confirmDiscard())) return;
+    setBusy(true);
+    try {
+      await load(target);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const text = await sys.fs.readText(RECENT_FILE);
+        const parsed = JSON.parse(text) as unknown;
+        if (Array.isArray(parsed)) {
+          setRecent(parsed.filter((item): item is string => typeof item === 'string' && item.startsWith('/')).slice(0, RECENT_LIMIT));
+        }
+      } catch {
+        // No recent list yet.
+      }
+    })();
+  }, []);
+
   const openFile = async (): Promise<void> => {
     if (busyRef.current) return;
     if (!(await confirmDiscard())) return;
@@ -174,6 +216,34 @@ function App() {
         <button type="button" className="te-button" onClick={() => void saveAs()}>
           另存为
         </button>
+        <div className="te-menu-wrap">
+          <button type="button" className="te-button" onClick={() => setMenuOpen((open) => !open)}>
+            最近
+          </button>
+          {menuOpen ? (
+            <>
+              <div className="te-menu-backdrop" onClick={() => setMenuOpen(false)} />
+              <div className="te-menu">
+                {recent.length === 0 ? (
+                  <div className="te-menu-empty">还没有打开过文件</div>
+                ) : (
+                  recent.map((target) => (
+                    <button
+                      key={target}
+                      type="button"
+                      className="te-menu-item"
+                      title={target}
+                      onClick={() => void openRecent(target)}
+                    >
+                      <span className="te-menu-name">{path.basename(target)}</span>
+                      <span className="te-menu-path">{target}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </>
+          ) : null}
+        </div>
         <span className="te-path">{current ?? '未命名'}</span>
       </div>
 
