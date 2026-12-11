@@ -32,6 +32,38 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   );
 
   const [notes, setNotes] = useState<{ id: number; appId: string; title: string; body: string; at: number }[]>([]);
+  const notesLoaded = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      for (let attempt = 0; attempt < 20 && !cancelled; attempt += 1) {
+        try {
+          const raw = await kernel.vfs.readFile('/home/.notifications.json');
+          const parsed = JSON.parse(new TextDecoder().decode(raw)) as typeof notes;
+          if (Array.isArray(parsed) && parsed.length > 0 && !cancelled) {
+            setNotes(parsed.slice(0, 50));
+            setUnread(parsed.length);
+            break;
+          }
+        } catch {
+          // Not booted yet, or nothing persisted.
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      notesLoaded.current = true;
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [kernel]);
+
+  const persistNotes = (list: typeof notes): void => {
+    void kernel.vfs
+      .writeFile('/home/.notifications.json', new TextEncoder().encode(JSON.stringify(list.slice(0, 50), null, 2)))
+      .catch(() => undefined);
+  };
+
   const [unread, setUnread] = useState(0);
   const [centerOpen, setCenterOpen] = useState(false);
 
@@ -41,7 +73,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
       if (event.type !== 'notify') return;
       const data = event.data as { appId: string; title: string; body: string; at: number };
       const note = { id: event.seq, ...data };
-      setNotes((previous) => [note, ...previous].slice(0, 50));
+      setNotes((previous) => {
+        const next = [note, ...previous].slice(0, 50);
+        persistNotes(next);
+        return next;
+      });
       setUnread((value) => value + 1);
       window.setTimeout(() => {
         setNotes((previous) => previous.filter((item) => item.id !== note.id));
