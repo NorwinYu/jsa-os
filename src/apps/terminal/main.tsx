@@ -976,7 +976,11 @@ function App() {
     }
     setBusy(true);
     try {
-      await run(value);
+      const lines = value.split('\n');
+      for (const line of lines) {
+        if (line.trim() === '') continue;
+        await run(line);
+      }
     } finally {
       setBusy(false);
       inputRef.current?.focus();
