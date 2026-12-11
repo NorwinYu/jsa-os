@@ -265,16 +265,29 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                   {notes.length === 0 ? (
                     <div className="notify-empty">{tr(state.language, 'notify.empty')}</div>
                   ) : (
-                    notes.map((note) => (
-                      <div key={note.id} className="notify-item">
-                        <div className="notify-item-title">{note.title}</div>
-                        {note.body ? <div className="notify-body">{note.body}</div> : null}
-                        <div className="notify-time">
-                          {state.apps.find((app) => app.id === note.appId)?.name ?? note.appId} ·{' '}
-                          {new Date(note.at).toLocaleTimeString(state.language === 'en' ? 'en-US' : 'zh-CN', { hour12: false })}
-                        </div>
-                      </div>
-                    ))
+                    notes.map((note) => {
+                      const app = state.apps.find((item) => item.id === note.appId);
+                      return (
+                        <button
+                          type="button"
+                          key={note.id}
+                          className="notify-item"
+                          onClick={() => {
+                            if (app) shell.launch(app.id);
+                            setCenterOpen(false);
+                          }}
+                        >
+                          <div className="notify-item-title">{note.title}</div>
+                          {note.body ? <div className="notify-body">{note.body}</div> : null}
+                          <div className="notify-time">
+                            {app ? (state.language === 'en' && app.nameEn ? app.nameEn : app.name) : note.appId} ·{' '}
+                            {new Date(note.at).toLocaleTimeString(state.language === 'en' ? 'en-US' : 'zh-CN', {
+                              hour12: false,
+                            })}
+                          </div>
+                        </button>
+                      );
+                    })
                   )}
                 </div>
               </div>

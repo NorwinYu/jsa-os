@@ -1506,8 +1506,20 @@ html[data-theme='dark'] .fd-replace {
 }
 
 .notify-item {
-  padding: 8px 12px;
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.notify-item:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .notify-item-title {
