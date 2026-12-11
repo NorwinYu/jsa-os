@@ -116,6 +116,16 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
             className="menu-item"
             onClick={() => {
               setMenuOpen(false);
+              shell.lock();
+            }}
+          >
+            锁定屏幕
+          </button>
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              setMenuOpen(false);
               void shell.toggleFullscreen();
             }}
           >

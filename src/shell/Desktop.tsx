@@ -3,6 +3,7 @@ import type { Kernel } from '../kernel/kernel';
 import { Boot } from './Boot';
 import { Dock } from './Dock';
 import { Inspector } from './Inspector';
+import { LockScreen } from './LockScreen';
 import { Menubar } from './Menubar';
 import { MessageBox } from './dialogs/MessageBox';
 import type { Shell } from './shell';
@@ -171,6 +172,8 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 <MessageBox options={state.prompt.options} onResult={(index) => shell.answerPrompt(index)} />
               </div>
             ) : null}
+
+            {state.locked && state.phase === 'ready' ? <LockScreen shell={shell} /> : null}
 
             {state.fullscreen && state.inspectorVisible ? (
               <aside id="inspector-overlay" className="inspector-panel">

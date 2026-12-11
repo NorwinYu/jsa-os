@@ -27,6 +27,7 @@ export interface ShellState {
   icons: Readonly<Record<string, string>>;
   inspectorVisible: boolean;
   fullscreen: boolean;
+  locked: boolean;
   prompt: PromptRequest | null;
 }
 
@@ -64,6 +65,7 @@ export class Shell implements WindowHost {
     icons: {},
     inspectorVisible: true,
     fullscreen: false,
+    locked: true,
     prompt: null,
   };
 
@@ -186,6 +188,16 @@ export class Shell implements WindowHost {
       console.error('boot failed', err);
       this.patch({ phase: 'error', error: err instanceof Error ? err.message : String(err) });
     }
+  }
+
+  /** Show the login screen and drop window focus. */
+  lock(): void {
+    this.wm.clearFocus();
+    this.patch({ locked: true });
+  }
+
+  unlock(): void {
+    this.patch({ locked: false });
   }
 
   /** Reflect the accent colour in a CSS variable every style can read. */

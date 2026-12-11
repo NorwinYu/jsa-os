@@ -1286,3 +1286,83 @@ html[data-theme='dark'] .fd-replace {
   background: rgba(255, 159, 10, 0.16);
   color: #ffd60a;
 }
+
+/* ---- lock screen ------------------------------------------------------- */
+
+#lock-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 9550;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.22), transparent 55%),
+    linear-gradient(160deg, #44557a 0%, #2b3550 50%, #14181f 100%);
+  backdrop-filter: blur(18px);
+  user-select: none;
+}
+
+.lock-clock {
+  font-size: 72px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lock-date {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 22px;
+}
+
+.lock-user {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.lock-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.lock-name {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.lock-unlock {
+  margin-top: 14px;
+  padding: 6px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: default;
+}
+
+.lock-unlock:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.lock-hint {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
