@@ -87,16 +87,24 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
     const fileHits = files
       .filter((path) => path.toLowerCase().includes(needle) || textIndex.some((entry) => entry.path === path && entry.text.toLowerCase().includes(needle)))
       .slice(0, 8)
-      .map((path) => ({
-        kind: 'file' as const,
-        id: `file-${path}`,
-        title: path.slice(path.lastIndexOf('/') + 1),
-        subtitle: path,
-        open: () => {
-          void kernel.openPathAsShell(path).catch(() => undefined);
-          onClose();
-        },
-      }));
+      .map((path) => {
+        const body = textIndex.find((entry) => entry.path === path)?.text ?? '';
+        const at = needle === '' ? -1 : body.toLowerCase().indexOf(needle);
+        const snippet =
+          at < 0
+            ? ''
+            : `${at > 16 ? '…' : ''}${body.slice(Math.max(0, at - 16), at + needle.length + 24).replace(/\s+/g, ' ')}${at + needle.length + 24 < body.length ? '…' : ''}`;
+        return {
+          kind: 'file' as const,
+          id: `file-${path}`,
+          title: path.slice(path.lastIndexOf('/') + 1),
+          subtitle: snippet === '' ? path : `${path} · ${snippet}`,
+          open: () => {
+            void kernel.openPathAsShell(path).catch(() => undefined);
+            onClose();
+          },
+        };
+      });
     return [...appHits, ...contentHits, ...fileHits];
   }, [apps, files, contents, textIndex, language, query, kernel, onClose, shell]);
 
