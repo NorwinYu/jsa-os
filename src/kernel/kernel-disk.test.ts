@@ -318,7 +318,11 @@ describe('Kernel with a disk', () => {
     kernel.updateSettings({ theme: 'light' });
     await sleep(20);
     expect(received).toContainEqual(
-      expect.objectContaining({ type: 'event', event: 'theme.change', data: { theme: 'light' } }),
+      expect.objectContaining({
+        type: 'event',
+        event: 'theme.change',
+        data: expect.objectContaining({ theme: 'light', accent: 'blue' }),
+      }),
     );
   });
 
