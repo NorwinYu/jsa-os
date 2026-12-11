@@ -149,6 +149,8 @@ const HELP = [
   'df                  显示磁盘用量',
   'date                显示当前时间',
   'whoami              显示当前进程',
+  'ps                  列出进程（PID/应用/状态/调用数/文件/运行时长）',
+  'kill <pid>          结束进程',
   'clear               清屏',
   'exit                退出终端',
   '',
@@ -541,6 +543,21 @@ function App() {
         setConsoleSession({ pid, ttyId });
         print(`pi 已在终端内启动（pid ${pid}，tty ${ttyId}），exit 退出`);
         return '';
+      }
+      case 'ps': {
+        const list = await sys.proc.list();
+        const header = 'PID   APP            STATE     CALLS  FILES  UPTIME';
+        const rows = list.map((proc) => {
+          const uptime = Math.max(0, Math.round((Date.now() - proc.startedAt) / 1000));
+          return `${String(proc.pid).padEnd(5)} ${proc.appId.padEnd(14)} ${proc.state.padEnd(9)} ${String(proc.calls).padEnd(6)} ${String(proc.files).padEnd(6)} ${uptime}s`;
+        });
+        return [header, ...rows].join('\n');
+      }
+      case 'kill': {
+        const pid = Number(args[0]);
+        if (!Number.isInteger(pid) || pid <= 0) throw new Error(tf('用法：kill <pid>'));
+        await sys.proc.kill(pid);
+        return `${tf('已结束进程')} ${pid}`;
       }
       case 'date':
         return new Date().toLocaleString('zh-CN', { hour12: false });
