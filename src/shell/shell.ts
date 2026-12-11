@@ -28,6 +28,7 @@ export interface ShellState {
   inspectorVisible: boolean;
   fullscreen: boolean;
   locked: boolean;
+  wallpaper: string | null;
   prompt: PromptRequest | null;
 }
 
@@ -66,6 +67,7 @@ export class Shell implements WindowHost {
     inspectorVisible: true,
     fullscreen: false,
     locked: true,
+    wallpaper: null,
     prompt: null,
   };
 
@@ -218,6 +220,7 @@ export class Shell implements WindowHost {
       element.style.backgroundImage = '';
       element.style.backgroundSize = '';
       element.style.backgroundPosition = '';
+      this.patch({ wallpaper: null });
       return;
     }
     try {
@@ -229,10 +232,12 @@ export class Shell implements WindowHost {
       element.style.backgroundImage = `url("${url}")`;
       element.style.backgroundSize = 'cover';
       element.style.backgroundPosition = 'center';
+      this.patch({ wallpaper: url });
     } catch {
       element.style.backgroundImage = '';
       element.style.backgroundSize = '';
       element.style.backgroundPosition = '';
+      this.patch({ wallpaper: null });
     }
   }
 

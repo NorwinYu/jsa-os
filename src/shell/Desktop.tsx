@@ -173,7 +173,9 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               </div>
             ) : null}
 
-            {state.locked && state.phase === 'ready' ? <LockScreen shell={shell} /> : null}
+            {state.locked && state.phase === 'ready' ? (
+              <LockScreen shell={shell} wallpaper={state.wallpaper} />
+            ) : null}
 
             {state.fullscreen && state.inspectorVisible ? (
               <aside id="inspector-overlay" className="inspector-panel">

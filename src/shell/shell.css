@@ -1304,6 +1304,25 @@ html[data-theme='dark'] .fd-replace {
     linear-gradient(160deg, #44557a 0%, #2b3550 50%, #14181f 100%);
   backdrop-filter: blur(18px);
   user-select: none;
+  animation: lock-in 220ms ease-out;
+  transition: opacity 260ms ease, transform 260ms ease;
+}
+
+#lock-screen.is-leaving {
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+@keyframes lock-in {
+  from {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .lock-clock {
