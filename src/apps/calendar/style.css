@@ -1,0 +1,123 @@
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 13px;
+  color: #1d1d1f;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #fff;
+}
+
+.cal {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px 12px 12px;
+}
+
+.cal-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.cal-nav {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: #f2f2f4;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: default;
+}
+
+.cal-nav:hover {
+  background: #e8e8ec;
+}
+
+.cal-month {
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 120px;
+  text-align: center;
+}
+
+.cal-today {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  color: #8e8e93;
+  font-size: 11px;
+  text-align: center;
+  padding-bottom: 4px;
+}
+
+.cal-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap: 2px;
+}
+
+.cal-day {
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 13px;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-day:hover {
+  background: #f2f2f4;
+}
+
+.cal-day.is-other {
+  color: #c7c7cc;
+}
+
+.cal-day.is-today {
+  color: #0a84ff;
+  font-weight: 700;
+}
+
+.cal-day.is-selected {
+  background: #0a84ff;
+  color: #fff;
+  font-weight: 600;
+}
+
+.cal-footer {
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  color: #6e6e73;
+  font-size: 12px;
+  text-align: center;
+}

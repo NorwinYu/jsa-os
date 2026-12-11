@@ -1,0 +1,8 @@
+{
+  "id": "calendar",
+  "name": "日历",
+  "version": "0.1.0",
+  "window": { "width": 440, "height": 440, "minWidth": 340, "minHeight": 340 },
+  "opens": [],
+  "permissions": { "fs": [], "spawn": false }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "imageviewer",
+  "name": "预览",
+  "version": "0.1.0",
+  "window": { "width": 720, "height": 520, "minWidth": 360, "minHeight": 300 },
+  "opens": [".png"],
+  "permissions": { "fs": ["/home", "/tmp"], "spawn": false }
+}
