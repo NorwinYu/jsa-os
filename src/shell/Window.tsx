@@ -149,12 +149,13 @@ export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowPr
             if (frame.contentWindow) kernel.containerLoaded(win.pid, frame.contentWindow);
           }}
         />
-        {win.dialog ? (
-          <div className="wm-dialog-layer">
-            <Dialog request={win.dialog} onResult={(result) => onDialogResult(win.pid, result)} />
-          </div>
-        ) : null}
       </div>
+
+      {win.dialog ? (
+        <div className="wm-dialog-layer">
+          <Dialog request={win.dialog} kernel={kernel} onResult={(result) => onDialogResult(win.pid, result)} />
+        </div>
+      ) : null}
 
       {win.state === 'maximized'
         ? null

@@ -199,3 +199,11 @@ export const sys = {
 
 export const path = pathTools;
 export { SysError };
+export type {
+  DirEntry,
+  MessageOptions,
+  OpenFileOptions,
+  SaveFileOptions,
+  Stat,
+  StatFs,
+} from '../shared/protocol';

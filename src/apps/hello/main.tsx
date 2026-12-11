@@ -61,6 +61,42 @@ function App() {
         <button
           type="button"
           onClick={() =>
+            void run('dialog.openFile', async () => {
+              const chosen = await sys.dialog.openFile({ startDir: '/home/文档' });
+              if (!chosen) return '已取消';
+              await sys.fs.stat(chosen);
+              return `${chosen}（已授权）`;
+            })
+          }
+        >
+          dialog.openFile
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            void run('dialog.saveFile', async () => {
+              const chosen = await sys.dialog.saveFile({ defaultName: '未命名.txt', extensions: ['.txt'] });
+              return chosen ?? '已取消';
+            })
+          }
+        >
+          dialog.saveFile
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            void run('fs.writeFile', async () => {
+              await sys.fs.writeText('/home/hello.txt', `来自 Hello 的 ${new Date().toISOString()}\n`);
+              const text = await sys.fs.readText('/home/hello.txt');
+              return `已写入并读回 ${text.length} 个字符`;
+            })
+          }
+        >
+          fs.writeFile
+        </button>
+        <button
+          type="button"
+          onClick={() =>
             void run('proc.spawn', async () => {
               const pid = await sys.proc.spawn('hello');
               return `新进程 ${pid}`;

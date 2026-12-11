@@ -196,7 +196,10 @@ body {
 
 .wm-dialog-layer {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 28px;
+  bottom: 0;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -520,6 +523,10 @@ body {
   color: #fff;
 }
 
+.msgbox-button:disabled {
+  opacity: 0.45;
+}
+
 /* ---- boot ------------------------------------------------------------- */
 
 .boot {
@@ -801,4 +808,206 @@ body {
   gap: 2px 10px;
   color: #d1d1d6;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- file dialog ------------------------------------------------------ */
+
+.file-dialog {
+  flex: none;
+  width: 560px;
+  height: 380px;
+  display: flex;
+  flex-direction: column;
+  background: #f7f7f8;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  outline: none;
+}
+
+.fd-title {
+  padding: 10px 14px 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fd-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 8px;
+  font-size: 12px;
+  color: #3a3a3c;
+}
+
+.fd-name {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 5px;
+  font: inherit;
+}
+
+.fd-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.fd-sidebar {
+  width: 118px;
+  flex: none;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.fd-side-item {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: default;
+}
+
+.fd-side-item.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.fd-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fd-path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #555;
+}
+
+.fd-up {
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  cursor: default;
+}
+
+.fd-up:disabled {
+  color: #aaa;
+}
+
+.fd-path-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fd-list {
+  flex: 1;
+  overflow: auto;
+}
+
+.fd-row {
+  display: grid;
+  grid-template-columns: 1fr 128px 74px;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: default;
+}
+
+.fd-row-head {
+  position: sticky;
+  top: 0;
+  color: #8e8e93;
+  background: #f7f7f8;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.fd-row.is-selected {
+  background: var(--accent);
+  color: #fff;
+}
+
+.fd-row.is-disabled {
+  opacity: 0.4;
+}
+
+.fd-col-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fd-kind {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #c7c7cc;
+  flex: none;
+}
+
+.fd-kind.is-dir {
+  background: #febc2e;
+}
+
+.fd-col-date,
+.fd-col-size {
+  text-align: right;
+  color: #6e6e73;
+}
+
+.fd-row.is-selected .fd-col-date,
+.fd-row.is-selected .fd-col-size {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.fd-empty {
+  padding: 18px;
+  text-align: center;
+  color: #8e8e93;
+}
+
+.fd-error {
+  padding: 4px 14px;
+  color: #d70015;
+  font-size: 12px;
+}
+
+.fd-replace {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  background: #fff3cd;
+}
+
+.fd-footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.fd-spacer {
+  flex: 1;
 }

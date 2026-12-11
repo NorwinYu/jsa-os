@@ -1,4 +1,6 @@
 import { SysError } from '../shared/errors';
+import { normalize } from '../shared/path';
+import type { OpenFileOptions, SaveFileOptions } from '../shared/protocol';
 import type { Process } from './process';
 import type { Kernel } from './kernel';
 
@@ -73,6 +75,45 @@ function messageOptions(raw: unknown): { title: string; message?: string; button
   }
 
   return { title, ...(message === undefined ? {} : { message }), ...(buttonList === undefined ? {} : { buttons: buttonList }), ...(kind === undefined ? {} : { kind }) };
+}
+
+function pathOption(raw: Record<string, unknown>, key: string): string | undefined {
+  const value = raw[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !value.startsWith('/')) throw new SysError('EINVAL', `${key} must be an absolute path`);
+  return value;
+}
+
+function extensionOption(raw: Record<string, unknown>): string[] | undefined {
+  const value = raw['extensions'];
+  if (value === undefined) return undefined;
+  const list = stringArray(value, 'extensions', 32);
+  if (list.some((item) => !item.startsWith('.'))) throw new SysError('EINVAL', 'extensions must start with a dot');
+  return list.map((item) => item.toLowerCase());
+}
+
+function openFileOptions(raw: unknown): OpenFileOptions {
+  if (raw === undefined) return {};
+  if (!isRecord(raw)) throw new SysError('EINVAL', 'options must be an object');
+  const title = raw['title'];
+  if (title !== undefined && typeof title !== 'string') throw new SysError('EINVAL', 'title must be a string');
+  const startDir = pathOption(raw, 'startDir');
+  const extensions = extensionOption(raw);
+  return {
+    ...(title === undefined ? {} : { title }),
+    ...(startDir === undefined ? {} : { startDir }),
+    ...(extensions === undefined ? {} : { extensions }),
+  };
+}
+
+function saveFileOptions(raw: unknown): SaveFileOptions {
+  const base = openFileOptions(raw);
+  if (raw === undefined) return base;
+  const defaultName = (raw as Record<string, unknown>)['defaultName'];
+  if (defaultName !== undefined && typeof defaultName !== 'string') {
+    throw new SysError('EINVAL', 'defaultName must be a string');
+  }
+  return { ...base, ...(defaultName === undefined ? {} : { defaultName }) };
 }
 
 /** Build the syscall table. Handlers validate their own arguments (spec-kernel 5.1). */
@@ -160,6 +201,32 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
   table.set('fs.unwatch', (proc, args) => {
     kernel.vfs.unwatch(proc, argString(args, 0, 'path'));
     return undefined;
+  });
+
+  table.set('dialog.openFile', async (proc, args) => {
+    const options = openFileOptions(args[0]);
+    if (proc.dialogOpen) throw new SysError('EBUSY', 'a dialog is already open');
+    proc.dialogOpen = true;
+    try {
+      const result = await kernel.host.showDialog(proc.pid, { kind: 'openFile', options });
+      if (typeof result === 'string') proc.grants.add(normalize(result));
+      return result;
+    } finally {
+      proc.dialogOpen = false;
+    }
+  });
+
+  table.set('dialog.saveFile', async (proc, args) => {
+    const options = saveFileOptions(args[0]);
+    if (proc.dialogOpen) throw new SysError('EBUSY', 'a dialog is already open');
+    proc.dialogOpen = true;
+    try {
+      const result = await kernel.host.showDialog(proc.pid, { kind: 'saveFile', options });
+      if (typeof result === 'string') proc.grants.add(normalize(result));
+      return result;
+    } finally {
+      proc.dialogOpen = false;
+    }
   });
 
   table.set('fs.statfs', () => kernel.vfs.statfs());

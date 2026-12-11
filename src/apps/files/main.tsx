@@ -1,0 +1,565 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { path, sys, SysError } from '@js-anything/sdk';
+import type { DirEntry } from '@js-anything/sdk';
+import './style.css';
+
+const SIDEBAR: { label: string; path: string }[] = [
+  { label: '个人', path: '/home' },
+  { label: '文档', path: '/home/文档' },
+  { label: '图片', path: '/home/图片' },
+  { label: '应用', path: '/apps' },
+  { label: '磁盘', path: '/' },
+];
+
+const PROTECTED = new Set(['/', '/apps', '/home', '/system', '/tmp']);
+
+const ERROR_TEXT: Record<string, string> = {
+  ENOENT: '文件或文件夹不存在',
+  EEXIST: '已有同名的项目',
+  EACCES: '没有访问权限',
+  ENOSPC: '磁盘空间不足',
+  ENOTEMPTY: '文件夹不为空',
+  EBUSY: '文件正在被使用',
+  ENAMETOOLONG: '名称太长',
+  ENOTDIR: '这不是文件夹',
+  EISDIR: '这是一个文件夹',
+};
+
+type SortKey = 'name' | 'mtime' | 'size' | 'kind';
+
+function formatDate(ms: number): string {
+  const date = new Date(ms);
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()} ${hh}:${mm}`;
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function kindOf(entry: DirEntry): string {
+  if (entry.type === 'dir') return '文件夹';
+  const extension = path.extname(entry.name);
+  if (extension === '.txt' || extension === '.md') return '文本';
+  if (extension === '.png') return 'PNG 图像';
+  if (extension === '.json') return 'JSON';
+  return '文稿';
+}
+
+function describe(err: unknown): string {
+  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? '操作失败'}（${err.code}）`;
+  return '操作失败';
+}
+
+const join = (dir: string, name: string): string => (dir === '/' ? `/${name}` : `${dir}/${name}`);
+
+function App() {
+  const [cwd, setCwd] = useState('/home');
+  const [entries, setEntries] = useState<DirEntry[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>('name');
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
+  const [history, setHistory] = useState<string[]>(['/home']);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; name: string | null } | null>(null);
+  const [free, setFree] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const renamingBusy = useRef(false);
+  const cancelRename = useRef(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const showError = (err: unknown): void => {
+    void sys.dialog.message({ title: '操作失败', message: describe(err), kind: 'error' });
+  };
+
+  const refreshFree = async (): Promise<void> => {
+    try {
+      const stats = await sys.fs.statfs();
+      setFree(stats.freeBlocks * stats.blockSize);
+    } catch {
+      setFree(0);
+    }
+  };
+
+  const load = async (dir: string): Promise<void> => {
+    let target = dir;
+    try {
+      const stat = await sys.fs.stat(target);
+      if (stat.type !== 'dir') target = '/home';
+    } catch {
+      target = '/home';
+    }
+    try {
+      const list = await sys.fs.readdir(target);
+      setCwd(target);
+      setEntries(list);
+      setSelected(null);
+      setRenaming(null);
+      setNotice(null);
+      void sys.win.setTitle(target === '/' ? '磁盘' : path.basename(target));
+    } catch (err) {
+      showError(err);
+    }
+    void refreshFree();
+  };
+
+  const refresh = async (): Promise<void> => {
+    try {
+      const list = await sys.fs.readdir(cwd);
+      setEntries(list);
+      setSelected((current) => (current && list.some((entry) => entry.name === current) ? current : null));
+      void refreshFree();
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  useEffect(() => {
+    void load(sys.args[0] ?? '/home');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Watch the current directory; re-read it when anything changes.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        await sys.fs.watch(cwd);
+      } catch {
+        // Watching is best effort.
+      }
+      if (!alive) return;
+    })();
+    return () => {
+      alive = false;
+      void sys.fs.unwatch(cwd).catch(() => {});
+    };
+  }, [cwd]);
+
+  useEffect(() => {
+    return sys.on('fs.change', (data) => {
+      const dir = (data as { dir?: string } | undefined)?.dir;
+      if (dir === cwd) void refresh();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cwd]);
+
+  const sorted = useMemo(() => {
+    const list = [...entries];
+    list.sort((a, b) => {
+      if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+      let cmp = 0;
+      if (sortKey === 'name') cmp = a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
+      else if (sortKey === 'mtime') cmp = a.mtime - b.mtime;
+      else if (sortKey === 'size') cmp = a.size - b.size;
+      else cmp = kindOf(a).localeCompare(kindOf(b), 'zh-Hans-CN');
+      if (cmp === 0) cmp = a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
+      return cmp * sortDir;
+    });
+    return list;
+  }, [entries, sortKey, sortDir]);
+
+  const navigate = (dir: string): void => {
+    const next = [...history.slice(0, historyIndex + 1), dir];
+    setHistory(next);
+    setHistoryIndex(next.length - 1);
+    void load(dir);
+  };
+
+  const back = (): void => {
+    if (historyIndex <= 0) return;
+    const index = historyIndex - 1;
+    setHistoryIndex(index);
+    void load(history[index] as string);
+  };
+
+  const forward = (): void => {
+    if (historyIndex >= history.length - 1) return;
+    const index = historyIndex + 1;
+    setHistoryIndex(index);
+    void load(history[index] as string);
+  };
+
+  const up = (): void => {
+    if (cwd === '/') return;
+    navigate(path.dirname(cwd));
+  };
+
+  const openEntry = async (entry: DirEntry): Promise<void> => {
+    if (entry.type === 'dir') {
+      navigate(join(cwd, entry.name));
+      return;
+    }
+    try {
+      await sys.proc.open(join(cwd, entry.name));
+    } catch (err) {
+      if (err instanceof SysError && err.code === 'ENOAPP') {
+        void sys.dialog.message({ title: '无法打开', message: '没有可以打开此文件的应用。', kind: 'warning' });
+        return;
+      }
+      showError(err);
+    }
+  };
+
+  const uniqueName = async (base: string, isDir: boolean): Promise<string> => {
+    for (let index = 1; index < 100; index += 1) {
+      const name =
+        index === 1 ? base : isDir ? `${base} ${index}` : `${base.replace(/\.[^.]+$/, '')} ${index}${path.extname(base)}`;
+      try {
+        await sys.fs.stat(join(cwd, name));
+      } catch {
+        return name;
+      }
+    }
+    return base;
+  };
+
+  const createNew = async (kind: 'dir' | 'file'): Promise<void> => {
+    setMenu(null);
+    try {
+      if (kind === 'dir') {
+        const name = await uniqueName('未命名文件夹', true);
+        await sys.fs.mkdir(join(cwd, name));
+        await refresh();
+        setSelected(name);
+        setRenaming({ original: name, value: name });
+      } else {
+        const name = await uniqueName('未命名.txt', false);
+        const fd = await sys.fs.open(join(cwd, name), 'w');
+        await sys.fs.close(fd);
+        await refresh();
+        setSelected(name);
+        setRenaming({ original: name, value: name });
+      }
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const commitRename = async (): Promise<void> => {
+    if (!renaming || renamingBusy.current) return;
+    if (cancelRename.current) {
+      cancelRename.current = false;
+      return;
+    }
+    const name = renaming.value.trim();
+    if (name === renaming.original) {
+      setRenaming(null);
+      return;
+    }
+    if (name === '' || name.includes('/')) {
+      setNotice('名称不能为空，也不能包含 /');
+      return;
+    }
+    renamingBusy.current = true;
+    try {
+      await sys.fs.rename(join(cwd, renaming.original), join(cwd, name));
+      setRenaming(null);
+      await refresh();
+      setSelected(name);
+    } catch (err) {
+      showError(err);
+    } finally {
+      renamingBusy.current = false;
+    }
+  };
+
+  const removeTree = async (target: string): Promise<void> => {
+    const stat = await sys.fs.stat(target);
+    if (stat.type === 'dir') {
+      for (const entry of await sys.fs.readdir(target)) await removeTree(join(target, entry.name));
+      await sys.fs.rmdir(target);
+    } else {
+      await sys.fs.unlink(target);
+    }
+  };
+
+  const removeEntry = async (entry: DirEntry): Promise<void> => {
+    setMenu(null);
+    const target = join(cwd, entry.name);
+    if (PROTECTED.has(target)) {
+      void sys.dialog.message({ title: '不能修改', message: '系统文件夹不能修改。', kind: 'warning' });
+      return;
+    }
+    const choice = await sys.dialog.message({
+      title: `要删除“${entry.name}”吗？`,
+      message: '此操作无法撤销。',
+      buttons: ['取消', '删除'],
+      kind: 'warning',
+    });
+    if (choice !== 1) return;
+
+    try {
+      await removeTree(target);
+      await refresh();
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const startRename = (entry: DirEntry): void => {
+    setMenu(null);
+    const target = join(cwd, entry.name);
+    if (PROTECTED.has(target)) {
+      void sys.dialog.message({ title: '不能修改', message: '系统文件夹不能修改。', kind: 'warning' });
+      return;
+    }
+    setRenaming({ original: entry.name, value: entry.name });
+  };
+
+  // Keyboard: arrows, Enter, Ctrl+O, Delete/Backspace.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const modifier = event.ctrlKey || event.metaKey;
+
+      if (modifier && event.code === 'KeyO') {
+        event.preventDefault();
+        const entry = sorted.find((item) => item.name === selected);
+        if (entry) void openEntry(entry);
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (sorted.length === 0) return;
+        const index = sorted.findIndex((item) => item.name === selected);
+        const next = event.key === 'ArrowDown' ? Math.min(sorted.length - 1, index + 1) : Math.max(0, index < 0 ? 0 : index - 1);
+        setSelected(sorted[next]?.name ?? null);
+        return;
+      }
+      if (event.key === 'Enter') {
+        const entry = sorted.find((item) => item.name === selected);
+        if (entry) {
+          event.preventDefault();
+          startRename(entry);
+        }
+        return;
+      }
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        const entry = sorted.find((item) => item.name === selected);
+        if (entry) {
+          event.preventDefault();
+          void removeEntry(entry);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sorted, selected, cwd]);
+
+  // Close the context menu on any outside pointer press.
+  useEffect(() => {
+    if (!menu) return;
+    const close = (): void => setMenu(null);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [menu]);
+
+  const toggleSort = (key: SortKey): void => {
+    if (key === sortKey) setSortDir((dir) => (dir === 1 ? -1 : 1));
+    else {
+      setSortKey(key);
+      setSortDir(1);
+    }
+  };
+
+  const crumbs = cwd === '/' ? [] : cwd.slice(1).split('/');
+  const atRoot = cwd === '/';
+
+  return (
+    <div className="fm" onContextMenu={(event) => event.preventDefault()}>
+      <div className="fm-toolbar">
+        <button type="button" className="fm-nav" disabled={historyIndex <= 0} onClick={back} title="后退">
+          ‹
+        </button>
+        <button type="button" className="fm-nav" disabled={historyIndex >= history.length - 1} onClick={forward} title="前进">
+          ›
+        </button>
+        <button type="button" className="fm-nav" disabled={atRoot} onClick={up} title="上一级">
+          ↑
+        </button>
+        <div className="fm-path">
+          <button type="button" className="fm-crumb" onClick={() => navigate('/')}>
+            磁盘
+          </button>
+          {crumbs.map((segment, index) => {
+            const target = '/' + crumbs.slice(0, index + 1).join('/');
+            return (
+              <span key={target} className="fm-crumb-wrap">
+                <span className="fm-crumb-sep">/</span>
+                <button type="button" className="fm-crumb" onClick={() => navigate(target)}>
+                  {segment}
+                </button>
+              </span>
+            );
+          })}
+        </div>
+        <button type="button" className="fm-action" onClick={() => void createNew('dir')}>
+          新建文件夹
+        </button>
+      </div>
+
+      <div className="fm-body">
+        <div className="fm-sidebar">
+          {SIDEBAR.map((item) => (
+            <button
+              key={item.path}
+              type="button"
+              className={`fm-side-item${cwd === item.path ? ' is-active' : ''}`}
+              onClick={() => navigate(item.path)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="fm-main"
+          ref={listRef}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            setMenu({ x: event.clientX, y: event.clientY, name: null });
+          }}
+        >
+          <div className="fm-list">
+            <div className="fm-row fm-row-head">
+              <button type="button" className="fm-col fm-col-name" onClick={() => toggleSort('name')}>
+                名称 {sortKey === 'name' ? (sortDir === 1 ? '▲' : '▼') : ''}
+              </button>
+              <button type="button" className="fm-col fm-col-date" onClick={() => toggleSort('mtime')}>
+                修改日期 {sortKey === 'mtime' ? (sortDir === 1 ? '▲' : '▼') : ''}
+              </button>
+              <button type="button" className="fm-col fm-col-size" onClick={() => toggleSort('size')}>
+                大小 {sortKey === 'size' ? (sortDir === 1 ? '▲' : '▼') : ''}
+              </button>
+              <button type="button" className="fm-col fm-col-kind" onClick={() => toggleSort('kind')}>
+                种类
+              </button>
+            </div>
+
+            {sorted.length === 0 ? (
+              <div className="fm-empty">这个文件夹是空的</div>
+            ) : (
+              sorted.map((entry) => (
+                <div
+                  key={entry.name}
+                  className={`fm-row${selected === entry.name ? ' is-selected' : ''}`}
+                  onClick={() => setSelected(entry.name)}
+                  onDoubleClick={() => void openEntry(entry)}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setSelected(entry.name);
+                    setMenu({ x: event.clientX, y: event.clientY, name: entry.name });
+                  }}
+                >
+                  <span className="fm-col fm-col-name">
+                    <span className={`fm-kind ${entry.type === 'dir' ? 'is-dir' : ''}`} />
+                    {renaming?.original === entry.name ? (
+                      <input
+                        className="fm-rename"
+                        value={renaming.value}
+                        autoFocus
+                        onChange={(event) => setRenaming({ ...renaming, value: event.target.value })}
+                        onFocus={(event) => {
+                          const dot = event.target.value.lastIndexOf('.');
+                          event.target.setSelectionRange(0, dot > 0 ? dot : event.target.value.length);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            void commitRename();
+                          } else if (event.key === 'Escape') {
+                            event.preventDefault();
+                            cancelRename.current = true;
+                            setRenaming(null);
+                          }
+                        }}
+                        onBlur={() => void commitRename()}
+                        onClick={(event) => event.stopPropagation()}
+                      />
+                    ) : (
+                      entry.name
+                    )}
+                  </span>
+                  <span className="fm-col fm-col-date">{formatDate(entry.mtime)}</span>
+                  <span className="fm-col fm-col-size">{entry.type === 'dir' ? '--' : formatSize(entry.size)}</span>
+                  <span className="fm-col fm-col-kind">{kindOf(entry)}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="fm-status">
+        <span>
+          {sorted.length} 项，可用 {formatSize(free)}
+        </span>
+        {notice ? <span className="fm-notice">{notice}</span> : null}
+      </div>
+
+      {menu ? (
+        <div className="fm-menu" style={{ left: menu.x, top: menu.y }} onPointerDown={(event) => event.stopPropagation()}>
+          {menu.name ? (
+            <>
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  const entry = sorted.find((item) => item.name === menu.name);
+                  setMenu(null);
+                  if (entry) void openEntry(entry);
+                }}
+              >
+                打开
+              </button>
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  const entry = sorted.find((item) => item.name === menu.name);
+                  setMenu(null);
+                  if (entry) startRename(entry);
+                }}
+              >
+                重命名
+              </button>
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  const entry = sorted.find((item) => item.name === menu.name);
+                  setMenu(null);
+                  if (entry) void removeEntry(entry);
+                }}
+              >
+                删除
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="menu-item" onClick={() => void createNew('dir')}>
+                新建文件夹
+              </button>
+              <button type="button" className="menu-item" onClick={() => void createNew('file')}>
+                新建文本文件
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const root = document.getElementById('root');
+if (!root) throw new Error('#root is missing');
+createRoot(root).render(<App />);
