@@ -596,6 +596,7 @@ const DICT: Record<string, [string, string]> = {
   'desktop.label': ['桌面 {n}', 'Space {n}'],
   'desktop.switch': ['切换虚拟桌面 (Alt+Shift+[ / ])', 'Switch space (Alt+Shift+[ / ])'],
   'spot.placeholder': ['搜索应用和文件…', 'Search apps and files…'],
+  'spot.recent': ['最近使用', 'recent'],
   'spot.empty': ['没有结果', 'No results'],
   'spot.apps': ['应用', 'Apps'],
   'spot.files': ['文件', 'Files'],

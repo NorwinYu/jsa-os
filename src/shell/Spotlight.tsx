@@ -31,6 +31,7 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
   const [files, setFiles] = useState<string[]>([]);
   const [contents, setContents] = useState<{ title: string; detail: string; appId: string }[]>([]);
   const [textIndex, setTextIndex] = useState<{ path: string; text: string }[]>([]);
+  const [recent, setRecent] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -129,8 +130,32 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
           },
         };
       });
-    return [...appHits, ...contentHits, ...fileHits];
-  }, [apps, files, contents, textIndex, language, query, kernel, onClose, shell]);
+    const recentHits =
+      needle === ''
+        ? recent.map((path) => ({
+            kind: 'file' as const,
+            id: `recent-${path}`,
+            title: path.slice(path.lastIndexOf('/') + 1),
+            subtitle: `${path} · ${tr(language, 'spot.recent')}`,
+            open: () => {
+              void kernel.openPathAsShell(path).catch(() => undefined);
+              onClose();
+            },
+          }))
+        : [];
+    return [...recentHits, ...appHits, ...contentHits, ...fileHits];
+  }, [apps, files, contents, textIndex, recent, language, query, kernel, onClose, shell]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const parsed = JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile('/home/最近文档.json'))) as string[];
+        if (Array.isArray(parsed)) setRecent(parsed.filter((item) => typeof item === 'string').slice(0, 5));
+      } catch {
+        setRecent([]);
+      }
+    })();
+  }, [kernel]);
 
   useEffect(() => {
     setCursor(0);
