@@ -1738,3 +1738,26 @@ html[data-theme='dark'] .fd-replace {
   opacity: 0.5;
   padding: 6px 2px;
 }
+
+.clipboard-panel {
+  position: absolute;
+  top: 40px;
+  right: 10px;
+  width: 300px;
+  max-height: 50%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: rgba(28, 28, 32, 0.96);
+  color: #f5f5f7;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+  z-index: 905;
+  overflow: hidden;
+}
+
+.clip-text {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

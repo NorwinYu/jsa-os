@@ -384,7 +384,9 @@ function App() {
 
   const markClipboard = (mode: 'copy' | 'cut'): void => {
     if (selected.length === 0) return;
-    setClipboard({ mode, paths: selected.map((name) => join(cwd, name)) });
+    const paths = selected.map((name) => join(cwd, name));
+    setClipboard({ mode, paths });
+    void sys.clipboard.write(paths.join('\n')).catch(() => undefined);
     setNotice(mode === 'copy' ? `${t('fm.copied')} ${selected.length}` : `${t('fm.cutPending')} (${selected.length})`);
   };
 

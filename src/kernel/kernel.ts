@@ -374,6 +374,20 @@ export class Kernel {
     return pid;
   }
 
+  /** System clipboard: the latest text written by any app. */
+  private clipboardText = '';
+
+  clipboardWrite(pid: number, text: string): void {
+    const clipped = text.slice(0, 4000);
+    if (clipped === this.clipboardText) return;
+    this.clipboardText = clipped;
+    this.bus.emit('clipboard.change', pid, { text: clipped, at: Date.now() });
+  }
+
+  clipboardRead(): string {
+    return this.clipboardText;
+  }
+
   /** `notify`: an app tells the desktop to show a notification. */
   notify(pid: number, title: string, body: string): void {
     const proc = this.procs.get(pid);

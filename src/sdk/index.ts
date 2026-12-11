@@ -128,6 +128,11 @@ export const sys = {
   appId: state.appId,
   args: state.args as readonly string[],
 
+  clipboard: {
+    write: (text: string): Promise<void> => call<void>('clipboard.write', [text.slice(0, 4000)]),
+    read: (): Promise<string> => call<string>('clipboard.read'),
+  },
+
   notify: (title: string, body?: string): Promise<void> =>
     call<void>('notify', body === undefined ? [title] : [title, body]),
 

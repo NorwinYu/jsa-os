@@ -146,6 +146,13 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     return value;
   };
 
+  table.set('clipboard.write', (proc, args) => {
+    kernel.clipboardWrite(proc.pid, argString(args, 0, 'text'));
+    return undefined;
+  });
+
+  table.set('clipboard.read', () => kernel.clipboardRead());
+
   table.set('notify', (proc, args) => {
     const title = argString(args, 0, 'title').slice(0, 120);
     const body = args[1] === undefined ? '' : argString(args, 1, 'body').slice(0, 400);

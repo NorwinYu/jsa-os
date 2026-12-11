@@ -9052,6 +9052,10 @@ var ee = {
 	pid: p.pid,
 	appId: p.appId,
 	args: p.args,
+	clipboard: {
+		write: (e) => _("clipboard.write", [e.slice(0, 4e3)]),
+		read: () => _("clipboard.read")
+	},
 	notify: (e, t) => _("notify", t === void 0 ? [e] : [e, t]),
 	tty: {
 		alloc: () => _("tty.alloc", []),
@@ -9524,6 +9528,8 @@ var ee = {
 	"store.uninstalled": ["已卸载", "Uninstalled"],
 	"store.protected": ["系统应用不能卸载", "System apps cannot be uninstalled"],
 	"store.hint": ["所有已安装的应用；可以把文件夹里的应用装进来", "Every installed app; install more from a folder"],
+	"clip.title": ["剪贴板历史", "Clipboard history"],
+	"clip.empty": ["剪贴板为空", "Clipboard is empty"],
 	"overview.title": ["桌面总览", "Spaces overview"],
 	"overview.empty": ["没有窗口", "No windows"],
 	"desktop.label": ["桌面 {n}", "Space {n}"],

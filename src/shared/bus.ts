@@ -23,7 +23,8 @@ export type BusEventType =
   | 'win.focus'
   | 'win.close'
   | 'images.change'
-  | 'notify';
+  | 'notify'
+  | 'clipboard.change';
 
 export interface BusEvent {
   /** Starts at 1 and grows by one for every event. */

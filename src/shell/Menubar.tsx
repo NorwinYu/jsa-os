@@ -27,6 +27,8 @@ export interface MenubarProps {
   onSearch: () => void;
   onSwitchDesktop: () => void;
   onOverview: () => void;
+  clipboardCount: number;
+  onOpenClipboard: () => void;
   onOpenNotifications: () => void;
 }
 
@@ -42,6 +44,8 @@ export function Menubar({
   onSearch,
   onSwitchDesktop,
   onOverview,
+  clipboardCount,
+  onOpenClipboard,
   onOpenNotifications,
 }: MenubarProps) {
   const [now, setNow] = useState(() => new Date());
@@ -92,6 +96,9 @@ export function Menubar({
         </button>
         <button type="button" className="menubar-search" onClick={onOverview} title={tr(language, 'overview.title')}>
           ▦
+        </button>
+        <button type="button" className="menubar-search" onClick={onOpenClipboard} title={tr(language, 'clip.title')}>
+          ⎘{clipboardCount > 0 ? ` ${clipboardCount}` : ''}
         </button>
         <button
           type="button"

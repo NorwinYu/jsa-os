@@ -70,10 +70,41 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [unread, setUnread] = useState(0);
   const [centerOpen, setCenterOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [clipHistory, setClipHistory] = useState<{ text: string; at: number }[]>([]);
+  const [clipOpen, setClipOpen] = useState(false);
 
 
   useEffect(() => {
+    void (async () => {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        try {
+          const raw = await kernel.vfs.readFile('/home/.clipboard.json');
+          const parsed = JSON.parse(new TextDecoder().decode(raw)) as { text: string; at: number }[];
+          if (Array.isArray(parsed)) {
+            setClipHistory(parsed.slice(0, 10));
+            return;
+          }
+        } catch {
+          // Not booted yet or nothing saved.
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    })();
+  }, [kernel]);
+
+  useEffect(() => {
     const off = kernel.bus.subscribe((event) => {
+      if (event.type === 'clipboard.change') {
+        const data = event.data as { text: string; at: number };
+        setClipHistory((previous) => {
+          const next = [data, ...previous.filter((item) => item.text !== data.text)].slice(0, 10);
+          void kernel.vfs
+            .writeFile('/home/.clipboard.json', new TextEncoder().encode(JSON.stringify(next, null, 2)))
+            .catch(() => undefined);
+          return next;
+        });
+        return;
+      }
       if (event.type !== 'notify') return;
       const data = event.data as { appId: string; title: string; body: string; at: number; crash?: boolean };
       let title = data.title;
@@ -251,6 +282,47 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 </div>
               ))}
             </div>
+            {clipOpen ? (
+              <div className="clipboard-panel">
+                <div className="notify-center-head">
+                  <span>{tr(state.language, 'clip.title')}</span>
+                  <button
+                    type="button"
+                    className="notify-clear"
+                    onClick={() => {
+                      setClipHistory([]);
+                      void kernel.vfs.writeFile('/home/.clipboard.json', new TextEncoder().encode('[]')).catch(() => undefined);
+                    }}
+                  >
+                    {tr(state.language, 'notify.clear')}
+                  </button>
+                  <button type="button" className="notify-close" aria-label="close" onClick={() => setClipOpen(false)}>
+                    ×
+                  </button>
+                </div>
+                <div className="notify-list">
+                  {clipHistory.length === 0 ? (
+                    <div className="notify-empty">{tr(state.language, 'clip.empty')}</div>
+                  ) : (
+                    clipHistory.map((item) => (
+                      <button
+                        type="button"
+                        key={`${item.at}-${item.text.slice(0, 8)}`}
+                        className="notify-item"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(item.text).catch(() => undefined);
+                        }}
+                      >
+                        <div className="clip-text">{item.text.replace(/\n/g, ' · ')}</div>
+                        <div className="notify-time">
+                          {new Date(item.at).toLocaleTimeString(state.language === 'en' ? 'en-US' : 'zh-CN', { hour12: false })}
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : null}
             {overviewOpen ? (
               <div className="overview-backdrop" onPointerDown={() => setOverviewOpen(false)}>
                 <div className="overview" onPointerDown={(event) => event.stopPropagation()}>
@@ -356,6 +428,8 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               desktop={wmState.activeDesktop}
               onSwitchDesktop={() => shell.switchDesktop(1)}
               onOverview={() => setOverviewOpen((value) => !value)}
+              clipboardCount={clipHistory.length}
+              onOpenClipboard={() => setClipOpen((value) => !value)}
               onSearch={() => shell.openSpotlight()}
               onOpenNotifications={() => {
                 setUnread(0);
