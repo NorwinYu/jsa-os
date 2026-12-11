@@ -10,6 +10,7 @@ import { focusFrame } from './frame-registry';
 import { LOADER_HTML } from '../kernel/loader';
 import { WindowManager, type SavedRect, type ScreenSize } from './window-manager';
 import { runDueAutomations } from './automations';
+import { fireDueTimers } from './timers';
 
 export type BootPhase = 'booting' | 'ready' | 'error';
 
@@ -250,6 +251,9 @@ export class Shell implements WindowHost {
       window.setInterval(() => {
         void runDueAutomations(this.kernel).catch(() => undefined);
       }, 30_000);
+      window.setInterval(() => {
+        void fireDueTimers(this.kernel).catch(() => undefined);
+      }, 1000);
       this.patch({ phase: 'ready' });
       for (const appId of this.kernel.settings.startup) {
         if (this.state.apps.some((app) => app.id === appId)) {

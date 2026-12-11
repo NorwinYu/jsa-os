@@ -1,6 +1,6 @@
 {
   "id": "clock",
-  "name": "时钟",
+  "name": "\u65f6\u949f",
   "nameEn": "Clock",
   "version": "0.1.0",
   "window": {
@@ -11,7 +11,9 @@
   },
   "opens": [],
   "permissions": {
-    "fs": [],
+    "fs": [
+      "/home"
+    ],
     "spawn": false
   }
 }

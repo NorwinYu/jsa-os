@@ -6,6 +6,21 @@ import './style.css';
 
 const t = (key: string): string => tr(documentLanguage(), key);
 
+const TIMERS = '/home/.timers.json';
+
+const writeTimer = (at: number | null, length = ''): void => {
+  const body =
+    at === null
+      ? '[]'
+      : JSON.stringify([{ id: Date.now(), label: t('clock.timerDone'), body: t('clock.timerBody').replace('{n}', length), at }]);
+  void sys.fs.writeText(TIMERS, body).catch(() => undefined);
+};
+
+const lengthText = (minutes: number, seconds: number): string => {
+  if (minutes > 0 && seconds > 0) return `${minutes} ${tr(documentLanguage(), 'clock.minutes')} ${seconds} ${tr(documentLanguage(), 'clock.seconds')}`;
+  return minutes > 0 ? `${minutes} ${tr(documentLanguage(), 'clock.minutes')}` : `${seconds} ${tr(documentLanguage(), 'clock.seconds')}`;
+};
+
 const pad = (value: number, length = 2): string => String(value).padStart(length, '0');
 
 function clockText(date: Date): string {
@@ -74,6 +89,23 @@ function App() {
   }, [running]);
 
   useEffect(() => {
+    void (async () => {
+      try {
+        const parsed = JSON.parse(await sys.fs.readText(TIMERS)) as { at: number }[];
+        const next = parsed.find((item) => item.at > Date.now());
+        if (next) {
+          endRef.current = next.at;
+          notifiedRef.current = false;
+          setRemaining(next.at - Date.now());
+          setTiming(true);
+        }
+      } catch {
+        // No pending timer.
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
     if (!timing) return;
     const tick = (): void => {
       const left = Math.max(0, endRef.current - Date.now());
@@ -81,13 +113,11 @@ function App() {
       if (left === 0) {
         setTiming(false);
         setFinished(true);
+        // The shell fires the notification for due timers, so it also works after
+        // this window is closed.
         if (!notifiedRef.current) {
           notifiedRef.current = true;
-          const total = minutes * 60 + seconds;
-          const length = minutes > 0 ? `${minutes} ${t('clock.minutes')}` : `${seconds} ${t('clock.seconds')}`;
-          void sys
-            .notify(t('clock.timerDone'), t('clock.timerBody').replace('{n}', length).replace('{s}', String(total)))
-            .catch(() => undefined);
+          writeTimer(null);
         }
       }
     };
@@ -117,12 +147,14 @@ function App() {
     notifiedRef.current = false;
     setRemaining(total * 1000);
     setTiming(true);
+    writeTimer(endRef.current, lengthText(minutes, seconds));
   };
 
   const stopTimer = (): void => {
     setTiming(false);
     setFinished(false);
     setRemaining(0);
+    writeTimer(null);
   };
 
   return (
