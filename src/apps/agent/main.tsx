@@ -17,12 +17,12 @@ interface AgentConfig {
   baseUrl: string;
   model: string;
   apiKey: string;
-  provider: 'mock' | 'pi' | 'pi-openai' | 'openai';
+  provider: 'mock' | 'pi' | 'pi-openai' | 'pi-deepseek' | 'openai';
 }
 
 const EMPTY_CONFIG: AgentConfig = {
   baseUrl: 'https://api.openai.com/v1',
-  model: 'gpt-4o-mini',
+  model: 'deepseek-flash',
   apiKey: '',
   provider: 'mock',
 };
@@ -40,6 +40,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [streamText, setStreamText] = useState('');
+  const [mode, setMode] = useState<'tui' | 'chat'>('tui');
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -135,14 +136,71 @@ function App() {
     if (config.provider === 'pi') return createPiProvider();
     if (config.provider === 'pi-openai') {
       if (!config.apiKey) return null;
-      return createPiOpenAiProvider({ model: config.model, apiKey: config.apiKey });
+      return createPiOpenAiProvider({ model: config.model, apiKey: config.apiKey, vendor: 'openai' });
+    }
+    if (config.provider === 'pi-deepseek') {
+      if (!config.apiKey) return null;
+      return createPiOpenAiProvider({ model: config.model, apiKey: config.apiKey, vendor: 'deepseek' });
     }
     return createMockProvider();
+  };
+
+  const slash = async (line: string): Promise<boolean> => {
+    const [command, ...rest] = line.slice(1).split(' ');
+    const argument = rest.join(' ').trim();
+    switch (command) {
+      case 'help':
+        append({
+          role: 'system',
+          content: [
+            '/help            显示命令',
+            '/model <名字>     切换模型',
+            '/provider <名字>  切换模型来源（mock|pi|pi-deepseek|pi-openai|openai）',
+            '/tools           列出工具',
+            '/clear           清空对话',
+            '/chat            切回图形界面',
+          ].join('\n'),
+        });
+        return true;
+      case 'model':
+        if (!argument) {
+          append({ role: 'system', content: `当前模型：${config.model}` });
+        } else {
+          setConfig((previous) => ({ ...previous, model: argument }));
+          append({ role: 'system', content: `模型已切换为 ${argument}` });
+        }
+        return true;
+      case 'provider':
+        if (!argument) {
+          append({ role: 'system', content: `当前来源：${config.provider}` });
+        } else {
+          setConfig((previous) => ({ ...previous, provider: argument as AgentConfig['provider'] }));
+          append({ role: 'system', content: `模型来源已切换为 ${argument}` });
+        }
+        return true;
+      case 'tools':
+        append({ role: 'system', content: TOOL_SPECS.map((tool) => `${tool.name}  ${tool.description}`).join('\n') });
+        return true;
+      case 'clear':
+        setMessages([]);
+        setStreamText('');
+        return true;
+      case 'chat':
+        setMode('chat');
+        return true;
+      default:
+        append({ role: 'system', content: `未知命令 /${command}，试试 /help` });
+        return true;
+    }
   };
 
   const send = async (): Promise<void> => {
     const text = input.trim();
     if (text === '' || busy) return;
+    if (text.startsWith('/')) {
+      setInput('');
+      if (await slash(text)) return;
+    }
     const provider = buildProvider();
     if (!provider) {
       append({ role: 'assistant', content: '还没有配置模型密钥。可以先用“本地演示模型”，或填写 OpenAI 兼容端点与密钥后保存。' });
@@ -186,6 +244,9 @@ function App() {
       <header className="ag-head">
         <span className="ag-title">智能体</span>
         <span className="ag-status">{status}</span>
+        <button type="button" className="ag-button" onClick={() => setMode(mode === 'tui' ? 'chat' : 'tui')}>
+          {mode === 'tui' ? '图形界面' : 'TUI'}
+        </button>
         <button type="button" className="ag-button" onClick={() => setShowConfig((value) => !value)}>
           {showConfig ? '收起设置' : '模型设置'}
         </button>
@@ -203,6 +264,7 @@ function App() {
               <option value="mock">本地演示模型</option>
               <option value="pi">Pi（pi-ai faux）</option>
               <option value="pi-openai">Pi（pi-ai OpenAI，需密钥）</option>
+              <option value="pi-deepseek">Pi（pi-ai DeepSeek，需密钥）</option>
               <option value="openai">OpenAI 兼容</option>
             </select>
           </label>
@@ -246,6 +308,59 @@ function App() {
         </section>
       ) : null}
 
+      {mode === 'tui' ? (
+        <div className="tui" ref={logRef}>
+          <div className="tui-lines">
+            {messages.length === 0 && streamText === '' ? (
+              <div className="tui-dim">
+                Pi agent TUI · 输入任务，/help 查看命令
+                {'\n'}当前来源：{config.provider} · 模型：{config.model}
+              </div>
+            ) : null}
+            {messages.map((bubble, index) => (
+              <div key={index} className={`tui-line is-${bubble.role}`}>
+                {bubble.role === 'user' ? (
+                  <span>
+                    <span className="tui-prompt">&gt; </span>
+                    {bubble.content}
+                  </span>
+                ) : bubble.role === 'tool' ? (
+                  <span className="tui-tool">● {bubble.content}</span>
+                ) : bubble.role === 'system' ? (
+                  <span className="tui-dim">{bubble.content}</span>
+                ) : (
+                  <span className="tui-text">{bubble.content}</span>
+                )}
+              </div>
+            ))}
+            {streamText !== '' ? <div className="tui-line is-assistant">{streamText}</div> : null}
+          </div>
+          <div className="tui-input-row">
+            <span className="tui-input-prompt">&gt;</span>
+            <textarea
+              className="tui-input"
+              value={input}
+              rows={1}
+              placeholder="任务或 /命令"
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  void send();
+                }
+              }}
+            />
+          </div>
+          <div className="tui-status">
+            <span>{busy ? '● 运行中' : '○ 空闲'}</span>
+            <span>{config.provider}</span>
+            <span>{config.model}</span>
+            <span className="tui-dim">Ctrl+L 清屏 · /help 命令</span>
+          </div>
+        </div>
+      ) : (
+      <>
       <div className="ag-log" ref={logRef}>
         {messages.length === 0 && streamText === '' ? (
           <div className="ag-empty">
@@ -289,6 +404,8 @@ function App() {
           </button>
         </div>
       </footer>
+      </>
+      )}
     </div>
   );
 }

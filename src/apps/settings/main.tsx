@@ -24,6 +24,13 @@ function App() {
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [pinDraft, setPinDraft] = useState('');
+  const [agent, setAgent] = useState<{ provider: string; model: string; baseUrl: string; apiKey: string }>({
+    provider: 'pi-deepseek',
+    model: 'deepseek-flash',
+    baseUrl: 'https://api.deepseek.com',
+    apiKey: '',
+  });
+  const [agentNotice, setAgentNotice] = useState('');
   const [storage, setStorage] = useState<{ usage: number; quota: number } | 'unavailable' | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +115,39 @@ function App() {
     void applySettings({ dock });
   };
 
+  const saveAgent = async (): Promise<void> => {
+    try {
+      await sys.fs.writeText('/home/.agent.json', JSON.stringify(agent, null, 2));
+      setAgentNotice('已保存到虚拟磁盘（明文，仅本机）');
+    } catch {
+      setAgentNotice('保存失败');
+    }
+  };
+
+  const clearAgent = async (): Promise<void> => {
+    try {
+      await sys.fs.unlink('/home/.agent.json');
+    } catch {
+      // Missing file is fine.
+    }
+    setAgent((previous) => ({ ...previous, apiKey: '' }));
+    setAgentNotice('已清除本机保存的 Key');
+  };
+
+  const testAgent = async (): Promise<void> => {
+    setAgentNotice('正在测试连接…');
+    try {
+      const response = await sys.net.fetch({
+        url: `${agent.baseUrl.replace(/\/$/, '')}/models`,
+        headers: { Authorization: `Bearer ${agent.apiKey}` },
+        timeoutMs: 15000,
+      });
+      setAgentNotice(`连接成功：HTTP ${response.status}`);
+    } catch (err) {
+      setAgentNotice(`连接失败：${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   const chooseWallpaper = async (): Promise<void> => {
     try {
       const chosen = await sys.dialog.openFile({
@@ -158,6 +198,70 @@ function App() {
         <div className="row"><span>应用</span><span>{sys.appId} · 进程 {sys.pid}</span></div>
         <div className="row"><span>窗口</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
         <div className="row"><span>语言</span><span>{navigator.language}</span></div>
+      </section>
+
+      <section>
+        <h2>智能体</h2>
+        <div className="row">
+          <span>模型来源</span>
+          <span className="theme-group">
+            <select
+              className="pin-input agent-select"
+              value={agent.provider}
+              onChange={(event) => setAgent({ ...agent, provider: event.target.value })}
+            >
+              <option value="mock">本地演示模型</option>
+              <option value="pi">Pi（pi-ai faux）</option>
+              <option value="pi-deepseek">Pi（pi-ai DeepSeek）</option>
+              <option value="pi-openai">Pi（pi-ai OpenAI）</option>
+              <option value="openai">OpenAI 兼容（内置循环）</option>
+            </select>
+          </span>
+        </div>
+        <div className="row">
+          <span>端点</span>
+          <span className="theme-group">
+            <input
+              className="pin-input agent-input"
+              value={agent.baseUrl}
+              onChange={(event) => setAgent({ ...agent, baseUrl: event.target.value })}
+            />
+          </span>
+        </div>
+        <div className="row">
+          <span>模型</span>
+          <span className="theme-group">
+            <input
+              className="pin-input agent-input"
+              value={agent.model}
+              onChange={(event) => setAgent({ ...agent, model: event.target.value })}
+            />
+          </span>
+        </div>
+        <div className="row">
+          <span>API Key</span>
+          <span className="theme-group">
+            <input
+              className="pin-input agent-input"
+              type="password"
+              placeholder="sk-…"
+              value={agent.apiKey}
+              onChange={(event) => setAgent({ ...agent, apiKey: event.target.value })}
+            />
+            <button type="button" className="theme-button" onClick={() => void saveAgent()}>
+              保存
+            </button>
+            <button type="button" className="theme-button" onClick={() => void testAgent()}>
+              测试
+            </button>
+            <button type="button" className="theme-button" onClick={() => void clearAgent()}>
+              清除
+            </button>
+          </span>
+        </div>
+        <div className="row-hint">
+          {agentNotice || '任何使用这个网页 OS 的人都可以填自己的 Key；它只写入当前浏览器的虚拟磁盘（IndexedDB），不会上传到服务器。'}
+        </div>
       </section>
 
       <section>

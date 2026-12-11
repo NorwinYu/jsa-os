@@ -8,6 +8,6 @@
     "fs": ["/home"],
     "spawn": true,
     "install": true,
-    "net": ["example.com", "httpbin.org", "*.openai.com", "api.openai.com", "*.anthropic.com"]
+    "net": ["example.com", "httpbin.org", "*.openai.com", "api.openai.com", "*.anthropic.com", "api.deepseek.com", "*.deepseek.com"]
   }
 }

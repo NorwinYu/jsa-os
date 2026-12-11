@@ -163,6 +163,9 @@ v1 之后的工作都围绕"更像一台真机器"和"应用更好用"两条线�
 | 备忘录 | 搜索（名称+内容）、就地重命名、导出 Markdown | 搜“电影”只留内容匹配的备忘录；导出文件带 `# 标题` |
 | 日历 | 月/周视图切换；每日日程持久化、圆点标记、导出 `.ics`（转义特殊字符） | 周视图显示“12 月 6 日 – 12 月 12 日”，各天带日程条；点 9 日页脚切到 9 日；下一周只显示“下周计划” |
 | 终端 | `grep -i/-v/-n`、`find -name/-type`、`ls -l`、`wc -l/-w/-c`、`~` 展开、`cd -`、`history`/`!!`、命令与别名 Tab 补全 | 逐条实测输出与真实 shell 一致 |
+| 真实模型跑通（DeepSeek） | 修好 pi-ai 适配层：维护完整 transcript，工具结果按 `ToolResultMessage`（`toolCallId`/`toolName`）回填，不再出现 `totalTokens` 崩溃；新增“Pi（pi-ai DeepSeek）”来源，端点 `api.deepseek.com` 已加入清单白名单 | 用 `deepseek-flash` 完成两轮：模型先调 `write_file` 写入 `/home/pi-deepseek.txt`（内容“来自 DeepSeek 的问候”），再回复“已写入…”；监视面板有两次 `net.fetch` |
+| 智能体 TUI | 智能体默认改为 TUI：等宽字体、`>` 提示符、`●` 工具行、底部状态栏（空闲/来源/模型），支持 `/help`、`/model`、`/provider`、`/tools`、`/clear`、`/chat`；可一键切回图形界面 | 在 TUI 里 `/help` 列出命令，随后“列出 /home 目录”触发 `list_dir` 并给出总结 |
+| 网页配置 Key | 设置应用新增“智能体”一节：模型来源、端点、模型、API Key（密码框）、保存/测试/清除；Key 写入当前浏览器的虚拟磁盘 `/home/.agent.json`，任何人打开这个网页都能填自己的 Key | 在设置里点“清除”后 `/home/.agent.json` 消失，提示“已清除本机保存的 Key” |
 | Pi 接入（真实 provider） | 新增 `lib/pi-openai.ts`：`createModels()` + `openaiProvider()` + 内存 `CredentialStore`（密钥来自界面），用 pi-ai 的 `streamSimple` 发请求；请求经 fetch 桥落到内核 `net.fetch` | 选“Pi（pi-ai OpenAI）”并随便填一个 key 发送，pi-ai 确实发出了请求（监视面板 `net.fetch(…)`），30 秒后以 EIO 失败——**浏览器 CORS 挡住了 api.openai.com**，说明真实端点需要一个同源代理；pi-ai 的注册表/鉴权/事件流路径本身已打通 |
 | Pi 接入（faux） | 新增 `lib/pi-provider.ts`：直接使用 `@earendil-works/pi-ai@1.9.1` 的 `createFauxCore` / `fauxAssistantMessage` / `fauxToolCall` 与 `stream.result()` 事件流，把 pi-ai 的 `AssistantMessage` 内容块映射回 `ModelReply`；模型来源新增“Pi（pi-ai faux）” | 选 Pi 后输入“写个文件”，pi-ai 产出 write_file 工具调用，`/home/pi-demo.txt` 内容为“pi-ai 写入：写个文件”，应用打包体积 347 KB（含 pi-ai），160 条测试通过 |
 | fetch 桥 | 新增 `lib/net-bridge.ts`：把容器里的 `globalThis.fetch` 替换成经 `sys.net.fetch` 的实现（返回标准 `Response`），卸载时恢复；智能体启动时安装，并加“网络桥自检”按钮 | 点击“网络桥自检”后 `fetch('https://httpbin.org/uuid')` 返回 HTTP 200 与 uuid，监视面板出现 `net.fetch(…)`；单测用注入的 transport 验证参数转发与恢复 |

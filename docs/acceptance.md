@@ -122,6 +122,8 @@
 - [x] 容器内全局 `fetch` 经 net 系统调用（fetch 桥），第三方库可直接使用
 - [x] pi-ai 打进应用镜像并可驱动工具调用（faux provider 验证）
 - [x] pi-ai 的真实 OpenAI provider 路径已接通（请求发出，受浏览器 CORS 限制失败，需代理）
+- [x] DeepSeek（deepseek-flash）经 pi-ai 完成多轮工具调用
+- [x] 智能体 TUI 模式与 /命令可用，设置应用可填写/清除 API Key
 - [x] 强调色切换会同时作用于 Shell 和容器内样式
 - [x] 相册幻灯片间隔可调、←/→ 可切换选中
 - [x] 启动进入锁屏，点击/回车可解锁，菜单可重新锁屏；锁屏背景跟随壁纸，解锁有淡出动画

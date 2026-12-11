@@ -235,3 +235,89 @@ body,
   color: #f5f5f7;
   border-color: #48484a;
 }
+
+/* ---- TUI -------------------------------------------------------------- */
+
+.tui {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0f0f10;
+  color: #e8e8ea;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.tui-lines {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.5;
+}
+
+.tui-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tui-prompt {
+  color: #30d158;
+}
+
+.tui-tool {
+  color: #64d2ff;
+}
+
+.tui-dim {
+  color: #8e8e93;
+  white-space: pre-wrap;
+}
+
+.tui-text {
+  color: #f5f5f7;
+}
+
+.tui-input-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: #17171a;
+}
+
+.tui-input-prompt {
+  color: #30d158;
+  line-height: 1.5;
+}
+
+.tui-input {
+  flex: 1;
+  min-height: 20px;
+  max-height: 96px;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #e8e8ea;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.tui-input::placeholder {
+  color: #636366;
+}
+
+.tui-status {
+  display: flex;
+  gap: 12px;
+  padding: 3px 10px 5px;
+  background: #17171a;
+  color: #8e8e93;
+  font-size: 11px;
+}
