@@ -1,0 +1,90 @@
+.conv {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--surface, #fff);
+  color: var(--text, #1d1d1f);
+  font-size: 13px;
+}
+
+.conv-categories {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.conv-category {
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.conv-category.is-active {
+  background: var(--accent, #0a84ff);
+  border-color: transparent;
+  color: #fff;
+}
+
+.conv-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.conv-input,
+.conv-output {
+  flex: 1;
+  height: 38px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 8px;
+  padding: 0 10px;
+  font-size: 14px;
+  background: transparent;
+  color: inherit;
+  box-sizing: border-box;
+}
+
+.conv-output {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.conv-select {
+  height: 38px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.conv-equals {
+  text-align: center;
+  color: var(--muted, #6b6b70);
+}
+
+.conv-swap {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.conv-button {
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}

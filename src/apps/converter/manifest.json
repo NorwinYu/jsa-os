@@ -1,0 +1,9 @@
+{
+  "id": "converter",
+  "name": "单位换算",
+  "nameEn": "Converter",
+  "version": "0.1.0",
+  "window": { "width": 460, "height": 380, "minWidth": 360, "minHeight": 280 },
+  "opens": [],
+  "permissions": { "fs": [], "spawn": false }
+}
