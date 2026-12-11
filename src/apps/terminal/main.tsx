@@ -33,6 +33,7 @@ const HELP = [
   'echo <文本> [>|>> 文件]  输出文本，可重定向',
   'open <路径>         用合适的应用打开',
   'grep [-i] [-v] [-n] <模式> [文件]  过滤行：忽略大小写/反选/行号',
+  'history [-c]        显示或清空命令历史；!! 重复上一条命令',
   'wc                  统计行数、单词数、字节数',
   'sort                排序输入行',
   'uniq                去掉相邻重复行',
@@ -71,6 +72,7 @@ const COMMANDS = [
   'grep',
   'head',
   'help',
+  'history',
   'ls',
   'mkdir',
   'mv',
@@ -577,6 +579,15 @@ function App() {
         writeRc(next, aliasesRef.current);
         return '';
       }
+      case 'history': {
+        if (args[0] === '-c') {
+          history.current = [];
+          historyAt.current = -1;
+          return '';
+        }
+        if (history.current.length === 0) return '（历史为空）';
+        return history.current.map((command, index) => `${String(index + 1).padStart(3)}  ${command}`).join('\n');
+      }
       case 'source': {
         const target = absolute(args[0] ?? RC_FILE);
         const applied = await applyRc(target);
@@ -624,10 +635,22 @@ function App() {
   };
 
   const run = async (raw: string): Promise<void> => {
-    const line = raw.trim();
-    print(`${cwdRef.current} $ ${line}`, 'cmd');
+    let line = raw.trim();
+    const repeat = line === '!!';
+    if (repeat) {
+      const previous = history.current[history.current.length - 1];
+      if (!previous) {
+        print(`${cwdRef.current} $ ${line}`, 'cmd');
+        print('没有可以重复的命令', 'err');
+        return;
+      }
+      line = previous;
+    }
+    print(`${cwdRef.current} $ ${repeat ? `!! (${line})` : line}`, 'cmd');
     if (line === '') return;
-    history.current = [...history.current.filter((item) => item !== line), line].slice(-50);
+    if (!repeat) {
+      history.current = [...history.current.filter((item) => item !== line), line].slice(-50);
+    }
     historyAt.current = -1;
 
     const stages = splitPipeline(line);
