@@ -4,6 +4,7 @@ import type { Manifest } from '../shared/protocol';
 import type { Shell } from './shell';
 import { loadSearchIndex } from './search-index';
 import { fuzzyMatches } from '../shared/fuzzy';
+import { evaluate as evaluateMath, CalcError } from '../apps/calculator/logic';
 import { tr, type Language } from '../shared/i18n';
 
 interface SpotlightProps {
@@ -15,7 +16,7 @@ interface SpotlightProps {
 }
 
 interface Hit {
-  kind: 'app' | 'file' | 'content';
+  kind: 'app' | 'file' | 'content' | 'calc';
   id: string;
   title: string;
   subtitle: string;
@@ -130,6 +131,28 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
           },
         };
       });
+    const calcHits: Hit[] = [];
+    if (needle !== '' && /^[0-9+\-*/^().%×÷πe\s]+$/i.test(query.trim()) && /[+\-*/^×÷%]/.test(query)) {
+      try {
+        const normalized = query.trim().replace(/\*/g, '×').replace(/\//g, '÷');
+        const value = evaluateMath(normalized);
+        const text = String(Number(value.toPrecision(12)));
+        calcHits.push({
+          kind: 'calc',
+          id: 'calc-result',
+          title: text,
+          subtitle: `${query.trim()} = ${tr(language, 'spot.calcCopy')}`,
+          open: () => {
+            kernel.clipboardWrite(0, text);
+            void navigator.clipboard?.writeText(text).catch(() => undefined);
+            onClose();
+          },
+        });
+      } catch (err) {
+        if (!(err instanceof CalcError)) throw err;
+      }
+    }
+
     const recentHits =
       needle === ''
         ? recent.map((path) => ({
@@ -143,7 +166,7 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
             },
           }))
         : [];
-    return [...recentHits, ...appHits, ...contentHits, ...fileHits];
+    return [...calcHits, ...recentHits, ...appHits, ...contentHits, ...fileHits];
   }, [apps, files, contents, textIndex, recent, language, query, kernel, onClose, shell]);
 
   useEffect(() => {
@@ -202,7 +225,9 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
                 onMouseEnter={() => setCursor(index)}
                 onClick={() => run(hit)}
               >
-                <span className="spotlight-kind">{hit.kind === 'app' ? 'APP' : hit.kind === 'file' ? 'FILE' : 'ITEM'}</span>
+                <span className="spotlight-kind">
+                  {hit.kind === 'app' ? 'APP' : hit.kind === 'file' ? 'FILE' : hit.kind === 'calc' ? '=' : 'ITEM'}
+                </span>
                 <span className="spotlight-title">{hit.title}</span>
                 <span className="spotlight-subtitle">
                   {hit.parts

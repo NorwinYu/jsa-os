@@ -98,18 +98,18 @@ export function Menubar({
         >
           {fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
         </button>
-        <button type="button" className="menubar-search" onClick={onOverview} title={tr(language, 'overview.title')}>
+        <button type="button" className="menubar-icon" onClick={onOverview} title={tr(language, 'overview.title')}>
           ▦
         </button>
         <button
           type="button"
-          className={`menubar-search${dnd ? ' is-on' : ''}`}
+          className={`menubar-icon${dnd ? ' is-on' : ''}`}
           onClick={onToggleDnd}
           title={tr(language, 'menubar.dnd')}
         >
           {dnd ? '☾' : '☀'}
         </button>
-        <button type="button" className="menubar-search" onClick={onOpenClipboard} title={tr(language, 'clip.title')}>
+        <button type="button" className="menubar-icon" onClick={onOpenClipboard} title={tr(language, 'clip.title')}>
           ⎘{clipboardCount > 0 ? ` ${clipboardCount}` : ''}
         </button>
         <button

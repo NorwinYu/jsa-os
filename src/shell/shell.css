@@ -1646,6 +1646,7 @@ html[data-theme='dark'] .fd-replace {
   font-size: 12px;
 }
 
+.menubar-icon,
 .menubar-search {
   border: none;
   background: transparent;
