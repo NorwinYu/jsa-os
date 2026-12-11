@@ -385,6 +385,12 @@ export class Shell implements WindowHost {
     this.kernel.updateSettings({ inspectorVisible });
   }
 
+  moveActiveToDesktop(delta: number): void {
+    const pid = this.wm.getState().activePid;
+    if (pid === null) return;
+    this.wm.moveToDesktop(pid, this.wm.getState().activeDesktop + delta);
+  }
+
   switchDesktop(delta: number): void {
     this.wm.switchDesktop(this.wm.getState().activeDesktop + delta);
   }

@@ -20,4 +20,5 @@ export interface WindowHost {
   openSpotlight(): void;
   tileActive(zone: 'left' | 'right' | 'max'): void;
   switchDesktop(delta: number): void;
+  moveActiveToDesktop(delta: number): void;
 }

@@ -99,6 +99,7 @@ export class Kernel {
       openSpotlight: () => this.host.openSpotlight(),
       tileActive: (zone) => this.host.tileActive(zone),
       switchDesktop: (delta) => this.host.switchDesktop(delta),
+      moveActiveToDesktop: (delta) => this.host.moveActiveToDesktop(delta),
     });
 
     this.clock = new Clock(this.bus, () => {
