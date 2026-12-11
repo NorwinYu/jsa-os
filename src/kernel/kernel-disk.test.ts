@@ -32,8 +32,23 @@ class FakeHost implements WindowHost {
   contentOrigin(): { x: number; y: number } {
     return { x: 0, y: 0 };
   }
-  showDialog(): Promise<number> {
-    return Promise.resolve(0);
+  dialogResult: string | number | null = 0;
+  private deferred: ((value: string | number | null) => void)[] = [];
+
+  showDialog(): Promise<string | number | null> {
+    if (this.dialogResult === 'pending') {
+      return new Promise((resolve) => this.deferred.push(resolve));
+    }
+    return Promise.resolve(this.dialogResult);
+  }
+
+  answerDialog(value: string | number | null): void {
+    const next = this.deferred.shift();
+    next?.(value);
+  }
+
+  get openDialogs(): number {
+    return this.deferred.length;
   }
   showCrash(): void {}
   toggleInspector(): void {}
@@ -165,6 +180,79 @@ describe('Kernel with a disk', () => {
     await sleep(30);
     const event = await next();
     expect(event).toMatchObject({ type: 'event', event: 'fs.change', data: { dir: '/home' } });
+  });
+
+  it('answers dialog.openFile with the chosen path and grants it', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    const { port, next } = attach(kernel, pid);
+    port.postMessage({ type: 'ready' });
+    await sleep(20);
+
+    host.dialogResult = '/system/images.json';
+    port.postMessage({ type: 'syscall', id: 1, call: 'dialog.openFile', args: [{ startDir: '/home' }] });
+    const result = await next();
+    expect(result).toMatchObject({ type: 'result', id: 1, ok: true, value: '/system/images.json' });
+
+    const proc = kernel.procs.get(pid);
+    expect(proc?.grants.has('/system/images.json')).toBe(true);
+
+    port.postMessage({ type: 'syscall', id: 2, call: 'fs.open', args: ['/system/images.json', 'r'] });
+    expect(await next()).toMatchObject({ type: 'result', id: 2, ok: true });
+  });
+
+  it('reports EBUSY while another dialog is open and refuses bad options', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    const { port, next } = attach(kernel, pid);
+    port.postMessage({ type: 'ready' });
+    await sleep(20);
+
+    host.dialogResult = 'pending';
+    port.postMessage({ type: 'syscall', id: 1, call: 'dialog.openFile', args: [] });
+    port.postMessage({ type: 'syscall', id: 2, call: 'dialog.saveFile', args: [] });
+    const busy = await next();
+    expect(busy).toMatchObject({ type: 'result', id: 2, ok: false, code: 'EBUSY' });
+    host.answerDialog(null);
+    expect(await next()).toMatchObject({ type: 'result', id: 1, ok: true, value: null });
+
+    port.postMessage({ type: 'syscall', id: 3, call: 'dialog.openFile', args: [{ startDir: 'relative' }] });
+    expect(await next()).toMatchObject({ type: 'result', id: 3, ok: false, code: 'EINVAL' });
+
+    port.postMessage({ type: 'syscall', id: 4, call: 'dialog.saveFile', args: [{ extensions: ['txt'] }] });
+    expect(await next()).toMatchObject({ type: 'result', id: 4, ok: false, code: 'EINVAL' });
+  });
+
+  it('validates fs syscall arguments', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    const { port, next } = attach(kernel, pid);
+    port.postMessage({ type: 'ready' });
+    await sleep(20);
+
+    const call = async (id: number, name: string, args: unknown[]): Promise<unknown> => {
+      port.postMessage({ type: 'syscall', id, call: name, args });
+      return next();
+    };
+
+    expect(await call(1, 'fs.open', ['/home/x.txt', 'x'])).toMatchObject({ ok: false, code: 'EINVAL' });
+    expect(await call(2, 'fs.read', [99, 10])).toMatchObject({ ok: false, code: 'EBADF' });
+    expect(await call(3, 'fs.read', [3, 0])).toMatchObject({ ok: false, code: 'EBADF' });
+    expect(await call(4, 'fs.write', [3, 'text'])).toMatchObject({ ok: false, code: 'EINVAL' });
+    expect(await call(5, 'fs.rename', ['/home/a'])).toMatchObject({ ok: false, code: 'EINVAL' });
+    expect(await call(6, 'fs.stat', [42])).toMatchObject({ ok: false, code: 'EINVAL' });
+  });
+
+  it('closes descriptors when the process exits so the file can be unlinked', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    const { port, next } = attach(kernel, pid);
+    port.postMessage({ type: 'ready' });
+    await sleep(20);
+
+    port.postMessage({ type: 'syscall', id: 1, call: 'fs.open', args: ['/home/locked.txt', 'w'] });
+    expect(await next()).toMatchObject({ type: 'result', id: 1, ok: true });
+
+    kernel.exit(pid);
+    await sleep(80);
+    await expect(kernel.vfs.unlink(null, '/home/locked.txt')).resolves.toBeUndefined();
+    expect(await kernel.vfs.exists('/home/locked.txt')).toBe(false);
   });
 
   it('persists settings through /system/settings.json', async () => {
