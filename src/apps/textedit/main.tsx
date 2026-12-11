@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import './style.css';
@@ -33,6 +33,12 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [showReplace, setShowReplace] = useState(false);
+  const [findText, setFindText] = useState('');
+  const [replaceText, setReplaceText] = useState('');
+  const [matchIndex, setMatchIndex] = useState(0);
+  const findRef = useRef<HTMLInputElement>(null);
 
   const valueRef = useRef(value);
   const pathRef = useRef(current);
@@ -56,6 +62,61 @@ function App() {
 
   const showError = (err: unknown): void => {
     void sys.dialog.message({ title: '操作失败', message: describe(err), kind: 'error' });
+  };
+
+  const matches = useMemo(() => {
+    if (findText === '') return [];
+    const found: number[] = [];
+    let at = value.indexOf(findText);
+    while (at >= 0) {
+      found.push(at);
+      at = value.indexOf(findText, at + findText.length);
+    }
+    return found;
+  }, [value, findText]);
+
+  const activeMatch = matches.length === 0 ? -1 : Math.min(matchIndex, matches.length - 1);
+
+  useEffect(() => {
+    if (!findOpen || activeMatch < 0) return;
+    const area = areaRef.current;
+    const start = matches[activeMatch];
+    if (!area || start === undefined) return;
+    area.focus();
+    area.setSelectionRange(start, start + findText.length);
+    findRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [findOpen, findText, matchIndex, matches]);
+
+  const openFind = (withReplace: boolean): void => {
+    setFindOpen(true);
+    setShowReplace(withReplace);
+    requestAnimationFrame(() => {
+      findRef.current?.focus();
+      findRef.current?.select();
+    });
+  };
+
+  const stepMatch = (delta: number): void => {
+    if (matches.length === 0) return;
+    setMatchIndex((index) => (index + delta + matches.length) % matches.length);
+  };
+
+  const replaceCurrent = (): void => {
+    if (activeMatch < 0) return;
+    const start = matches[activeMatch];
+    if (start === undefined) return;
+    const next = value.slice(0, start) + replaceText + value.slice(start + findText.length);
+    setValue(next);
+    setDirty(true);
+    setMatchIndex(0);
+  };
+
+  const replaceAll = (): void => {
+    if (findText === '') return;
+    setValue(value.split(findText).join(replaceText));
+    setDirty(true);
+    setMatchIndex(0);
   };
 
   const remember = (target: string): void => {
@@ -216,6 +277,9 @@ function App() {
         <button type="button" className="te-button" onClick={() => void saveAs()}>
           另存为
         </button>
+        <button type="button" className="te-button" onClick={() => openFind(false)}>
+          查找
+        </button>
         <div className="te-menu-wrap">
           <button type="button" className="te-button" onClick={() => setMenuOpen((open) => !open)}>
             最近
@@ -246,6 +310,74 @@ function App() {
         </div>
         <span className="te-path">{current ?? '未命名'}</span>
       </div>
+
+      {findOpen ? (
+        <div className="te-find">
+          <div className="te-find-row">
+            <input
+              ref={findRef}
+              className="te-find-input"
+              placeholder="查找"
+              value={findText}
+              spellCheck={false}
+              onChange={(event) => {
+                setFindText(event.target.value);
+                setMatchIndex(0);
+              }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  stepMatch(event.shiftKey ? -1 : 1);
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  setFindOpen(false);
+                  areaRef.current?.focus();
+                }
+              }}
+            />
+            <span className="te-find-count">
+              {findText === '' ? '' : `${matches.length === 0 ? 0 : activeMatch + 1}/${matches.length}`}
+            </span>
+            <button type="button" className="te-find-button" onClick={() => stepMatch(-1)} disabled={matches.length === 0} aria-label="上一个">
+              ‹
+            </button>
+            <button type="button" className="te-find-button" onClick={() => stepMatch(1)} disabled={matches.length === 0} aria-label="下一个">
+              ›
+            </button>
+            <button type="button" className="te-find-button" onClick={() => setShowReplace((open) => !open)}>
+              替换
+            </button>
+            <button type="button" className="te-find-button" onClick={() => setFindOpen(false)}>
+              完成
+            </button>
+          </div>
+          {showReplace ? (
+            <div className="te-find-row">
+              <input
+                className="te-find-input"
+                placeholder="替换为"
+                value={replaceText}
+                spellCheck={false}
+                onChange={(event) => setReplaceText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return;
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    replaceCurrent();
+                  }
+                }}
+              />
+              <button type="button" className="te-find-button" onClick={replaceCurrent} disabled={activeMatch < 0}>
+                替换
+              </button>
+              <button type="button" className="te-find-button" onClick={replaceAll} disabled={matches.length === 0}>
+                全部替换
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <textarea
         ref={areaRef}
