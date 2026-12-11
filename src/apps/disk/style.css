@@ -1,0 +1,98 @@
+.disk {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  gap: 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #1d1d1f);
+  font-size: 12px;
+}
+
+.disk-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.disk-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.disk-button {
+  margin-left: 0;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.disk-head .disk-button:first-of-type {
+  margin-left: auto;
+}
+
+.disk-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.disk-bar {
+  height: 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.disk-fill {
+  height: 100%;
+  background: var(--accent, #0a84ff);
+  transition: width 0.3s ease;
+}
+
+.disk-usage-text {
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}
+
+.disk-section {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #6b6b70);
+  margin-top: 4px;
+}
+
+.disk-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+  border-radius: 8px;
+}
+
+.disk-grid span:nth-child(odd) {
+  color: var(--muted, #6b6b70);
+}
+
+.disk-grid span:nth-child(even) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.disk-loading {
+  padding: 30px 0;
+  text-align: center;
+  color: var(--muted, #6b6b70);
+}
+
+.disk-foot {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}

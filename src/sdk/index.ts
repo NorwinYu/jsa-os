@@ -170,6 +170,11 @@ export const sys = {
       call<never>('proc.exit', code === undefined ? [] : [code]),
   },
 
+  disk: {
+    cache: (): Promise<{ cached: number; dirty: number; hits: number; misses: number; lastFlushCount: number }> =>
+      call('disk.cache', []),
+  },
+
   images: {
     install: (dir: string): Promise<Manifest> => call<Manifest>('images.install', [dir]),
     list: (): Promise<Manifest[]> => call<Manifest[]>('images.list'),

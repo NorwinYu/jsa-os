@@ -1,0 +1,9 @@
+{
+  "id": "disk",
+  "name": "磁盘工具",
+  "nameEn": "Disk Utility",
+  "version": "0.1.0",
+  "window": { "width": 520, "height": 460, "minWidth": 400, "minHeight": 340 },
+  "opens": [],
+  "permissions": { "fs": [], "spawn": false }
+}

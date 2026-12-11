@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { sys } from '@js-anything/sdk';
+import { documentLanguage, tr } from '../../shared/i18n';
+import './style.css';
+
+const t = (key: string): string => tr(documentLanguage(), key);
+
+interface StatFs {
+  blockSize: number;
+  totalBlocks: number;
+  freeBlocks: number;
+  totalInodes: number;
+  freeInodes: number;
+}
+
+const formatBytes = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+};
+
+function App(): React.ReactElement {
+  const [stat, setStat] = useState<StatFs | null>(null);
+  const [cache, setCache] = useState<{ cached: number; dirty: number; hits: number; misses: number; lastFlushCount: number } | null>(null);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  const refresh = async (): Promise<void> => {
+    try {
+      setStat(await sys.fs.statfs());
+      setCache(await sys.disk.cache());
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 2000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const total = stat ? stat.totalBlocks * stat.blockSize : 0;
+  const free = stat ? stat.freeBlocks * stat.blockSize : 0;
+  const used = Math.max(0, total - free);
+  const percent = total > 0 ? (used / total) * 100 : 0;
+  const hits = cache?.hits ?? 0;
+  const misses = cache?.misses ?? 0;
+  const hitRate = hits + misses === 0 ? '—' : `${Math.round((hits / (hits + misses)) * 100)}%`;
+
+  return (
+    <div className="disk">
+      <header className="disk-head">
+        <span className="disk-title">{t('disk.title')}</span>
+        <button type="button" className="disk-button" onClick={() => void refresh()}>
+          {t('disk.refresh')}
+        </button>
+        <button
+          type="button"
+          className="disk-button"
+          onClick={() => {
+            void (async () => {
+              try {
+                await sys.fs.sync();
+                setNotice(t('disk.synced'));
+                await refresh();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : String(err));
+              }
+            })();
+          }}
+        >
+          {t('disk.sync')}
+        </button>
+      </header>
+
+      {stat ? (
+        <>
+          <div className="disk-usage">
+            <div className="disk-bar">
+              <div className="disk-fill" style={{ width: `${percent.toFixed(1)}%` }} />
+            </div>
+            <div className="disk-usage-text">
+              {formatBytes(used)} / {formatBytes(total)} · {percent.toFixed(1)}%
+            </div>
+          </div>
+
+          <div className="disk-section">{t('disk.filesystem')}</div>
+          <div className="disk-grid">
+            <span>{t('disk.total')}</span>
+            <span>{formatBytes(total)}</span>
+            <span>{t('disk.used')}</span>
+            <span>{formatBytes(used)}</span>
+            <span>{t('disk.free')}</span>
+            <span>{formatBytes(free)}</span>
+            <span>{t('disk.blockSize')}</span>
+            <span>{formatBytes(stat.blockSize)}</span>
+            <span>{t('disk.blocks')}</span>
+            <span>{stat.totalBlocks}</span>
+            <span>{t('disk.inodes')}</span>
+            <span>
+              {stat.totalInodes - stat.freeInodes} / {stat.totalInodes}
+            </span>
+          </div>
+
+          <div className="disk-section">{t('disk.cache')}</div>
+          <div className="disk-grid">
+            <span>{t('disk.cachedBlocks')}</span>
+            <span>{cache?.cached ?? 0}</span>
+            <span>{t('disk.dirtyBlocks')}</span>
+            <span>{cache?.dirty ?? 0}</span>
+            <span>{t('disk.hitRate')}</span>
+            <span>{hitRate}</span>
+            <span>{t('disk.lastFlush')}</span>
+            <span>{cache?.lastFlushCount ?? 0}</span>
+          </div>
+        </>
+      ) : (
+        <div className="disk-loading">{error || t('disk.loading')}</div>
+      )}
+
+      <footer className="disk-foot">{error || notice || t('disk.hint')}</footer>
+    </div>
+  );
+}
+
+const root = document.getElementById('root');
+if (!root) throw new Error('#root is missing');
+createRoot(root).render(<App />);
