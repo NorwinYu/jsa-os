@@ -26,6 +26,7 @@ export interface MenubarProps {
   desktop: number;
   onSearch: () => void;
   onSwitchDesktop: () => void;
+  onOverview: () => void;
   onOpenNotifications: () => void;
 }
 
@@ -40,6 +41,7 @@ export function Menubar({
   desktop,
   onSearch,
   onSwitchDesktop,
+  onOverview,
   onOpenNotifications,
 }: MenubarProps) {
   const [now, setNow] = useState(() => new Date());
@@ -87,6 +89,9 @@ export function Menubar({
           onClick={() => void shell.toggleFullscreen()}
         >
           {fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
+        </button>
+        <button type="button" className="menubar-search" onClick={onOverview} title={tr(language, 'overview.title')}>
+          ▦
         </button>
         <button
           type="button"

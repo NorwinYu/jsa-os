@@ -69,6 +69,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
 
   const [unread, setUnread] = useState(0);
   const [centerOpen, setCenterOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
 
 
   useEffect(() => {
@@ -97,6 +98,14 @@ export function Desktop({ kernel, shell }: DesktopProps) {
       off();
     };
   }, [kernel]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setOverviewOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const computerRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -242,6 +251,49 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 </div>
               ))}
             </div>
+            {overviewOpen ? (
+              <div className="overview-backdrop" onPointerDown={() => setOverviewOpen(false)}>
+                <div className="overview" onPointerDown={(event) => event.stopPropagation()}>
+                  {[1, 2, 3].map((desktop) => {
+                    const wins = wmState.windows.filter((win) => win.desktop === desktop);
+                    return (
+                      <div key={desktop} className={`overview-column${desktop === wmState.activeDesktop ? ' is-active' : ''}`}>
+                        <button
+                          type="button"
+                          className="overview-title"
+                          onClick={() => {
+                            shell.switchDesktop(desktop - wmState.activeDesktop);
+                            setOverviewOpen(false);
+                          }}
+                        >
+                          {tr(state.language, 'desktop.label').replace('{n}', String(desktop))}
+                        </button>
+                        <div className="overview-windows">
+                          {wins.length === 0 ? <div className="overview-empty">{tr(state.language, 'overview.empty')}</div> : null}
+                          {wins.map((win) => {
+                            const manifest = manifests.get(win.appId);
+                            return (
+                              <button
+                                type="button"
+                                key={win.pid}
+                                className="overview-window"
+                                onClick={() => {
+                                  shell.switchDesktop(desktop - wmState.activeDesktop);
+                                  shell.wm.focus(win.pid);
+                                  setOverviewOpen(false);
+                                }}
+                              >
+                                {manifest ? localizedName({ name: manifest.name, nameEn: manifest.nameEn }) : win.title}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
             {state.spotlightOpen ? (
               <Spotlight
                 kernel={kernel}
@@ -303,6 +355,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               unread={unread}
               desktop={wmState.activeDesktop}
               onSwitchDesktop={() => shell.switchDesktop(1)}
+              onOverview={() => setOverviewOpen((value) => !value)}
               onSearch={() => shell.openSpotlight()}
               onOpenNotifications={() => {
                 setUnread(0);

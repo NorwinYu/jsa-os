@@ -394,6 +394,8 @@ const DICT: Record<string, [string, string]> = {
   'store.uninstalled': ['已卸载', 'Uninstalled'],
   'store.protected': ['系统应用不能卸载', 'System apps cannot be uninstalled'],
   'store.hint': ['所有已安装的应用；可以把文件夹里的应用装进来', 'Every installed app; install more from a folder'],
+  'overview.title': ['桌面总览', 'Spaces overview'],
+  'overview.empty': ['没有窗口', 'No windows'],
   'desktop.label': ['桌面 {n}', 'Space {n}'],
   'desktop.switch': ['切换虚拟桌面 (Alt+Shift+[ / ])', 'Switch space (Alt+Shift+[ / ])'],
   'spot.placeholder': ['搜索应用和文件…', 'Search apps and files…'],
