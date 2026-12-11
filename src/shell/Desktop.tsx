@@ -229,6 +229,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                   kernel={kernel}
                   active={wmState.activePid === win.pid}
                   onDialogResult={(pid, result) => shell.finishDialog(pid, result)}
+                  offDesktop={win.desktop !== wmState.activeDesktop}
                 />
               ))}
             </div>
@@ -300,6 +301,8 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               language={state.language}
               appName={appName ?? tr(state.language, 'app.desktop')}
               unread={unread}
+              desktop={wmState.activeDesktop}
+              onSwitchDesktop={() => shell.switchDesktop(1)}
               onSearch={() => shell.openSpotlight()}
               onOpenNotifications={() => {
                 setUnread(0);

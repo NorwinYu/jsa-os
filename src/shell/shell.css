@@ -1654,3 +1654,17 @@ html[data-theme='dark'] .fd-replace {
   font-size: 14px;
   padding: 0 6px;
 }
+
+.menubar-desktop {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 6px;
+  opacity: 0.75;
+}
+
+.menubar-desktop:hover {
+  opacity: 1;
+}

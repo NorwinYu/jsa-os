@@ -88,6 +88,8 @@ class FakeHost implements WindowHost {
 
   tileActive(): void {}
 
+  switchDesktop(): void {}
+
   toggleFullscreen(): void {
     this.fullscreenToggles += 1;
   }

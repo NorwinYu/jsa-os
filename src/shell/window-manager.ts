@@ -17,6 +17,8 @@ export interface Win {
   focusSeq: number;
   minWidth: number;
   minHeight: number;
+  /** Virtual desktop the window lives on. */
+  desktop: number;
   dialog: DialogRequest | null;
 }
 
@@ -25,6 +27,8 @@ export interface WindowManagerState {
   windows: readonly Win[];
   activePid: number | null;
   dragging: boolean;
+  /** Virtual desktop (1..DESKTOPS) currently shown. */
+  activeDesktop: number;
 }
 
 export interface ScreenSize {
@@ -107,7 +111,9 @@ export class WindowManager {
   private zCounter = 100;
   private focusCounter = 0;
   private dragging = false;
-  private current: WindowManagerState = { windows: [], activePid: null, dragging: false };
+  private current: WindowManagerState = { windows: [], activePid: null, dragging: false, activeDesktop: 1 };
+  private desktop = 1;
+  static readonly DESKTOPS = 3;
 
   constructor(private readonly options: WindowManagerOptions) {
     this.screen = options.screen;
@@ -192,12 +198,33 @@ export class WindowManager {
       focusSeq: 0,
       minWidth,
       minHeight,
+      desktop: this.desktop,
       dialog: null,
     };
 
     this.wins.set(pid, win);
     this.options.bus.emit('win.create', pid, { rect });
     this.focus(pid);
+  }
+
+  /** Switch virtual desktop, clearing focus because no window is visible. */
+  switchDesktop(target: number): void {
+    const next = ((target - 1 + WindowManager.DESKTOPS) % WindowManager.DESKTOPS) + 1;
+    if (next === this.desktop) return;
+    this.desktop = next;
+    const previous = this.active;
+    this.active = null;
+    if (previous !== null) this.options.hooks.notifyFocus(null, previous);
+    this.notify();
+  }
+
+  /** Move a window to another desktop and switch there. */
+  moveToDesktop(pid: number, target: number): void {
+    const win = this.wins.get(pid);
+    if (!win) return;
+    const next = ((target - 1 + WindowManager.DESKTOPS) % WindowManager.DESKTOPS) + 1;
+    win.desktop = next;
+    this.switchDesktop(next);
   }
 
   /** spec-ui 5.3: remember the rect, drop the window, hand focus to the next one. */
@@ -404,6 +431,7 @@ export class WindowManager {
       windows: [...this.wins.values()].sort((a, b) => a.pid - b.pid),
       activePid: this.active,
       dragging: this.dragging,
+      activeDesktop: this.desktop,
     };
     for (const listener of [...this.listeners]) {
       try {

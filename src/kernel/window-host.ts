@@ -19,4 +19,5 @@ export interface WindowHost {
   /** Global search (Ctrl+Shift+Space), available whatever window has focus. */
   openSpotlight(): void;
   tileActive(zone: 'left' | 'right' | 'max'): void;
+  switchDesktop(delta: number): void;
 }

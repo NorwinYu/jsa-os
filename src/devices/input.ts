@@ -9,6 +9,7 @@ export interface InputHooks {
   toggleFullscreen(): void;
   openSpotlight(): void;
   tileActive(zone: 'left' | 'right' | 'max'): void;
+  switchDesktop(delta: number): void;
 }
 
 /** Shortcuts the loader must swallow before the app sees them (spec-kernel 3.3). */
@@ -19,6 +20,8 @@ export const GLOBAL_SHORTCUTS: readonly Shortcut[] = [
   { code: 'ArrowLeft', ctrl: false, alt: true, shift: true, meta: false },
   { code: 'ArrowRight', ctrl: false, alt: true, shift: true, meta: false },
   { code: 'ArrowUp', ctrl: false, alt: true, shift: true, meta: false },
+  { code: 'BracketLeft', ctrl: false, alt: true, shift: true, meta: false },
+  { code: 'BracketRight', ctrl: false, alt: true, shift: true, meta: false },
 ];
 
 function matches(report: KeyReport, code: string): boolean {
@@ -55,6 +58,8 @@ export class InputDevice {
       if (report.code === 'ArrowLeft') this.hooks.tileActive('left');
       else if (report.code === 'ArrowRight') this.hooks.tileActive('right');
       else if (report.code === 'ArrowUp') this.hooks.tileActive('max');
+      else if (report.code === 'BracketLeft') this.hooks.switchDesktop(-1);
+      else if (report.code === 'BracketRight') this.hooks.switchDesktop(1);
     }
   }
 

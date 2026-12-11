@@ -98,6 +98,7 @@ export class Kernel {
       toggleFullscreen: () => this.host.toggleFullscreen(),
       openSpotlight: () => this.host.openSpotlight(),
       tileActive: (zone) => this.host.tileActive(zone),
+      switchDesktop: (delta) => this.host.switchDesktop(delta),
     });
 
     this.clock = new Clock(this.bus, () => {

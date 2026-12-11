@@ -14,6 +14,7 @@ export interface WindowProps {
   wm: WindowManager;
   kernel: Kernel;
   active: boolean;
+  offDesktop?: boolean;
   onDialogResult: (pid: number, result: DialogResult) => void;
 }
 
@@ -22,7 +23,7 @@ const EDGES: ResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 type DragState = { startX: number; startY: number; rectX: number; rectY: number };
 type ResizeState = { edge: ResizeEdge; startX: number; startY: number; rect: { x: number; y: number; width: number; height: number } };
 
-export function WindowView({ win, title, language, wm, kernel, active, onDialogResult }: WindowProps) {
+export function WindowView({ win, title, language, wm, kernel, active, onDialogResult, offDesktop = false }: WindowProps) {
   const drag = useRef<DragState | null>(null);
   const resize = useRef<ResizeState | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -35,6 +36,7 @@ export function WindowView({ win, title, language, wm, kernel, active, onDialogR
 
   const rect = win.state === 'maximized' ? wm.workspace() : win.rect;
   const hidden = win.state === 'minimized';
+  const visible = !offDesktop;
   const screen = wm.size;
   const dockX = screen.width / 2 - (rect.x + rect.width / 2);
   const dockY = screen.height - 34 - (rect.y + rect.height / 2);
@@ -128,6 +130,7 @@ export function WindowView({ win, title, language, wm, kernel, active, onDialogR
         width: rect.width,
         height: rect.height,
         zIndex: win.z,
+        display: visible ? undefined : 'none',
         pointerEvents: hidden ? 'none' : 'auto',
         opacity: hidden ? 0 : 1,
         transform: hidden ? `translate(${dockX}px, ${dockY}px) scale(0.18)` : 'none',
