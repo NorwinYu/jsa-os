@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { SysError } from '../../shared/errors';
 import { basename, dirname, extname, join, normalize } from '../../shared/path';
 import type { DirEntry, DialogRequest, OpenFileOptions, SaveFileOptions } from '../../shared/protocol';
+import { tr, type Language } from '../../shared/i18n';
 import type { Kernel } from '../../kernel/kernel';
 
 type FileRequest =
   | { kind: 'openFile'; options: OpenFileOptions }
   | { kind: 'saveFile'; options: SaveFileOptions };
 
-const SIDEBAR: { label: string; path: string }[] = [
-  { label: '个人', path: '/home' },
-  { label: '文档', path: '/home/文档' },
-  { label: '图片', path: '/home/图片' },
-  { label: '磁盘', path: '/' },
+const SIDEBAR: { key: string; path: string }[] = [
+  { key: 'dialog.home', path: '/home' },
+  { key: 'dialog.documents', path: '/home/文档' },
+  { key: 'dialog.pictures', path: '/home/图片' },
+  { key: 'dialog.disk', path: '/' },
 ];
 
 const DEFAULT_DIR = '/home/文档';
@@ -40,11 +41,12 @@ function sortEntries(entries: DirEntry[]): DirEntry[] {
 export interface FileDialogProps {
   request: FileRequest;
   kernel: Kernel;
+  language: Language;
   onResult: (result: string | null) => void;
 }
 
 /** The open/save dialog (spec-ui 7.3). It only returns a path; it never creates a file. */
-export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
+export function FileDialog({ request, kernel, language, onResult }: FileDialogProps) {
   const save = request.kind === 'saveFile';
   const options = request.options;
   const extensions = options.extensions;
@@ -52,7 +54,7 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
   const [cwd, setCwd] = useState(DEFAULT_DIR);
   const [entries, setEntries] = useState<DirEntry[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [name, setName] = useState(save ? (request.options as SaveFileOptions).defaultName ?? '未命名' : '');
+  const [name, setName] = useState(save ? (request.options as SaveFileOptions).defaultName ?? '' : '');
   const [error, setError] = useState<string | null>(null);
   const [replace, setReplace] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,7 +66,7 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
       setError(null);
     } catch (err) {
       setEntries([]);
-      setError(err instanceof SysError ? '无法打开这个文件夹' : '读取失败');
+      setError(err instanceof SysError ? tr(language, 'dialog.errorOpenFolder') : tr(language, 'dialog.errorRead'));
     }
   };
 
@@ -138,7 +140,7 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
 
     const trimmed = name.trim();
     if (trimmed === '' || trimmed.includes('/')) {
-      setError('请输入文件名');
+      setError(tr(language, 'dialog.needName'));
       return;
     }
     let filename = trimmed;
@@ -151,7 +153,7 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
     try {
       const stat = await kernel.vfs.stat(null, target);
       if (stat.type === 'dir') {
-        setError('已有同名的文件夹');
+        setError(tr(language, 'dialog.folderExists'));
         return;
       }
       if (replace !== target) {
@@ -169,7 +171,8 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
   const createFolder = async (): Promise<void> => {
     let index = 1;
     for (;;) {
-      const candidate = index === 1 ? '未命名文件夹' : `未命名文件夹 ${index}`;
+      const base = tr(language, 'dialog.untitledFolder');
+      const candidate = index === 1 ? base : `${base} ${index}`;
       try {
         await kernel.vfs.mkdir(null, join(cwd, candidate));
         await reload(cwd);
@@ -180,14 +183,14 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
           if (index > 99) return;
           continue;
         }
-        setError('新建文件夹失败');
+        setError(tr(language, 'dialog.errorNewFolder'));
         return;
       }
     }
   };
 
   const atRoot = cwd === '/';
-  const title = options.title ?? (save ? '存储' : '打开');
+  const title = options.title ?? tr(language, save ? 'dialog.save' : 'dialog.open');
   const items = entries;
 
   return (
@@ -202,7 +205,7 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
 
       {save ? (
         <div className="fd-name-row">
-          <span>存储为：</span>
+          <span>{tr(language, 'dialog.saveAs')}</span>
           <input
             ref={inputRef}
             className="fd-name"
@@ -227,7 +230,7 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
               className={`fd-side-item${cwd === item.path ? ' is-active' : ''}`}
               onClick={() => open(item.path)}
             >
-              {item.label}
+              {tr(language, item.key)}
             </button>
           ))}
         </div>
@@ -235,19 +238,19 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
         <div className="fd-main">
           <div className="fd-path">
             <button type="button" className="fd-up" disabled={atRoot} onClick={() => open(dirname(cwd))}>
-              ‹ 上一级
+              ‹ {tr(language, 'dialog.up')}
             </button>
             <span className="fd-path-text">{cwd}</span>
           </div>
 
           <div className="fd-list">
             <div className="fd-row fd-row-head">
-              <span className="fd-col-name">名称</span>
-              <span className="fd-col-date">修改日期</span>
-              <span className="fd-col-size">大小</span>
+              <span className="fd-col-name">{tr(language, 'dialog.name')}</span>
+              <span className="fd-col-date">{tr(language, 'dialog.modified')}</span>
+              <span className="fd-col-size">{tr(language, 'dialog.size')}</span>
             </div>
             {items.length === 0 ? (
-              <div className="fd-empty">这个文件夹是空的</div>
+              <div className="fd-empty">{tr(language, 'dialog.emptyFolder')}</div>
             ) : (
               items.map((entry) => {
                 const allowed = isAllowed(entry);
@@ -275,9 +278,11 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
       {error ? <div className="fd-error">{error}</div> : null}
       {replace ? (
         <div className="fd-replace">
-          <span>“{basename(replace)}”已存在。要替换吗？</span>
+          <span>
+            “{basename(replace)}” {tr(language, 'dialog.replace')}?
+          </span>
           <button type="button" className="msgbox-button" onClick={() => setReplace(null)}>
-            取消
+            {tr(language, 'dialog.cancel')}
           </button>
           <button type="button" className="msgbox-button primary" onClick={() => void submit()}>
             替换
@@ -288,12 +293,12 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
       <div className="fd-footer">
         {save ? (
           <button type="button" className="msgbox-button" onClick={() => void createFolder()}>
-            新建文件夹
+            {tr(language, 'dialog.newFolder')}
           </button>
         ) : null}
         <span className="fd-spacer" />
         <button type="button" className="msgbox-button" onClick={() => onResult(null)}>
-          取消
+          {tr(language, 'dialog.cancel')}
         </button>
         <button
           type="button"
@@ -301,7 +306,7 @@ export function FileDialog({ request, kernel, onResult }: FileDialogProps) {
           disabled={save ? false : selected === null || replace !== null}
           onClick={() => void submit()}
         >
-          {save ? '存储' : '打开'}
+          {save ? tr(language, 'dialog.save') : tr(language, 'dialog.open')}
         </button>
       </div>
     </div>

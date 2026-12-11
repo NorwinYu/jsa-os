@@ -156,6 +156,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                       ? localizedName(manifests.get(win.appId) as { name: string; nameEn?: string })
                       : win.title
                   }
+                  language={state.language}
                   wm={shell.wm}
                   kernel={kernel}
                   active={wmState.activePid === win.pid}

@@ -4,11 +4,13 @@ import type { Kernel } from '../kernel/kernel';
 import { LOADER_HTML } from '../kernel/loader';
 import { Dialog } from './dialogs/Dialog';
 import { registerFrame } from './frame-registry';
+import { tr, type Language } from '../shared/i18n';
 import { resizeRect, type ResizeEdge, type Win, type WindowManager } from './window-manager';
 
 export interface WindowProps {
   win: Win;
   title: string;
+  language: Language;
   wm: WindowManager;
   kernel: Kernel;
   active: boolean;
@@ -20,7 +22,7 @@ const EDGES: ResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 type DragState = { startX: number; startY: number; rectX: number; rectY: number };
 type ResizeState = { edge: ResizeEdge; startX: number; startY: number; rect: { x: number; y: number; width: number; height: number } };
 
-export function WindowView({ win, title, wm, kernel, active, onDialogResult }: WindowProps) {
+export function WindowView({ win, title, language, wm, kernel, active, onDialogResult }: WindowProps) {
   const drag = useRef<DragState | null>(null);
   const resize = useRef<ResizeState | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -182,7 +184,12 @@ export function WindowView({ win, title, wm, kernel, active, onDialogResult }: W
 
       {win.dialog ? (
         <div className="wm-dialog-layer">
-          <Dialog request={win.dialog} kernel={kernel} onResult={(result) => onDialogResult(win.pid, result)} />
+          <Dialog
+            request={win.dialog}
+            kernel={kernel}
+            language={language}
+            onResult={(result) => onDialogResult(win.pid, result)}
+          />
         </div>
       ) : null}
 

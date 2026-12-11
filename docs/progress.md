@@ -164,6 +164,7 @@ v1 之后的工作都围绕"更像一台真机器"和"应用更好用"两条线�
 | 日历 | 月/周视图切换；每日日程持久化、圆点标记、导出 `.ics`（转义特殊字符） | 周视图显示“12 月 6 日 – 12 月 12 日”，各天带日程条；点 9 日页脚切到 9 日；下一周只显示“下周计划” |
 | 终端 | `grep -i/-v/-n`、`find -name/-type`、`ls -l`、`wc -l/-w/-c`、`~` 展开、`cd -`、`history`/`!!`、命令与别名 Tab 补全 | 逐条实测输出与真实 shell 一致 |
 | 真实模型跑通（DeepSeek） | 修好 pi-ai 适配层：维护完整 transcript，工具结果按 `ToolResultMessage`（`toolCallId`/`toolName`）回填，不再出现 `totalTokens` 崩溃；新增“Pi（pi-ai DeepSeek）”来源，端点 `api.deepseek.com` 已加入清单白名单 | 用 `deepseek-flash` 完成两轮：模型先调 `write_file` 写入 `/home/pi-deepseek.txt`（内容“来自 DeepSeek 的问候”），再回复“已写入…”；监视面板有两次 `net.fetch` |
+| 对话框双语 | 文件对话框（打开/存储）接入语言：标题、存储为、Home/Documents/Pictures/Disk、Name/Modified/Size、Up、New folder、Cancel/Save、空目录提示、重名替换提示、错误提示 | 切成 English 后从画图点“保存”弹出的是 `Save / Save as: / Home … / Cancel / Save`；切回中文恢复 |
 | 智能体双语 | 智能体的界面与 TUI 接入 `tr()`：标题、模型设置、来源下拉、按钮、空状态、`/help`、`/sessions`/`/resume` 提示、状态栏；语言从容器 `<html data-lang>` 读取并在 `theme.change` 时刷新 | 切成 English 后打开智能体：标题 Agent、按钮 Chat view / Hide settings / Save / Test network、`/help` 全英文、状态栏 `idle … Ctrl+L clears`；切回中文恢复 |
 | 应用名双语 | 清单新增可选 `nameEn`（校验、类型、SDK 同步），内置 13 个应用都补了英文名；Shell 在 Dock 标题/悬停、菜单栏应用名、窗口初始标题上按语言取名（应用自己 setTitle 的内容不覆盖） | 切成 English 后 Dock 悬停显示 Files/TextEdit/…，打开计算器窗口标题是 Calculator，菜单栏显示 Files；切回中文恢复 |
 | 语言切换 | 新增 `shared/i18n.ts`（zh/en 字典 + `tr`），设置新增 `language`，随 boot 消息和 `theme.change` 下发；容器 `<html lang/data-lang>` 同步；Shell 菜单栏、Dock 提示、锁屏（含 PIN 提示）、关于框、启动步骤、日期/时钟格式都跟随语言 | 设置里切到 English 后：菜单栏显示 Desktop / Monitor / Full screen、时钟 `Fri, Dec 11, 23:04`、Dock 提示英文、锁屏显示 Unlock / No password；切回中文恢复 |
