@@ -55,6 +55,40 @@ const HELP = [
   '管道：ls /home | wc',
 ];
 
+const COMMANDS = [
+  'alias',
+  'cat',
+  'cd',
+  'clear',
+  'cp',
+  'date',
+  'df',
+  'du',
+  'echo',
+  'exit',
+  'export',
+  'find',
+  'grep',
+  'head',
+  'help',
+  'ls',
+  'mkdir',
+  'mv',
+  'open',
+  'pwd',
+  'rm',
+  'sort',
+  'source',
+  'tail',
+  'touch',
+  'tree',
+  'unalias',
+  'uniq',
+  'unset',
+  'wc',
+  'whoami',
+];
+
 function describe(err: unknown): string {
   if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? '操作失败'}（${err.code}）`;
   return err instanceof Error ? err.message : '操作失败';
@@ -617,6 +651,15 @@ function App() {
     const match = /(\S*)$/.exec(input);
     const partial = match?.[1] ?? '';
     if (!partial) return;
+    const head = input.slice(0, input.length - partial.length);
+    if (head.trim() === '' && !partial.includes('/')) {
+      const names = [...new Set([...COMMANDS, ...Object.keys(aliasesRef.current)])].sort();
+      const matches = names.filter((name) => name.startsWith(partial));
+      if (matches.length === 0) return;
+      if (matches.length === 1) setInput(`${head}${matches[0] as string} `);
+      else print(matches.join('   '));
+      return;
+    }
     const slash = partial.lastIndexOf('/');
     const dirPart = slash >= 0 ? partial.slice(0, slash + 1) : '';
     const prefix = slash >= 0 ? partial.slice(slash + 1) : partial;
