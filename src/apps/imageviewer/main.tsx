@@ -15,9 +15,11 @@ function App() {
   const [meta, setMeta] = useState<{ size: number; mtime: number } | null>(null);
   const [turn, setTurn] = useState(0);
   const [flip, setFlip] = useState(false);
+  const [note, setNote] = useState('');
 
   const areaRef = useRef<HTMLDivElement>(null);
   const urlRef = useRef<string | null>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   const applyFit = (width: number, height: number): void => {
     const area = areaRef.current;
@@ -107,6 +109,43 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const saveAs = async (): Promise<void> => {
+    const image = imgRef.current;
+    if (!image || !current || image.naturalWidth === 0) return;
+    const rotated = turn % 2 === 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = rotated ? image.naturalHeight : image.naturalWidth;
+    canvas.height = rotated ? image.naturalWidth : image.naturalHeight;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.translate(canvas.width / 2, canvas.height / 2);
+    context.rotate((turn * 90 * Math.PI) / 180);
+    if (flip) context.scale(-1, 1);
+    context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const base = path.basename(current).replace(/\.[^.]+$/, '');
+    try {
+      const chosen = await sys.dialog.saveFile({
+        defaultName: `${base}-副本.png`,
+        extensions: ['.png'],
+        startDir: path.dirname(current),
+      });
+      if (!chosen) return;
+      await sys.fs.writeFile(chosen, bytes);
+      setNote(`已保存到 ${chosen}`);
+    } catch {
+      setNote('另存为失败');
+    }
+  };
+
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(''), 4000);
+    return () => clearTimeout(timer);
+  }, [note]);
+
   const open = async (): Promise<void> => {
     const chosen = await sys.dialog.openFile({ extensions: [...IMAGE_EXTENSIONS], startDir: '/home/图片' });
     if (chosen) await load(chosen);
@@ -168,6 +207,9 @@ function App() {
         <button type="button" onClick={() => void open()}>
           打开
         </button>
+        <button type="button" onClick={() => void saveAs()} disabled={!url}>
+          另存为
+        </button>
         <span className="pv-sep" />
         <button type="button" onClick={() => navigate(-1)} disabled={siblings.length < 2} aria-label="上一张">
           ‹
@@ -220,6 +262,7 @@ function App() {
             }
           >
             <img
+              ref={imgRef}
               className="pv-image"
               src={url}
               alt={current ?? ''}
@@ -251,7 +294,7 @@ function App() {
       </div>
 
       <div className="pv-status">
-        <span>{current ?? '未打开文件'}</span>
+        <span>{note || current || '未打开文件'}</span>
         <span>
           {index >= 0 ? `${index + 1}/${siblings.length} · ` : ''}
           {size.width > 0 ? `${size.width} × ${size.height}` : ''}
