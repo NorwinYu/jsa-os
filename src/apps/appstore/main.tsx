@@ -17,6 +17,17 @@ const sizeOf = async (id: string): Promise<number> => {
   }
 };
 
+const compareVersions = (left: string, right: string): number => {
+  const parse = (value: string): number[] => value.split(/[.-]/).map((part) => Number.parseInt(part, 10) || 0);
+  const a = parse(left);
+  const b = parse(right);
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const diff = (a[index] ?? 0) - (b[index] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+};
+
 const fromBase64 = (text: string): Uint8Array => {
   const binary = atob(text);
   const bytes = new Uint8Array(binary.length);
@@ -308,16 +319,21 @@ function App(): React.ReactElement {
           <div className="store-section">{t('store.online')}</div>
           <div className="store-recommended-row">
             {remote.map((entry) => {
-              const installed = !missing.includes(entry.id);
+              const installedApp = apps.find((app) => app.id === entry.id);
+              const installed = installedApp !== undefined && !missing.includes(entry.id);
+              const update = installed && installedApp !== undefined && compareVersions(entry.version, installedApp.version) > 0;
               return (
                 <div key={`remote-${entry.id}`} className="store-card store-card-rec">
                   <div className="store-name">{language === 'en' ? entry.nameEn : entry.name}</div>
-                  <div className="store-meta">{language === 'en' ? entry.descriptionEn : entry.description}</div>
+                  <div className="store-meta">
+                    {language === 'en' ? entry.descriptionEn : entry.description}
+                    {update ? ` · ${installedApp?.version} → ${entry.version}` : ''}
+                  </div>
                   <div className="store-actions">
                     <button
                       type="button"
                       className="store-button"
-                      disabled={installed}
+                      disabled={installed && !update}
                       onClick={() => {
                         void (async () => {
                           setRemoteBusy(true);
@@ -397,7 +413,7 @@ function App(): React.ReactElement {
                         })();
                       }}
                     >
-                      {installed ? t('store.installedBadge') : t('store.install')}
+                      {installed ? (update ? t('store.update') : t('store.installedBadge')) : t('store.install')}
                     </button>
                   </div>
                 </div>
