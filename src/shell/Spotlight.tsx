@@ -13,7 +13,7 @@ interface SpotlightProps {
 }
 
 interface Hit {
-  kind: 'app' | 'file';
+  kind: 'app' | 'file' | 'content';
   id: string;
   title: string;
   subtitle: string;
@@ -40,6 +40,7 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const [files, setFiles] = useState<string[]>([]);
+  const [contents, setContents] = useState<{ title: string; detail: string; appId: string }[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -48,6 +49,52 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
     void walk(kernel, root, 3, list).then(() =>
       setFiles(list.map((path) => (root === '/home' ? path : '/home' + path.slice(root.length)))),
     );
+    const appLabel = (id: string): string => {
+      const manifest = apps.find((item) => item.id === id);
+      if (!manifest) return id;
+      return language === 'en' && manifest.nameEn ? manifest.nameEn : manifest.name;
+    };
+    const readJson = async (path: string): Promise<unknown> => {
+      try {
+        return JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(path)));
+      } catch {
+        return null;
+      }
+    };
+    void (async () => {
+      const items: { title: string; detail: string; appId: string }[] = [];
+      const reminders = (await readJson('/home/.reminders.json')) as { text?: string; at?: number }[] | null;
+      for (const reminder of reminders ?? []) {
+        if (typeof reminder.text === 'string') {
+          items.push({ title: reminder.text, detail: appLabel('reminders'), appId: 'reminders' });
+        }
+      }
+      const events = (await readJson('/home/日程.json')) as Record<string, string[]> | null;
+      for (const texts of Object.values(events ?? {})) {
+        for (const text of texts ?? []) items.push({ title: text, detail: appLabel('calendar'), appId: 'calendar' });
+      }
+      const mails = [['/home/邮件/收件箱', 'mail'], ['/home/邮件/已发送', 'mail']] as const;
+      for (const [dir, appId] of mails) {
+        try {
+          for (const entry of await kernel.vfs.readdir(null, dir)) {
+            if (!entry.name.endsWith('.json')) continue;
+            const mail = (await readJson(`${dir}/${entry.name}`)) as { subject?: string } | null;
+            if (mail?.subject) items.push({ title: mail.subject, detail: appLabel(appId), appId });
+          }
+        } catch {
+          // No mail folder yet.
+        }
+      }
+      try {
+        for (const entry of await kernel.vfs.readdir(null, '/home/备忘录')) {
+          if (!entry.name.endsWith('.txt')) continue;
+          items.push({ title: entry.name.replace(/\.txt$/, ''), detail: appLabel('notes'), appId: 'notes' });
+        }
+      } catch {
+        // No notes folder yet.
+      }
+      setContents(items.slice(0, 60));
+    })();
     inputRef.current?.focus();
   }, [kernel]);
 
@@ -70,6 +117,19 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
           onClose();
         },
       }));
+    const contentHits = contents
+      .filter((item) => needle !== '' && (item.title.toLowerCase().includes(needle) || item.detail.toLowerCase().includes(needle)))
+      .slice(0, 8)
+      .map((item) => ({
+        kind: 'content' as const,
+        id: `content-${item.appId}-${item.title}`,
+        title: item.title,
+        subtitle: item.detail,
+        open: () => {
+          shell.launch(item.appId);
+          onClose();
+        },
+      }));
     const fileHits = files
       .filter((path) => path.toLowerCase().includes(needle))
       .slice(0, 8)
@@ -83,8 +143,8 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
           onClose();
         },
       }));
-    return [...appHits, ...fileHits];
-  }, [apps, files, language, query, kernel, onClose, shell]);
+    return [...appHits, ...contentHits, ...fileHits];
+  }, [apps, files, contents, language, query, kernel, onClose, shell]);
 
   useEffect(() => {
     setCursor(0);
@@ -131,7 +191,7 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
                 onMouseEnter={() => setCursor(index)}
                 onClick={() => run(hit)}
               >
-                <span className="spotlight-kind">{hit.kind === 'app' ? 'APP' : 'FILE'}</span>
+                <span className="spotlight-kind">{hit.kind === 'app' ? 'APP' : hit.kind === 'file' ? 'FILE' : 'ITEM'}</span>
                 <span className="spotlight-title">{hit.title}</span>
                 <span className="spotlight-subtitle">{hit.subtitle}</span>
               </button>
