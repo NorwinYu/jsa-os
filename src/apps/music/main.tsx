@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { documentLanguage, tr } from '../../shared/i18n';
+import './style.css';
+
+const t = (key: string): string => tr(documentLanguage(), key);
+
+/** Note name to frequency, one octave starting at C4. */
+const FREQ: Record<string, number> = {
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0,
+};
+
+interface Track {
+  id: string;
+  titleZh: string;
+  titleEn: string;
+  tempo: number;
+  notes: string[];
+}
+
+const TRACKS: Track[] = [
+  {
+    id: 'ode',
+    titleZh: '欢乐颂（片段）',
+    titleEn: 'Ode to Joy (excerpt)',
+    tempo: 120,
+    notes: ['E4', 'E4', 'F4', 'G4', 'G4', 'F4', 'E4', 'D4', 'C4', 'C4', 'D4', 'E4', 'E4', 'D4', 'D4'],
+  },
+  {
+    id: 'twinkle',
+    titleZh: '小星星',
+    titleEn: 'Twinkle Twinkle',
+    tempo: 110,
+    notes: ['C4', 'C4', 'G4', 'G4', 'A4', 'A4', 'G4', 'F4', 'F4', 'E4', 'E4', 'D4', 'D4', 'C4'],
+  },
+  {
+    id: 'scale',
+    titleZh: '上行音阶',
+    titleEn: 'Ascending scale',
+    tempo: 140,
+    notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5', 'A5'],
+  },
+];
+
+function App(): React.ReactElement {
+  const en = documentLanguage() === 'en';
+  const [trackId, setTrackId] = useState(TRACKS[0]!.id);
+  const [playing, setPlaying] = useState(false);
+  const [position, setPosition] = useState(0);
+  const [volume, setVolume] = useState(0.35);
+  const audioRef = useRef<{ ctx: AudioContext; gain: GainNode } | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  const track = TRACKS.find((item) => item.id === trackId) ?? TRACKS[0]!;
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      audioRef.current?.ctx.close().catch(() => undefined);
+    };
+  }, []);
+
+  const stop = (): void => {
+    setPlaying(false);
+    if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    timerRef.current = null;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.gain.gain.setValueAtTime(0, audio.ctx.currentTime);
+      void audio.ctx.close().catch(() => undefined);
+    }
+    audioRef.current = null;
+    setPosition(0);
+  };
+
+  const play = (): void => {
+    stop();
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    const ctx = new Ctor();
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    gain.connect(ctx.destination);
+    audioRef.current = { ctx, gain };
+    const beat = 60 / track.tempo;
+    track.notes.forEach((note, index) => {
+      const osc = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = FREQ[note] ?? 440;
+      envelope.gain.setValueAtTime(0, ctx.currentTime + index * beat);
+      envelope.gain.linearRampToValueAtTime(0.9, ctx.currentTime + index * beat + 0.02);
+      envelope.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + index * beat + beat * 0.9);
+      osc.connect(envelope);
+      envelope.connect(gain);
+      osc.start(ctx.currentTime + index * beat);
+      osc.stop(ctx.currentTime + index * beat + beat);
+    });
+    setPlaying(true);
+    setPosition(0);
+    const total = track.notes.length;
+    let step = 0;
+    timerRef.current = window.setInterval(() => {
+      step += 1;
+      if (step >= total) {
+        stop();
+        return;
+      }
+      setPosition(step);
+    }, beat * 1000);
+  };
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.gain.gain.value = volume;
+  }, [volume]);
+
+  const seconds = position * (60 / track.tempo);
+  const mmss = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+  return (
+    <div className="music">
+      <div className="music-head">
+        <span className="music-title">{t('music.title')}</span>
+        <span className="music-state">{playing ? t('music.playing') : t('music.paused')}</span>
+      </div>
+
+      <ul className="music-list">
+        {TRACKS.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              className={`music-track${item.id === track.id ? ' is-active' : ''}`}
+              onClick={() => {
+                stop();
+                setTrackId(item.id);
+              }}
+            >
+              {en ? item.titleEn : item.titleZh}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="music-progress">
+        <div className="music-bar">
+          <div className="music-fill" style={{ width: `${(position / Math.max(1, track.notes.length)) * 100}%` }} />
+        </div>
+        <span className="music-time">{mmss}</span>
+      </div>
+
+      <div className="music-controls">
+        <button type="button" className="music-button" onClick={() => (playing ? stop() : play())}>
+          {playing ? t('music.pause') : t('music.play')}
+        </button>
+        <button type="button" className="music-button" onClick={stop} disabled={!playing}>
+          {t('music.stop')}
+        </button>
+        <label className="music-volume">
+          {t('music.volume')}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            onChange={(event) => setVolume(Number(event.target.value))}
+          />
+        </label>
+      </div>
+
+      <div className="music-hint">{t('music.hint')}</div>
+    </div>
+  );
+}
+
+const root = document.getElementById('root');
+if (!root) throw new Error('#root is missing');
+createRoot(root).render(<App />);
