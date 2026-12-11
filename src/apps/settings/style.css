@@ -284,3 +284,23 @@ body,
 :root[data-theme='dark'] .theme-button.is-active { background: var(--accent, #0a84ff); border-color: var(--accent, #0a84ff); color: #fff; }
 :root[data-theme='dark'] .notice { background: #1b3a24; color: #7ee787; }
 :root[data-theme='dark'] .error { background: #3a1d1d; color: #ff6961; }
+
+.perm-row {
+  display: flex;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.06));
+  font-size: 12px;
+}
+
+.perm-app {
+  min-width: 92px;
+  font-weight: 600;
+}
+
+.perm-values {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--muted, #6b6b70);
+}

@@ -13,6 +13,7 @@ interface AppInfo {
   version: string;
   bytes: number;
   opens: string[];
+  permissions?: { fs?: string[]; spawn?: boolean; net?: string[]; settings?: boolean };
 }
 
 function formatBytes(bytes: number): string {
@@ -75,6 +76,7 @@ function App() {
               nameEn?: string;
               version?: string;
               opens?: string[];
+              permissions?: AppInfo['permissions'];
             };
             const files = await sys.fs.readdir(`/apps/${entry.name}`);
             list.push({
@@ -84,6 +86,7 @@ function App() {
               version: manifest.version ?? '',
               bytes: files.reduce((total, file) => total + file.size, 0),
               opens: manifest.opens ?? [],
+              permissions: manifest.permissions,
             });
           } catch {
             // A broken image must not break this page.
@@ -566,6 +569,34 @@ function App() {
             );
           })
         )}
+      </section>
+
+      <section>
+        <h2>{t('set.permissions')}</h2>
+        <div className="muted">{t('set.permHint')}</div>
+        {apps.map((app) => {
+          const fsPaths = app.permissions?.fs ?? [];
+          const net = app.permissions?.net ?? [];
+          return (
+            <div key={`perm-${app.id}`} className="perm-row">
+              <span className="perm-app">{appName(app)}</span>
+              <span className="perm-values">
+                <span>
+                  {t('set.permFs')}: {fsPaths.length > 0 ? fsPaths.join(', ') : t('set.permNone')}
+                </span>
+                <span>
+                  {t('set.permSpawn')}: {app.permissions?.spawn === true ? '✓' : '—'}
+                </span>
+                <span>
+                  {t('set.permNet')}: {net.length > 0 ? net.join(', ') : t('set.permNone')}
+                </span>
+                <span>
+                  {t('set.permSettings')}: {app.permissions?.settings === true ? '✓' : '—'}
+                </span>
+              </span>
+            </div>
+          );
+        })}
       </section>
 
       <section>
