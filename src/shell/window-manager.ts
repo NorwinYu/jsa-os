@@ -307,6 +307,32 @@ export class WindowManager {
     if (commit) this.commitGeometry(win);
   }
 
+  /** Snap a window to the left/right half or to full screen (spec-ui: edge drag). */
+  snap(pid: number, zone: 'left' | 'right' | 'max'): void {
+    const win = this.wins.get(pid);
+    if (!win) return;
+    const workspace = this.workspace();
+    const gap = 8;
+    if (zone === 'max') {
+      win.state = 'maximized';
+      win.restoreState = 'maximized';
+    } else {
+      const half = Math.max(win.minWidth, Math.floor((workspace.width - gap * 3) / 2));
+      const height = Math.max(win.minHeight, workspace.height - gap * 2);
+      win.state = 'normal';
+      win.restoreState = 'normal';
+      win.rect = {
+        x: zone === 'left' ? gap : workspace.width - half - gap,
+        y: workspace.y + gap,
+        width: half,
+        height,
+      };
+    }
+    this.options.bus.emit('win.state', pid, { state: win.state });
+    this.commitGeometry(win);
+    this.focus(pid);
+  }
+
   setDragging(dragging: boolean): void {
     if (this.dragging === dragging) return;
     this.dragging = dragging;

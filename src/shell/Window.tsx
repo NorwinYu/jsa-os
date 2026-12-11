@@ -55,8 +55,20 @@ export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowPr
   const endDrag = (event: ReactPointerEvent<HTMLDivElement>): void => {
     if (!drag.current) return;
     drag.current = null;
-    const current = wm.get(win.pid);
-    if (current) wm.move(win.pid, current.rect.x, current.rect.y, true);
+    const screen = document.getElementById('screen')?.getBoundingClientRect();
+    const pointerX = screen ? event.clientX - screen.left : -1;
+    const pointerY = screen ? event.clientY - screen.top : -1;
+    const width = screen?.width ?? 0;
+    let zone: 'left' | 'right' | 'max' | null = null;
+    if (pointerY <= 3) zone = 'max';
+    else if (pointerX <= 8) zone = 'left';
+    else if (pointerX >= width - 8) zone = 'right';
+    if (zone) {
+      wm.snap(win.pid, zone);
+    } else {
+      const current = wm.get(win.pid);
+      if (current) wm.move(win.pid, current.rect.x, current.rect.y, true);
+    }
     wm.setDragging(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
