@@ -814,6 +814,9 @@ function App() {
         <button type="button" className="fm-action" disabled={!clipboard} onClick={() => void pasteClipboard()}>
           {t('fm.paste')}
         </button>
+        <button type="button" className="fm-action" disabled={selected.length === 0} onClick={() => void removeMany(selected)}>
+          {t('fm.delete')}
+        </button>
         <button type="button" className="fm-action" onClick={() => void createNew('dir')}>
           {t('fm.newFolder')}
         </button>
