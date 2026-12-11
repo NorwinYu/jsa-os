@@ -238,6 +238,11 @@ export class Shell implements WindowHost {
       if (remaining > 0) await sleep(remaining);
       await this.loadUserProfiles();
       this.patch({ phase: 'ready' });
+      for (const appId of this.kernel.settings.startup) {
+        if (this.state.apps.some((app) => app.id === appId)) {
+          void this.kernel.spawn(appId, [], 0).catch(() => undefined);
+        }
+      }
     } catch (err) {
       console.error('boot failed', err);
       this.patch({ phase: 'error', error: err instanceof Error ? err.message : String(err) });

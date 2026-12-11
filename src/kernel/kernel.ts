@@ -174,6 +174,7 @@ export class Kernel {
       language: this.settingsValue.language,
       user: this.settingsValue.user,
       users: [...this.settingsValue.users],
+      startup: [...this.settingsValue.startup],
       disabledApps: [...this.settingsValue.disabledApps],
     };
   }
@@ -250,6 +251,14 @@ export class Kernel {
         throw new SysError('EINVAL', 'bad users');
       }
       next.users = [...new Set(users as string[])];
+    }
+
+    if ('startup' in record) {
+      const list = record['startup'];
+      if (!Array.isArray(list) || list.length > 12 || list.some((id) => typeof id !== 'string')) {
+        throw new SysError('EINVAL', 'bad startup');
+      }
+      next.startup = [...new Set(list as string[])];
     }
 
     if ('language' in record) {

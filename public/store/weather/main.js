@@ -9094,6 +9094,8 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"set.defaultApps": ["默认打开方式", "Default apps"],
 	"set.noFileTypes": ["没有可配置的文件类型", "No configurable file types"],
 	"set.auto": ["自动（按 id 排序）", "Automatic (by id)"],
+	"set.startup": ["登录时自动打开", "Open at login"],
+	"set.startupHint": ["勾选的应用会在桌面加载完成后自动启动。", "Checked apps launch once the desktop is ready."],
 	"set.users": ["用户", "Users"],
 	"set.currentUser": ["当前用户", "Current user"],
 	"set.newUser": ["新用户名称", "New user name"],

@@ -107,6 +107,7 @@ function App() {
     accent?: AccentName;
     pin?: string | null;
     language?: 'zh' | 'en';
+    startup?: string[];
   }): Promise<void> => {
     setNotice('');
     try {
@@ -564,6 +565,32 @@ function App() {
               </div>
             );
           })
+        )}
+      </section>
+
+      <section>
+        <h2>{t('set.startup')}</h2>
+        {settings ? (
+          <>
+            {apps.map((app) => (
+              <label key={app.id} className="row toggle-row">
+                <span>{appName(app)}</span>
+                <input
+                  type="checkbox"
+                  checked={settings.startup.includes(app.id)}
+                  onChange={(event) => {
+                    const next = event.target.checked
+                      ? [...settings.startup, app.id]
+                      : settings.startup.filter((id) => id !== app.id);
+                    void applySettings({ startup: next });
+                  }}
+                />
+              </label>
+            ))}
+            <div className="muted">{t('set.startupHint')}</div>
+          </>
+        ) : (
+          <div className="muted">{t('set.loading')}</div>
         )}
       </section>
 
