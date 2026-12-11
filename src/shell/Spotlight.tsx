@@ -3,6 +3,7 @@ import type { Kernel } from '../kernel/kernel';
 import type { Manifest } from '../shared/protocol';
 import type { Shell } from './shell';
 import { loadSearchIndex } from './search-index';
+import { fuzzyMatches } from '../shared/fuzzy';
 import { tr, type Language } from '../shared/i18n';
 
 interface SpotlightProps {
@@ -59,7 +60,10 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
       .filter((app) =>
         needle === ''
           ? true
-          : app.name.toLowerCase().includes(needle) || (app.nameEn ?? '').toLowerCase().includes(needle) || app.id.includes(needle),
+          : app.name.toLowerCase().includes(needle) ||
+            (app.nameEn ?? '').toLowerCase().includes(needle) ||
+            app.id.includes(needle) ||
+            fuzzyMatches(`${app.nameEn ?? ''} ${app.id}`, needle),
       )
       .slice(0, 5)
       .map((app) => ({
@@ -86,7 +90,12 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
         },
       }));
     const fileHits = files
-      .filter((path) => path.toLowerCase().includes(needle) || textIndex.some((entry) => entry.path === path && entry.text.toLowerCase().includes(needle)))
+      .filter(
+        (path) =>
+          path.toLowerCase().includes(needle) ||
+          fuzzyMatches(path.slice(path.lastIndexOf('/') + 1), needle) ||
+          textIndex.some((entry) => entry.path === path && entry.text.toLowerCase().includes(needle)),
+      )
       .slice(0, 8)
       .map((path) => {
         const body = textIndex.find((entry) => entry.path === path)?.text ?? '';
