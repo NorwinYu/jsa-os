@@ -13,6 +13,8 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [siblings, setSiblings] = useState<string[]>([]);
   const [meta, setMeta] = useState<{ size: number; mtime: number } | null>(null);
+  const [turn, setTurn] = useState(0);
+  const [flip, setFlip] = useState(false);
 
   const areaRef = useRef<HTMLDivElement>(null);
   const urlRef = useRef<string | null>(null);
@@ -83,6 +85,8 @@ function App() {
       setUrl(next);
       setCurrent(target);
       setFit(true);
+      setTurn(0);
+      setFlip(false);
       setError(null);
       void sys.win.setTitle(path.basename(target));
       try {
@@ -179,6 +183,21 @@ function App() {
           实际大小
         </button>
         <span className="pv-sep" />
+        <button type="button" onClick={() => setTurn((value) => (value + 3) % 4)} title="向左旋转">
+          ↺
+        </button>
+        <button type="button" onClick={() => setTurn((value) => (value + 1) % 4)} title="向右旋转">
+          ↻
+        </button>
+        <button
+          type="button"
+          className={flip ? 'pv-flip is-on' : 'pv-flip'}
+          onClick={() => setFlip((value) => !value)}
+          title="水平翻转"
+        >
+          ⇋
+        </button>
+        <span className="pv-sep" />
         <button type="button" onClick={() => zoomBy(0.8)} aria-label="缩小">
           −
         </button>
@@ -190,18 +209,37 @@ function App() {
 
       <div className="pv-viewport" ref={areaRef}>
         {url ? (
-          <img
-            className="pv-image"
-            src={url}
-            alt={current ?? ''}
-            draggable={false}
-            style={size.width > 0 ? { width: size.width * zoom, height: size.height * zoom } : undefined}
-            onLoad={(event) => {
-              const image = event.currentTarget;
-              setSize({ width: image.naturalWidth, height: image.naturalHeight });
-              if (fit) applyFit(image.naturalWidth, image.naturalHeight);
-            }}
-          />
+          <div
+            className="pv-frame"
+            style={
+              size.width > 0
+                ? turn % 2 === 1
+                  ? { width: size.height * zoom, height: size.width * zoom }
+                  : { width: size.width * zoom, height: size.height * zoom }
+                : undefined
+            }
+          >
+            <img
+              className="pv-image"
+              src={url}
+              alt={current ?? ''}
+              draggable={false}
+              style={
+                size.width > 0
+                  ? {
+                      width: size.width * zoom,
+                      height: size.height * zoom,
+                      transform: `translate(-50%, -50%) rotate(${turn * 90}deg) scaleX(${flip ? -1 : 1})`,
+                    }
+                  : undefined
+              }
+              onLoad={(event) => {
+                const image = event.currentTarget;
+                setSize({ width: image.naturalWidth, height: image.naturalHeight });
+                if (fit) applyFit(image.naturalWidth, image.naturalHeight);
+              }}
+            />
+          </div>
         ) : (
           <div className="pv-empty">
             <div className="pv-empty-title">{error ?? '没有打开图片'}</div>
