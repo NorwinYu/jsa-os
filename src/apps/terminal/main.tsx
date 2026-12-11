@@ -261,6 +261,27 @@ function App() {
     }
   };
 
+  const complete = async (): Promise<void> => {
+    const match = /(\S*)$/.exec(input);
+    const partial = match?.[1] ?? '';
+    if (!partial) return;
+    const slash = partial.lastIndexOf('/');
+    const dirPart = slash >= 0 ? partial.slice(0, slash + 1) : '';
+    const prefix = slash >= 0 ? partial.slice(slash + 1) : partial;
+    try {
+      const entries = await sys.fs.readdir(absolute(dirPart === '' ? '.' : dirPart));
+      const matches = entries
+        .filter((entry) => entry.name.startsWith(prefix))
+        .map((entry) => entry.name + (entry.type === 'dir' ? '/' : ''));
+      if (matches.length === 0) return;
+      const head = input.slice(0, input.length - partial.length) + dirPart;
+      if (matches.length === 1) setInput(head + (matches[0] as string));
+      else print(matches.join('   '));
+    } catch {
+      // A missing directory simply has nothing to complete.
+    }
+  };
+
   const submit = async (): Promise<void> => {
     if (busy) return;
     const value = input;
@@ -297,6 +318,11 @@ function App() {
             if (event.key === 'Enter') {
               event.preventDefault();
               void submit();
+              return;
+            }
+            if (event.key === 'Tab') {
+              event.preventDefault();
+              void complete();
               return;
             }
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {

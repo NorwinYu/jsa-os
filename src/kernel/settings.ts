@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
     'textedit',
     'paint',
     'imageviewer',
+    'notes',
     'calculator',
     'calendar',
     'clock',
