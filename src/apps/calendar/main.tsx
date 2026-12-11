@@ -21,6 +21,7 @@ function App() {
   const [events, setEvents] = useState<Record<string, string[]>>({});
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
+  const [mode, setMode] = useState<'month' | 'week'>('month');
 
   const first = new Date(view.getFullYear(), view.getMonth(), 1);
   const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
@@ -132,25 +133,76 @@ function App() {
     setView(new Date(view.getFullYear(), view.getMonth() + delta, 1));
   };
 
+  const shiftWeek = (delta: number): void => {
+    const next = new Date(selected.getFullYear(), selected.getMonth(), selected.getDate() + delta * 7);
+    setSelected(next);
+    setView(new Date(next.getFullYear(), next.getMonth(), 1));
+  };
+
   const goToday = (): void => {
     const today = new Date();
     setView(new Date(today.getFullYear(), today.getMonth(), 1));
     setSelected(today);
   };
 
-  const label = `${view.getFullYear()} 年 ${MONTHS[view.getMonth()]}`;
+  const weekStart = new Date(
+    selected.getFullYear(),
+    selected.getMonth(),
+    selected.getDate() - selected.getDay(),
+  );
+  const weekDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index);
+    return {
+      date,
+      today: sameDay(date, now),
+      selected: sameDay(date, selected),
+      events: events[dateKey(date)] ?? [],
+    };
+  });
+  const weekEnd = weekDays[6]?.date ?? selected;
+
+  const label =
+    mode === 'month'
+      ? `${view.getFullYear()} 年 ${MONTHS[view.getMonth()]}`
+      : `${weekStart.getMonth() + 1} 月 ${weekStart.getDate()} 日 – ${weekEnd.getMonth() + 1} 月 ${weekEnd.getDate()} 日`;
   const selectedLabel = `${selected.getFullYear()} 年 ${selected.getMonth() + 1} 月 ${selected.getDate()} 日 星期${WEEKDAYS[selected.getDay()]}`;
 
   return (
     <div className="cal">
       <div className="cal-header">
-        <button type="button" className="cal-nav" onClick={() => shiftMonth(-1)} aria-label="上个月">
+        <button
+          type="button"
+          className="cal-nav"
+          onClick={() => (mode === 'month' ? shiftMonth(-1) : shiftWeek(-1))}
+          aria-label={mode === 'month' ? '上个月' : '上一周'}
+        >
           ‹
         </button>
         <span className="cal-month">{label}</span>
-        <button type="button" className="cal-nav" onClick={() => shiftMonth(1)} aria-label="下个月">
+        <button
+          type="button"
+          className="cal-nav"
+          onClick={() => (mode === 'month' ? shiftMonth(1) : shiftWeek(1))}
+          aria-label={mode === 'month' ? '下个月' : '下一周'}
+        >
           ›
         </button>
+        <span className="cal-mode">
+          <button
+            type="button"
+            className={`cal-mode-button${mode === 'month' ? ' is-active' : ''}`}
+            onClick={() => setMode('month')}
+          >
+            月
+          </button>
+          <button
+            type="button"
+            className={`cal-mode-button${mode === 'week' ? ' is-active' : ''}`}
+            onClick={() => setMode('week')}
+          >
+            周
+          </button>
+        </span>
         <button type="button" className="cal-today" onClick={goToday}>
           今天
         </button>
@@ -159,12 +211,42 @@ function App() {
         </button>
       </div>
 
-      <div className="cal-weekdays">
-        {WEEKDAYS.map((day) => (
-          <span key={day}>{day}</span>
-        ))}
-      </div>
+      {mode === 'month' ? (
+        <div className="cal-weekdays">
+          {WEEKDAYS.map((day) => (
+            <span key={day}>{day}</span>
+          ))}
+        </div>
+      ) : null}
 
+      {mode === 'week' ? (
+        <div className="cal-week">
+          {weekDays.map(({ date, today, selected: isSelected, events: dayEvents }) => (
+            <div
+              key={date.toISOString()}
+              className={`cal-week-col${today ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}`}
+            >
+              <button type="button" className="cal-week-head" onClick={() => setSelected(date)}>
+                <span className="cal-week-name">{WEEKDAYS[date.getDay()]}</span>
+                <span className="cal-week-date">{date.getDate()}</span>
+              </button>
+              <div className="cal-week-events">
+                {dayEvents.map((text, index) => (
+                  <button
+                    key={`${text}-${index}`}
+                    type="button"
+                    className="cal-week-chip"
+                    onClick={() => setSelected(date)}
+                    title={text}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
       <div className="cal-grid">
         {days.map(({ date, other, today, selected: isSelected }) => (
           <button
@@ -178,6 +260,7 @@ function App() {
           </button>
         ))}
       </div>
+      )}
 
       <div className="cal-footer">{selectedLabel}</div>
 

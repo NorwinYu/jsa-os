@@ -81,6 +81,127 @@ body,
   color: #64d2ff;
 }
 
+.cal-mode {
+  display: flex;
+  gap: 2px;
+  margin-left: 6px;
+}
+
+.cal-mode-button {
+  padding: 2px 7px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 5px;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+  cursor: default;
+}
+
+.cal-mode-button.is-active {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #fff;
+}
+
+.cal-week {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  overflow: auto;
+}
+
+.cal-week-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  min-width: 0;
+}
+
+.cal-week-col.is-selected {
+  background: rgba(10, 132, 255, 0.1);
+  border-color: rgba(10, 132, 255, 0.3);
+}
+
+.cal-week-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  font: inherit;
+  cursor: default;
+  padding: 1px 0;
+}
+
+.cal-week-name {
+  font-size: 10px;
+  color: #8e8e93;
+}
+
+.cal-week-date {
+  font-size: 13px;
+  color: #1d1d1f;
+}
+
+.cal-week-col.is-today .cal-week-date {
+  color: #0a84ff;
+  font-weight: 700;
+}
+
+.cal-week-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cal-week-chip {
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(255, 149, 0, 0.16);
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+:root[data-theme='dark'] .cal-mode-button {
+  background: #2c2c2e;
+  color: #f5f5f7;
+  border-color: #48484a;
+}
+
+:root[data-theme='dark'] .cal-mode-button.is-active {
+  background: #0a84ff;
+  border-color: #0a84ff;
+}
+
+:root[data-theme='dark'] .cal-week-col.is-selected {
+  background: rgba(10, 132, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.45);
+}
+
+:root[data-theme='dark'] .cal-week-date {
+  color: #f5f5f7;
+}
+
+:root[data-theme='dark'] .cal-week-chip {
+  background: rgba(255, 149, 0, 0.26);
+  color: #f5f5f7;
+}
+
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -283,6 +404,127 @@ body,
 
 :root[data-theme='dark'] .cal-notice {
   color: #64d2ff;
+}
+
+.cal-mode {
+  display: flex;
+  gap: 2px;
+  margin-left: 6px;
+}
+
+.cal-mode-button {
+  padding: 2px 7px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 5px;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+  cursor: default;
+}
+
+.cal-mode-button.is-active {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #fff;
+}
+
+.cal-week {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  overflow: auto;
+}
+
+.cal-week-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  min-width: 0;
+}
+
+.cal-week-col.is-selected {
+  background: rgba(10, 132, 255, 0.1);
+  border-color: rgba(10, 132, 255, 0.3);
+}
+
+.cal-week-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  font: inherit;
+  cursor: default;
+  padding: 1px 0;
+}
+
+.cal-week-name {
+  font-size: 10px;
+  color: #8e8e93;
+}
+
+.cal-week-date {
+  font-size: 13px;
+  color: #1d1d1f;
+}
+
+.cal-week-col.is-today .cal-week-date {
+  color: #0a84ff;
+  font-weight: 700;
+}
+
+.cal-week-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cal-week-chip {
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(255, 149, 0, 0.16);
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+:root[data-theme='dark'] .cal-mode-button {
+  background: #2c2c2e;
+  color: #f5f5f7;
+  border-color: #48484a;
+}
+
+:root[data-theme='dark'] .cal-mode-button.is-active {
+  background: #0a84ff;
+  border-color: #0a84ff;
+}
+
+:root[data-theme='dark'] .cal-week-col.is-selected {
+  background: rgba(10, 132, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.45);
+}
+
+:root[data-theme='dark'] .cal-week-date {
+  color: #f5f5f7;
+}
+
+:root[data-theme='dark'] .cal-week-chip {
+  background: rgba(255, 149, 0, 0.26);
+  color: #f5f5f7;
 }
 
 .cal-weekdays {
