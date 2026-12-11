@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { path, sys } from '@js-anything/sdk';
 import { imageMime, isImageName } from '../../shared/image-utils';
 import './style.css';
+
+const t = (key: string): string => tr(documentLanguage(), key);
 
 const DIR = '/home/图片';
 const MAX_PHOTOS = 80;
@@ -90,7 +93,7 @@ function App() {
     urlsRef.current = next.map((photo) => photo.url);
     if (selected && !next.some((photo) => photo.path === selected)) setSelected(null);
     setLoading(false);
-    if (next.length === 0) setStatus(`${DIR} 里还没有图片，可以用画图存一张`);
+    if (next.length === 0) setStatus(`${DIR} ${t('photos.empty')}`);
     else setStatus('');
   };
 
@@ -187,7 +190,7 @@ function App() {
     try {
       await sys.proc.open(selected);
     } catch {
-      setStatus('无法打开');
+      setStatus(t('photos.openFailed'));
     }
   };
 
@@ -196,7 +199,7 @@ function App() {
     try {
       await sys.proc.spawn('files', [selected]);
     } catch {
-      setStatus('无法打开文件管理器');
+      setStatus(t('photos.openFilesFailed'));
     }
   };
 
@@ -204,9 +207,9 @@ function App() {
     if (!selected) return;
     try {
       await sys.settings.set({ wallpaper: selected });
-      setStatus('已设为壁纸');
+      setStatus(t('photos.wallpaperSet'));
     } catch {
-      setStatus('设置壁纸失败');
+      setStatus(t('photos.wallpaperFailed'));
     }
   };
 
@@ -214,9 +217,9 @@ function App() {
     if (!selected) return;
     const name = path.basename(selected);
     const answer = await sys.dialog.message({
-      title: '删除图片',
-      message: `要删除“${name}”吗？`,
-      buttons: ['取消', '删除'],
+      title: t('photos.deleteTitle'),
+      message: t('fm.deleteOne').replace('{name}', name),
+      buttons: [t('fm.cancel'), t('fm.delete')],
     });
     if (answer !== 1) return;
     try {
@@ -224,7 +227,7 @@ function App() {
       setSelected(null);
       await refresh();
     } catch {
-      setStatus('删除失败');
+      setStatus(t('photos.deleteFailed'));
     }
   };
 
@@ -265,28 +268,28 @@ function App() {
     <div className="photos">
       <div className="photos-toolbar">
         <button type="button" onClick={() => void refresh()} disabled={loading}>
-          刷新
+          {t('photos.refresh')}
         </button>
         <button type="button" onClick={() => void openSelected()} disabled={!selected}>
-          打开
+          {t('photos.open')}
         </button>
         <button type="button" onClick={() => void removeSelected()} disabled={!selected}>
-          删除
+          {t('photos.delete')}
         </button>
         <button type="button" onClick={() => void revealSelected()} disabled={!selected}>
-          位置
+          {t('photos.reveal')}
         </button>
         <button type="button" onClick={() => void setWallpaper()} disabled={!selected}>
-          壁纸
+          {t('photos.wallpaper')}
         </button>
         <button type="button" onClick={() => step(-1)} disabled={photos.length < 2}>
-          上一张
+          {t('photos.prev')}
         </button>
         <button type="button" onClick={() => step(1)} disabled={photos.length < 2}>
-          下一张
+          {t('photos.next')}
         </button>
         <button type="button" onClick={startSlideshow} disabled={photos.length === 0}>
-          幻灯片
+          {t('photos.slideshow')}
         </button>
 
         <select
@@ -294,9 +297,9 @@ function App() {
           value={sortKey}
           onChange={(event) => setSortKey(event.target.value as SortKey)}
         >
-          <option value="name">按名称</option>
-          <option value="mtime">按日期</option>
-          <option value="size">按大小</option>
+          <option value="name">{t('photos.byName')}</option>
+          <option value="mtime">{t('photos.byDate')}</option>
+          <option value="size">{t('photos.bySize')}</option>
         </select>
         <button type="button" onClick={() => setSortDir((dir) => (dir === 1 ? -1 : 1))} title="切换排序方向">
           {sortDir === 1 ? '↑' : '↓'}
@@ -353,7 +356,7 @@ function App() {
               onClick={() => setSelected(photo.path)}
               onDoubleClick={() => {
                 setSelected(photo.path);
-                void sys.proc.open(photo.path).catch(() => setStatus('无法打开'));
+                void sys.proc.open(photo.path).catch(() => setStatus(t('photos.openFailed')));
               }}
               title={`${photo.name} · ${photo.size} B`}
             >
@@ -370,10 +373,10 @@ function App() {
           className="photos-interval"
           value={intervalMs}
           onChange={(event) => setIntervalMs(Number(event.target.value))}
-          title="幻灯片间隔"
+          title={t('photos.intervalTitle')}
         >
-          <option value={3000}>间隔 3 秒</option>
-          <option value={5000}>间隔 5 秒</option>
+          <option value={3000}>{t('photos.interval').replace('{n}', '3')}</option>
+          <option value={5000}>{t('photos.interval').replace('{n}', '5')}</option>
           <option value={10000}>间隔 10 秒</option>
         </select>
       </div>

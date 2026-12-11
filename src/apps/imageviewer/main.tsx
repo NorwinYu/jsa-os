@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { path, sys } from '@js-anything/sdk';
 import { IMAGE_EXTENSIONS, imageMime, isImageName } from '../../shared/image-utils';
 import './style.css';
+
+const t = (key: string): string => tr(documentLanguage(), key);
 
 function App() {
   const [current, setCurrent] = useState<string | null>(null);
@@ -99,7 +102,7 @@ function App() {
       }
       await refreshSiblings(target);
     } catch {
-      setError('无法打开这个文件');
+      setError(t('pv.openFailed'));
     }
   };
 
@@ -128,15 +131,15 @@ function App() {
     const base = path.basename(current).replace(/\.[^.]+$/, '');
     try {
       const chosen = await sys.dialog.saveFile({
-        defaultName: `${base}-副本.png`,
+        defaultName: `${base}${t('pv.copySuffix')}.png`,
         extensions: ['.png'],
         startDir: path.dirname(current),
       });
       if (!chosen) return;
       await sys.fs.writeFile(chosen, bytes);
-      setNote(`已保存到 ${chosen}`);
+      setNote(`${t('pv.savedTo')} ${chosen}`);
     } catch {
-      setNote('另存为失败');
+      setNote(t('pv.saveFailed'));
     }
   };
 
@@ -205,45 +208,45 @@ function App() {
     <div className="pv">
       <div className="pv-toolbar">
         <button type="button" onClick={() => void open()}>
-          打开
+          {t('pv.open')}
         </button>
         <button type="button" onClick={() => void saveAs()} disabled={!url}>
-          另存为
+          {t('pv.saveAs')}
         </button>
         <span className="pv-sep" />
-        <button type="button" onClick={() => navigate(-1)} disabled={siblings.length < 2} aria-label="上一张">
+        <button type="button" onClick={() => navigate(-1)} disabled={siblings.length < 2} aria-label={t('pv.prev')}>
           ‹
         </button>
-        <button type="button" onClick={() => navigate(1)} disabled={siblings.length < 2} aria-label="下一张">
+        <button type="button" onClick={() => navigate(1)} disabled={siblings.length < 2} aria-label={t('pv.next')}>
           ›
         </button>
         <span className="pv-sep" />
         <button type="button" onClick={showFit}>
-          适应窗口
+          {t('pv.fit')}
         </button>
         <button type="button" onClick={actualSize}>
-          实际大小
+          {t('pv.actual')}
         </button>
         <span className="pv-sep" />
-        <button type="button" onClick={() => setTurn((value) => (value + 3) % 4)} title="向左旋转">
+        <button type="button" onClick={() => setTurn((value) => (value + 3) % 4)} title={t('pv.rotateLeft')}>
           ↺
         </button>
-        <button type="button" onClick={() => setTurn((value) => (value + 1) % 4)} title="向右旋转">
+        <button type="button" onClick={() => setTurn((value) => (value + 1) % 4)} title={t('pv.rotateRight')}>
           ↻
         </button>
         <button
           type="button"
           className={flip ? 'pv-flip is-on' : 'pv-flip'}
           onClick={() => setFlip((value) => !value)}
-          title="水平翻转"
+          title={t('pv.flipH')}
         >
           ⇋
         </button>
         <span className="pv-sep" />
-        <button type="button" onClick={() => zoomBy(0.8)} aria-label="缩小">
+        <button type="button" onClick={() => zoomBy(0.8)} aria-label={t('pv.zoomOut')}>
           −
         </button>
-        <button type="button" onClick={() => zoomBy(1.25)} aria-label="放大">
+        <button type="button" onClick={() => zoomBy(1.25)} aria-label={t('pv.zoomIn')}>
           +
         </button>
         <span className="pv-zoom">{Math.round(zoom * 100)}%</span>
@@ -285,16 +288,16 @@ function App() {
           </div>
         ) : (
           <div className="pv-empty">
-            <div className="pv-empty-title">{error ?? '没有打开图片'}</div>
+            <div className="pv-empty-title">{error ?? t('pv.noImage')}</div>
             <button type="button" className="pv-open" onClick={() => void open()}>
-              打开图片
+              {t('pv.openImage')}
             </button>
           </div>
         )}
       </div>
 
       <div className="pv-status">
-        <span>{note || current || '未打开文件'}</span>
+        <span>{note || current || t('pv.noFile')}</span>
         <span>
           {index >= 0 ? `${index + 1}/${siblings.length} · ` : ''}
           {size.width > 0 ? `${size.width} × ${size.height}` : ''}

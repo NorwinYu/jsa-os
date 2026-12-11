@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+const t = (key: string): string => tr(documentLanguage(), key);
+
+
 
 const pad = (value: number, length = 2): string => String(value).padStart(length, '0');
 
@@ -11,7 +14,7 @@ function clockText(date: Date): string {
 }
 
 function dateText(date: Date): string {
-  return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日 ${WEEKDAYS[date.getDay()]}`;
+  return new Intl.DateTimeFormat(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', { dateStyle: 'full' }).format(date);
 }
 
 function stopwatchText(ms: number): string {
@@ -61,14 +64,14 @@ function App() {
     <div className="clock">
       <div className="clock-tabs">
         <button type="button" className={tab === 'clock' ? 'is-active' : ''} onClick={() => setTab('clock')}>
-          时钟
+          {t('clock.clock')}
         </button>
         <button
           type="button"
           className={tab === 'stopwatch' ? 'is-active' : ''}
           onClick={() => setTab('stopwatch')}
         >
-          秒表
+          {t('clock.stopwatch')}
         </button>
       </div>
 
@@ -82,19 +85,19 @@ function App() {
           <div className="clock-time clock-stopwatch">{stopwatchText(elapsed)}</div>
           <div className="clock-buttons">
             <button type="button" onClick={() => setRunning((value) => !value)}>
-              {running ? '暂停' : elapsed > 0 ? '继续' : '开始'}
+              {running ? t('clock.pause') : elapsed > 0 ? t('clock.resume') : t('clock.start')}
             </button>
             <button type="button" onClick={lap} disabled={!running}>
-              计次
+              {t('clock.lap')}
             </button>
             <button type="button" onClick={reset} disabled={running && elapsed === 0}>
-              重置
+              {t('clock.reset')}
             </button>
           </div>
           <div className="clock-laps">
             {laps.map((value, index) => (
               <div key={`${value}-${index}`} className="clock-lap">
-                <span>第 {laps.length - index} 次</span>
+                <span>{t('clock.lapNumber')} {laps.length - index}</span>
                 <span>{stopwatchText(value)}</span>
               </div>
             ))}

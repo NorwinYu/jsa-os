@@ -1,25 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import './style.css';
 
 const MAX_SIZE = 2 * 1024 * 1024;
+const t = (key: string): string => tr(documentLanguage(), key);
+
 const RECENT_FILE = '/home/最近文档.json';
 const RECENT_LIMIT = 8;
 
 const EXTENSIONS = ['.txt', '.md', '.json'];
 
 const ERROR_TEXT: Record<string, string> = {
-  ENOENT: '文件或文件夹不存在',
-  EACCES: '没有访问权限',
-  ENOSPC: '磁盘空间不足',
-  EISDIR: '这是一个文件夹',
-  ENAMETOOLONG: '名称太长',
+  ENOENT: t('fm.notFound'),
+  EACCES: t('fm.noAccess'),
+  ENOSPC: t('fm.noSpace'),
+  EISDIR: t('fm.isDir'),
+  ENAMETOOLONG: t('fm.nameTooLong'),
 };
 
 function describe(err: unknown): string {
-  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? '操作失败'}（${err.code}）`;
-  return '操作失败';
+  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? t('fm.failed')}（${err.code}）`;
+  return t('fm.failed');
 }
 
 const startDirOf = (target: string | null): string =>
@@ -52,8 +55,8 @@ function App() {
   busyRef.current = busy;
 
   const title = (target: string | null, edited: boolean): void => {
-    const base = target ? path.basename(target) : '未命名';
-    void sys.win.setTitle(base + (edited ? '（已编辑）' : ''));
+    const base = target ? path.basename(target) : t('paint.untitled');
+    void sys.win.setTitle(base + (edited ? t('paint.edited') : ''));
   };
 
   useEffect(() => {
@@ -61,7 +64,7 @@ function App() {
   }, [current, dirty]);
 
   const showError = (err: unknown): void => {
-    void sys.dialog.message({ title: '操作失败', message: describe(err), kind: 'error' });
+    void sys.dialog.message({ title: t('fm.failed'), message: describe(err), kind: 'error' });
   };
 
   const matches = useMemo(() => {
@@ -131,11 +134,11 @@ function App() {
     try {
       const stat = await sys.fs.stat(target);
       if (stat.type === 'dir') {
-        await sys.dialog.message({ title: '无法打开', message: '这是一个文件夹。', kind: 'warning' });
+        await sys.dialog.message({ title: t('fm.cannotOpen'), message: t('te.notAFile'), kind: 'warning' });
         return;
       }
       if (stat.size > MAX_SIZE) {
-        await sys.dialog.message({ title: '文件太大', message: '文件太大，无法打开。', kind: 'warning' });
+        await sys.dialog.message({ title: t('te.fileTooLarge'), message: t('te.fileTooLargeOpen'), kind: 'warning' });
         return;
       }
       const text = await sys.fs.readText(target);
@@ -164,7 +167,7 @@ function App() {
       return true;
     } catch (err) {
       if (err instanceof SysError && err.code === 'ENOSPC') {
-        await sys.dialog.message({ title: '磁盘已满', message: '磁盘空间不足，无法保存。', kind: 'error' });
+        await sys.dialog.message({ title: t('paint.diskFull'), message: t('paint.noSpace'), kind: 'error' });
         return false;
       }
       showError(err);
@@ -177,7 +180,7 @@ function App() {
     setBusy(true);
     try {
       const chosen = await sys.dialog.saveFile({
-        defaultName: current ? path.basename(current) : '未命名.txt',
+        defaultName: current ? path.basename(current) : `${t('paint.untitled')}.txt`,
         extensions: EXTENSIONS,
         startDir: startDirOf(pathRef.current),
       });
@@ -196,11 +199,11 @@ function App() {
 
   const confirmDiscard = async (): Promise<boolean> => {
     if (!dirtyRef.current) return true;
-    const name = pathRef.current ? path.basename(pathRef.current) : '未命名';
+    const name = pathRef.current ? path.basename(pathRef.current) : t('paint.untitled');
     const choice = await sys.dialog.message({
-      title: `要保存对“${name}”的修改吗？`,
-      message: '如果不保存，修改会丢失。',
-      buttons: ['取消', '不保存', '保存'],
+      title: t('paint.savePrompt').replace('{name}', name),
+      message: t('paint.loseChanges'),
+      buttons: [t('fm.cancel'), t('paint.dontSave'), t('agent.save')],
     });
     if (choice === 0) return false;
     if (choice === 2) return save();
@@ -269,27 +272,27 @@ function App() {
     <div className="te">
       <div className="te-toolbar">
         <button type="button" className="te-button" onClick={() => void openFile()}>
-          打开
+          {t('te.open')}
         </button>
         <button type="button" className="te-button" onClick={() => void save()}>
-          保存
+          {t('te.save')}
         </button>
         <button type="button" className="te-button" onClick={() => void saveAs()}>
-          另存为
+          {t('te.saveAs')}
         </button>
         <button type="button" className="te-button" onClick={() => openFind(false)}>
-          查找
+          {t('te.find')}
         </button>
         <div className="te-menu-wrap">
           <button type="button" className="te-button" onClick={() => setMenuOpen((open) => !open)}>
-            最近
+            {t('te.recent')}
           </button>
           {menuOpen ? (
             <>
               <div className="te-menu-backdrop" onClick={() => setMenuOpen(false)} />
               <div className="te-menu">
                 {recent.length === 0 ? (
-                  <div className="te-menu-empty">还没有打开过文件</div>
+                  <div className="te-menu-empty">{t('te.noRecent')}</div>
                 ) : (
                   recent.map((target) => (
                     <button
@@ -308,7 +311,7 @@ function App() {
             </>
           ) : null}
         </div>
-        <span className="te-path">{current ?? '未命名'}</span>
+        <span className="te-path">{current ?? t('paint.untitled')}</span>
       </div>
 
       {findOpen ? (
@@ -317,7 +320,7 @@ function App() {
             <input
               ref={findRef}
               className="te-find-input"
-              placeholder="查找"
+              placeholder={t('te.find')}
               value={findText}
               spellCheck={false}
               onChange={(event) => {
@@ -339,24 +342,24 @@ function App() {
             <span className="te-find-count">
               {findText === '' ? '' : `${matches.length === 0 ? 0 : activeMatch + 1}/${matches.length}`}
             </span>
-            <button type="button" className="te-find-button" onClick={() => stepMatch(-1)} disabled={matches.length === 0} aria-label="上一个">
+            <button type="button" className="te-find-button" onClick={() => stepMatch(-1)} disabled={matches.length === 0} aria-label={t('pv.prev')}>
               ‹
             </button>
-            <button type="button" className="te-find-button" onClick={() => stepMatch(1)} disabled={matches.length === 0} aria-label="下一个">
+            <button type="button" className="te-find-button" onClick={() => stepMatch(1)} disabled={matches.length === 0} aria-label={t('pv.next')}>
               ›
             </button>
             <button type="button" className="te-find-button" onClick={() => setShowReplace((open) => !open)}>
-              替换
+              {t('te.replace')}
             </button>
             <button type="button" className="te-find-button" onClick={() => setFindOpen(false)}>
-              完成
+              {t('te.done')}
             </button>
           </div>
           {showReplace ? (
             <div className="te-find-row">
               <input
                 className="te-find-input"
-                placeholder="替换为"
+                placeholder={t('te.replaceWith')}
                 value={replaceText}
                 spellCheck={false}
                 onChange={(event) => setReplaceText(event.target.value)}
@@ -369,10 +372,10 @@ function App() {
                 }}
               />
               <button type="button" className="te-find-button" onClick={replaceCurrent} disabled={activeMatch < 0}>
-                替换
+                {t('te.replace')}
               </button>
               <button type="button" className="te-find-button" onClick={replaceAll} disabled={matches.length === 0}>
-                全部替换
+                {t('te.replaceAll')}
               </button>
             </div>
           ) : null}
@@ -425,10 +428,10 @@ function App() {
 
       <div className="te-status">
         <span>
-          第 {caret.line} 行，第 {caret.column} 列
+          {t('te.lineColumn').replace('{line}', String(caret.line)).replace('{column}', String(caret.column))}
         </span>
-        <span>{value.length} 个字符</span>
-        <span>{dirty ? '已编辑' : '已保存'}</span>
+        <span>{value.length} {t('te.characters')}</span>
+        <span>{dirty ? t('te.edited') : t('te.saved')}</span>
       </div>
     </div>
   );
