@@ -1,0 +1,9 @@
+{
+  "id": "game2048",
+  "name": "2048",
+  "nameEn": "2048",
+  "version": "0.1.0",
+  "window": { "width": 420, "height": 540, "minWidth": 360, "minHeight": 460 },
+  "opens": [],
+  "permissions": { "fs": ["/home"], "spawn": false }
+}
