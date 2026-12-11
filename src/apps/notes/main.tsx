@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { path, sys } from '@js-anything/sdk';
 import './style.css';
+
+const t = (key: string): string => tr(documentLanguage(), key);
 
 const DIR = '/home/备忘录';
 
@@ -93,7 +96,7 @@ function App() {
       updateTitle();
       requestAnimationFrame(() => textareaRef.current?.focus());
     } catch {
-      setStatus('无法打开这个备忘录');
+      setStatus(t('notes.openFailed'));
     }
   };
 
@@ -104,11 +107,11 @@ function App() {
       await sys.fs.writeText(path.join(DIR, name), textRef.current);
       setDirty(false);
       dirtyRef.current = false;
-      setStatus('已保存');
+      setStatus(t('notes.saved'));
       updateTitle();
       await refresh();
     } catch {
-      setStatus('保存失败');
+      setStatus(t('notes.saveFailed'));
     }
   };
 
@@ -124,9 +127,9 @@ function App() {
       });
       if (!chosen) return;
       await sys.fs.writeText(chosen, `# ${base}\n\n${textRef.current}`);
-      setStatus(`已导出到 ${chosen}`);
+      setStatus(`${t('notes.exported')} ${chosen}`);
     } catch {
-      setStatus('导出失败');
+      setStatus(t('notes.exportFailed'));
     }
   };
 
@@ -153,23 +156,23 @@ function App() {
       await refresh();
       void sys.win.setTitle(name);
     } catch {
-      setStatus('重命名失败（可能已存在同名备忘录）');
+      setStatus(t('notes.renameFailed'));
     }
   };
 
   const create = async (): Promise<void> => {
     let index = 1;
-    let name = '新建备忘录.txt';
+    let name = t('notes.newNote');
     while (notes.some((note) => note.name === name)) {
       index += 1;
-      name = `新建备忘录 ${index}.txt`;
+      name = `${t('notes.newBase')} ${index}.txt`;
     }
     try {
       await sys.fs.writeText(path.join(DIR, name), '');
       await refresh();
       await open(name);
     } catch {
-      setStatus('无法新建备忘录');
+      setStatus(t('notes.createFailed'));
     }
   };
 
@@ -177,9 +180,9 @@ function App() {
     const name = currentRef.current;
     if (!name) return;
     const answer = await sys.dialog.message({
-      title: '删除备忘录',
-      message: `要删除“${name}”吗？`,
-      buttons: ['取消', '删除'],
+      title: t('notes.delete'),
+      message: t('fm.deleteOne').replace('{name}', name),
+      buttons: [t('fm.cancel'), t('fm.delete')],
     });
     if (answer !== 1) return;
     try {
@@ -191,7 +194,7 @@ function App() {
       void sys.win.setTitle('备忘录');
       await refresh();
     } catch {
-      setStatus('删除失败');
+      setStatus(t('notes.deleteFailed'));
     }
   };
 
@@ -239,20 +242,20 @@ function App() {
       <div className="notes-sidebar">
         <div className="notes-toolbar">
           <button type="button" onClick={() => void create()}>
-            新建
+            {t('notes.new')}
           </button>
           <button type="button" onClick={startRename} disabled={!current}>
-            重命名
+            {t('fm.rename')}
           </button>
           <button type="button" onClick={() => void remove()} disabled={!current}>
-            删除
+            {t('fm.delete')}
           </button>
         </div>
         <div className="notes-search">
           <input
             ref={searchRef}
             className="notes-search-input"
-            placeholder="搜索备忘录（Ctrl+F）"
+            placeholder={t('notes.search')}
             value={query}
             spellCheck={false}
             onChange={(event) => setQuery(event.target.value)}
@@ -267,7 +270,7 @@ function App() {
         </div>
         <div className="notes-list">
           {(query.trim() === '' ? notes : notes.filter((note) => note.name.toLowerCase().includes(query.trim().toLowerCase()) || matches.has(note.name))).length === 0 ? (
-            <div className="notes-empty">{query.trim() === '' ? '还没有备忘录' : '没有匹配的备忘录'}</div>
+            <div className="notes-empty">{query.trim() === '' ? t('notes.empty') : t('notes.noMatch')}</div>
           ) : (
             (query.trim() === '' ? notes : notes.filter((note) => note.name.toLowerCase().includes(query.trim().toLowerCase()) || matches.has(note.name))).map((note) => (
               <button
@@ -310,12 +313,12 @@ function App() {
           <>
             <div className="notes-header">
               <span className="notes-title">{current}</span>
-              <span className="notes-status">{status || (dirty ? '未保存' : '已保存')}</span>
+              <span className="notes-status">{status || (dirty ? t('notes.unsaved') : t('notes.saved'))}</span>
               <button type="button" className="notes-save notes-export" onClick={() => void exportNote()}>
-                导出
+                {t('notes.export')}
               </button>
               <button type="button" className="notes-save" onClick={() => void save()} disabled={!dirty}>
-                保存
+                {t('agent.save')}
               </button>
             </div>
             <textarea
@@ -339,9 +342,9 @@ function App() {
           </>
         ) : (
           <div className="notes-placeholder">
-            <div>选择左边的备忘录，或者新建一个</div>
+            <div>{t('notes.pick')}</div>
             <button type="button" onClick={() => void create()}>
-              新建备忘录
+              {t('notes.newNote')}
             </button>
           </div>
         )}

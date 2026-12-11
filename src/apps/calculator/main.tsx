@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import './style.css';
@@ -9,6 +10,8 @@ interface Key {
   span?: number;
   action: string;
 }
+
+const t = (key: string): string => tr(documentLanguage(), key);
 
 const HISTORY_FILE = '/home/计算器历史.json';
 const HISTORY_LIMIT = 50;
@@ -58,7 +61,7 @@ function evaluate(source: string): number {
     if (character === '(') {
       index += 1;
       const value = expression();
-      if (peek() !== ')') throw new Error('缺少右括号');
+      if (peek() !== ')') throw new Error(t('calc.missingParen'));
       index += 1;
       return percent(value);
     }
@@ -68,7 +71,7 @@ function evaluate(source: string): number {
       index += 1;
     }
     if (number === '' || number === '.' || (number.match(/\./g) ?? []).length > 1) {
-      throw new Error('表达式不完整');
+      throw new Error(t('calc.incomplete'));
     }
     return percent(Number.parseFloat(number));
   };
@@ -89,7 +92,7 @@ function evaluate(source: string): number {
       if (character !== '×' && character !== '÷') return value;
       index += 1;
       const right = primary();
-      if (character === '÷' && right === 0) throw new Error('不能除以 0');
+      if (character === '÷' && right === 0) throw new Error(t('calc.divZero'));
       value = character === '×' ? value * right : value / right;
     }
   };
@@ -105,10 +108,10 @@ function evaluate(source: string): number {
     }
   };
 
-  if (input === '') throw new Error('空表达式');
+  if (input === '') throw new Error(t('calc.empty'));
   const value = expression();
-  if (index !== input.length) throw new Error('无法解析');
-  if (!Number.isFinite(value)) throw new Error('结果无效');
+  if (index !== input.length) throw new Error(t('calc.invalid'));
+  if (!Number.isFinite(value)) throw new Error(t('calc.badResult'));
   return value;
 }
 
@@ -199,7 +202,7 @@ function App() {
           return next;
         });
       } catch (err) {
-        setError(err instanceof Error ? err.message : '无法计算');
+        setError(err instanceof Error ? err.message : t('calc.cannot'));
         setSettled(false);
       }
       return;
@@ -264,11 +267,11 @@ function App() {
 
       <div className="calc-history">
         {history.length === 0 ? (
-          <span className="calc-history-empty">支持括号和优先级，例如 (1+2)×3</span>
+          <span className="calc-history-empty">{t('calc.hint')}</span>
         ) : (
           <>
             <div className="calc-history-head">
-              <span>历史</span>
+              <span>{t('calc.history')}</span>
               <button type="button" onClick={clearHistory}>
                 清空
               </button>
