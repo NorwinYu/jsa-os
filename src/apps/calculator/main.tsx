@@ -211,7 +211,7 @@ function App() {
             <div className="calc-history-head">
               <span>{t('calc.history')}</span>
               <button type="button" onClick={clearHistory}>
-                清空
+                {t('calc.clearHistory')}
               </button>
             </div>
             {history.slice(0, 6).map((item, index) => (

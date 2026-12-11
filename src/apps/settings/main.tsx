@@ -95,7 +95,7 @@ function App() {
         list.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
         setApps(list);
       } catch {
-        setError('无法读取应用列表');
+        setError(t('set.errReadApps'));
       }
     })();
   }, []);
@@ -119,9 +119,9 @@ function App() {
     try {
       await sys.settings.set(patch);
       setSettings(await sys.settings.get());
-      setNotice('已保存');
+      setNotice(t('set.saved'));
     } catch {
-      setError('修改设置失败');
+      setError(t('set.errSave'));
     }
   };
 
@@ -134,9 +134,9 @@ function App() {
   const saveAgent = async (): Promise<void> => {
     try {
       await sys.fs.writeText('/home/.agent.json', JSON.stringify(agent, null, 2));
-      setAgentNotice('已保存到虚拟磁盘（明文，仅本机）');
+      setAgentNotice(t('set.agentSaved'));
     } catch {
-      setAgentNotice('保存失败');
+      setAgentNotice(t('set.agentSaveFailed'));
     }
   };
 
@@ -147,20 +147,20 @@ function App() {
       // Missing file is fine.
     }
     setAgent((previous) => ({ ...previous, apiKey: '' }));
-    setAgentNotice('已清除本机保存的 Key');
+    setAgentNotice(t('set.agentCleared'));
   };
 
   const testAgent = async (): Promise<void> => {
-    setAgentNotice('正在测试连接…');
+    setAgentNotice(t('set.agentTesting'));
     try {
       const response = await sys.net.fetch({
         url: `${agent.baseUrl.replace(/\/$/, '')}/models`,
         headers: { Authorization: `Bearer ${agent.apiKey}` },
         timeoutMs: 15000,
       });
-      setAgentNotice(`连接成功：HTTP ${response.status}`);
+      setAgentNotice(t('set.agentOk').replace('{status}', String(response.status)));
     } catch (err) {
-      setAgentNotice(`连接失败：${err instanceof Error ? err.message : String(err)}`);
+      setAgentNotice(t('set.agentFail').replace('{msg}', err instanceof Error ? err.message : String(err)));
     }
   };
 
@@ -172,7 +172,7 @@ function App() {
       });
       if (chosen) await applySettings({ wallpaper: chosen });
     } catch {
-      setError('无法选择图片');
+      setError(t('set.errPickImage'));
     }
   };
 
@@ -198,7 +198,7 @@ function App() {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone;
     } catch {
-      return '未知';
+      return t('set.unknown');
     }
   })();
 
@@ -368,7 +368,7 @@ function App() {
             {storage === null
               ? t('set.loading')
               : storage === 'unavailable'
-                ? '不可用'
+                ? t('set.unavailable')
                 : `${formatBytes(storage.usage)} / ${formatBytes(storage.quota)}`}
           </span>
         </div>
@@ -479,7 +479,7 @@ function App() {
           <span>{t('set.wallpaper')}</span>
           <span className="theme-group">
             <span className="wallpaper-name">
-              {settings?.wallpaper ? settings.wallpaper.split('/').pop() : '默认渐变'}
+              {settings?.wallpaper ? settings.wallpaper.split('/').pop() : t('set.defaultGradient')}
             </span>
             <button type="button" className="theme-button" onClick={() => void chooseWallpaper()}>
               {t('set.chooseImage')}

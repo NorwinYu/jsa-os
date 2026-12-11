@@ -301,7 +301,7 @@ function App() {
           <option value="mtime">{t('photos.byDate')}</option>
           <option value="size">{t('photos.bySize')}</option>
         </select>
-        <button type="button" onClick={() => setSortDir((dir) => (dir === 1 ? -1 : 1))} title="切换排序方向">
+        <button type="button" onClick={() => setSortDir((dir) => (dir === 1 ? -1 : 1))} title={t('photos.toggleSort')}>
           {sortDir === 1 ? '↑' : '↓'}
         </button>
         <span className="photos-sizes">
@@ -312,11 +312,11 @@ function App() {
               className={`photos-size${cell === size ? ' is-active' : ''}`}
               onClick={() => setCell(size)}
             >
-              {size === 110 ? '小' : size === 150 ? '中' : '大'}
+              {size === 110 ? t('photos.small') : size === 150 ? t('photos.medium') : t('photos.large')}
             </button>
           ))}
         </span>
-        <span className="photos-count">{photos.length} 张</span>
+        <span className="photos-count">{t('photos.count').replace('{n}', String(photos.length))}</span>
       </div>
 
       {folders.length > 1 ? (
@@ -326,7 +326,7 @@ function App() {
             className={`photos-folder${folder === '' ? ' is-active' : ''}`}
             onClick={() => setFolder('')}
           >
-            全部 ({sortedPhotos.length})
+            {t('photos.all')} ({sortedPhotos.length})
           </button>
           {folders.map(([dir, count]) => (
             <button
@@ -344,7 +344,7 @@ function App() {
       {photos.length === 0 ? (
         <div className="photos-empty">
           <div>{loading ? '正在读取…' : `${DIR} 里还没有图片`}</div>
-          {!loading ? <div className="photos-hint">用画图画一张，保存到“图片”目录</div> : null}
+          {!loading ? <div className="photos-hint">{t('photos.emptyHint')}</div> : null}
         </div>
       ) : (
         <div className="photos-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cell}px, 1fr))` }}>
@@ -368,7 +368,7 @@ function App() {
       )}
 
       <div className="photos-status">
-        <span>{status || (selected ? path.basename(selected) : '选中一张图片，双击用预览打开')}</span>
+        <span>{status || (selected ? path.basename(selected) : t('photos.hint'))}</span>
         <select
           className="photos-interval"
           value={intervalMs}
