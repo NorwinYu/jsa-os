@@ -31,33 +31,11 @@ function App(): React.ReactElement {
   const [minutes, setMinutes] = useState(1);
   const timers = useRef<number[]>([]);
 
-  const fire = useCallback(
-    async (reminder: Reminder): Promise<void> => {
-      void sys.notify(t('rm.due'), reminder.text).catch(() => undefined);
-      const next = (await read()).map((item) => (item.id === reminder.id ? { ...item, done: true } : item));
-      await write(next);
-      setItems(next);
-    },
-    [],
-  );
-
-  const schedule = useCallback(
-    (list: Reminder[]): void => {
-      for (const timer of timers.current) window.clearTimeout(timer);
-      timers.current = [];
-      const now = Date.now();
-      for (const reminder of list) {
-        if (reminder.done) continue;
-        const delay = reminder.at - now;
-        if (delay <= 0) {
-          void fire(reminder);
-          continue;
-        }
-        timers.current.push(window.setTimeout(() => void fire(reminder), Math.min(delay, 2_147_483_000)));
-      }
-    },
-    [fire],
-  );
+  // The shell fires due reminders (even with this window closed), so the app only
+  // reloads the list periodically.
+  const schedule = useCallback((_list: Reminder[]): void => {
+    // no-op: scheduling lives in the shell
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -72,8 +50,11 @@ function App(): React.ReactElement {
         }
       }
     })();
+    const poll = window.setInterval(() => {
+      void read().then((list) => setItems(list)).catch(() => undefined);
+    }, 3000);
     return () => {
-      for (const timer of timers.current) window.clearTimeout(timer);
+      window.clearInterval(poll);
     };
   }, [schedule]);
 
