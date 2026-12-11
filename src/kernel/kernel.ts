@@ -708,6 +708,15 @@ export class Kernel {
     }
 
     this.bus.emit('proc.exit', pid, { code, reason });
+    if (reason === 'crashed') {
+      this.bus.emit('notify', pid, {
+        appId: proc.appId,
+        title: `${proc.manifest.name} crashed`,
+        body: message ?? '',
+        at: Date.now(),
+        crash: true,
+      });
+    }
     this.bus.emit('win.close', pid);
     this.procs.remove(pid);
 

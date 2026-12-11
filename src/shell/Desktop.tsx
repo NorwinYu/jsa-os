@@ -64,6 +64,9 @@ export function Desktop({ kernel, shell }: DesktopProps) {
       .catch(() => undefined);
   };
 
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
   const [unread, setUnread] = useState(0);
   const [centerOpen, setCenterOpen] = useState(false);
 
@@ -71,8 +74,15 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   useEffect(() => {
     const off = kernel.bus.subscribe((event) => {
       if (event.type !== 'notify') return;
-      const data = event.data as { appId: string; title: string; body: string; at: number };
-      const note = { id: event.seq, ...data };
+      const data = event.data as { appId: string; title: string; body: string; at: number; crash?: boolean };
+      let title = data.title;
+      if (data.crash) {
+        const current = stateRef.current;
+        const app = current.apps.find((item) => item.id === data.appId);
+        const name = app ? (current.language === 'en' && app.nameEn ? app.nameEn : app.name) : data.appId;
+        title = `${tr(current.language, 'notify.appCrashed')} · ${name}`;
+      }
+      const note = { id: event.seq, appId: data.appId, title, body: data.body ?? '', at: data.at };
       setNotes((previous) => {
         const next = [note, ...previous].slice(0, 50);
         persistNotes(next);

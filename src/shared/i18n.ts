@@ -364,6 +364,7 @@ const DICT: Record<string, [string, string]> = {
   'notify.clear': ['清空', 'Clear'],
   'notify.empty': ['没有通知', 'No notifications'],
   'notify.appInstalled': ['已安装应用', 'App installed'],
+  'notify.appCrashed': ['应用崩溃', 'App crashed'],
   'notify.taskDone': ['智能体任务完成', 'Agent task finished'],
   'notify.movedToTrash': ['已移到回收站', 'Moved to Trash'],
   'trash.title': ['回收站', 'Trash'],
