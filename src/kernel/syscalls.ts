@@ -341,6 +341,8 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
 
   table.set('fs.statfs', () => kernel.vfs.statfs());
 
+  table.set('log.list', () => kernel.logs.slice(-200));
+
   table.set('disk.cache', () => {
     const stats = kernel.cache?.stats();
     return stats ?? { cached: 0, dirty: 0, hits: 0, misses: 0, lastFlushCount: 0 };

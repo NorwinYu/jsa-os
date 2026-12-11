@@ -1,0 +1,9 @@
+{
+  "id": "logs",
+  "name": "系统日志",
+  "nameEn": "Console",
+  "version": "0.1.0",
+  "window": { "width": 680, "height": 420, "minWidth": 460, "minHeight": 280 },
+  "opens": [],
+  "permissions": { "fs": [], "spawn": false }
+}

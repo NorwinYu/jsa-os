@@ -9082,6 +9082,7 @@ var ee = {
 		list: () => _("proc.list", []),
 		exit: (e) => _("proc.exit", e === void 0 ? [] : [e])
 	},
+	log: { list: () => _("log.list", []) },
 	disk: { cache: () => _("disk.cache", []) },
 	images: {
 		install: (e) => _("images.install", [e]),
@@ -9307,6 +9308,11 @@ var ee = {
 	"set.agentFail": ["连接失败：{msg}", "Connection failed: {msg}"],
 	"set.errPickImage": ["无法选择图片", "Could not pick an image"],
 	"set.unavailable": ["不可用", "Unavailable"],
+	"logs.title": ["系统日志", "Console"],
+	"logs.all": ["全部事件", "All events"],
+	"logs.count": ["{n} 条", "{n} entries"],
+	"logs.empty": ["还没有事件", "No events yet"],
+	"logs.foot": ["每 2 秒刷新，最多保留最近 500 条事件。", "Refreshes every 2 seconds; keeps the latest 500 events."],
 	"set.trashSection": ["回收站", "Trash"],
 	"set.trashRetention": ["回收站保留时间", "Keep deleted files"],
 	"set.keepForever": ["永久保留", "Forever"],

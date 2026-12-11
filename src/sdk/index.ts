@@ -172,6 +172,10 @@ export const sys = {
       call<never>('proc.exit', code === undefined ? [] : [code]),
   },
 
+  log: {
+    list: (): Promise<{ at: number; type: string; pid: number; data: string }[]> => call('log.list', []),
+  },
+
   disk: {
     cache: (): Promise<{ cached: number; dirty: number; hits: number; misses: number; lastFlushCount: number }> =>
       call('disk.cache', []),

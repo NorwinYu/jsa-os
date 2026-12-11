@@ -1,4 +1,14 @@
 import { EventBus, type Bus } from '../shared/bus';
+
+const summarize = (data: unknown): string => {
+  if (data === undefined) return '';
+  try {
+    const text = JSON.stringify(data);
+    return text.length > 120 ? `${text.slice(0, 117)}…` : text;
+  } catch {
+    return String(data);
+  }
+};
 import { SysError } from '../shared/errors';
 import { extname, normalize } from '../shared/path';
 import { isAccentName } from '../shared/accent';
@@ -54,6 +64,9 @@ export interface KernelOptions {
  */
 export class Kernel {
   readonly bus: Bus;
+
+  /** Ring buffer of recent bus events, exposed to the optional log viewer. */
+  readonly logs: { at: number; type: string; pid: number; data: string }[] = [];
   readonly procs = new Processes();
   readonly ttys = new TtyTable();
   readonly ttyOwners = new Map<number, number>();
@@ -87,6 +100,11 @@ export class Kernel {
 
   constructor(options: KernelOptions = {}) {
     this.bus = options.bus ?? new EventBus();
+    this.bus.subscribe((event) => {
+      if (/^(cache|disk)\./.test(event.type)) return;
+      this.logs.push({ at: Date.now(), type: event.type, pid: event.pid, data: summarize(event.data) });
+      if (this.logs.length > 500) this.logs.splice(0, this.logs.length - 500);
+    });
     this.explicitImages = options.images !== undefined;
     this.imageSource = options.images ?? new StaticImageSource();
     this.diskOption = options.disk === undefined ? 'auto' : options.disk;
