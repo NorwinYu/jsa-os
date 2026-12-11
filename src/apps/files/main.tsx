@@ -80,6 +80,8 @@ function App() {
   const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; name: string | null } | null>(null);
   const [openWith, setOpenWith] = useState<{ name: string; apps: { id: string; name: string }[] } | null>(null);
+  const [dragNames, setDragNames] = useState<string[]>([]);
+  const [dropKey, setDropKey] = useState<string | null>(null);
   const [free, setFree] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const renamingBusy = useRef(false);
@@ -328,6 +330,27 @@ function App() {
     }
   };
 
+  const moveInto = async (names: string[], targetDir: string): Promise<void> => {
+    if (names.length === 0) return;
+    try {
+      for (const name of names) {
+        const source = join(cwd, name);
+        const target = join(targetDir, name);
+        if (source === target) continue;
+        const entry = entries.find((item) => item.name === name);
+        if (entry?.type === 'dir' && (targetDir === source || targetDir.startsWith(`${source}/`))) {
+          await sys.dialog.message({ title: '无法移动', message: '不能把文件夹移动到它自己里面。', kind: 'warning' });
+          continue;
+        }
+        await sys.fs.rename(source, target);
+      }
+      setSelected([]);
+      await refresh();
+    } catch (err) {
+      showError(err);
+    }
+  };
+
   const removeMany = async (names: string[]): Promise<void> => {
     setMenu(null);
     if (names.length === 0) return;
@@ -472,7 +495,26 @@ function App() {
           ↑
         </button>
         <div className="fm-path">
-          <button type="button" className="fm-crumb" onClick={() => navigate('/')}>
+          <button
+            type="button"
+            className={`fm-crumb${dropKey === 'crumb:/' ? ' is-drop' : ''}`}
+            onClick={() => navigate('/')}
+            onDragOver={(event) => {
+              if (dragNames.length === 0) return;
+              event.preventDefault();
+              setDropKey('crumb:/');
+            }}
+            onDragLeave={() => {
+              if (dropKey === 'crumb:/') setDropKey(null);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              const names = dragNames;
+              setDragNames([]);
+              setDropKey(null);
+              void moveInto(names, '/');
+            }}
+          >
             磁盘
           </button>
           {crumbs.map((segment, index) => {
@@ -480,7 +522,26 @@ function App() {
             return (
               <span key={target} className="fm-crumb-wrap">
                 <span className="fm-crumb-sep">/</span>
-                <button type="button" className="fm-crumb" onClick={() => navigate(target)}>
+                <button
+                  type="button"
+                  className={`fm-crumb${dropKey === `crumb:${target}` ? ' is-drop' : ''}`}
+                  onClick={() => navigate(target)}
+                  onDragOver={(event) => {
+                    if (dragNames.length === 0) return;
+                    event.preventDefault();
+                    setDropKey(`crumb:${target}`);
+                  }}
+                  onDragLeave={() => {
+                    if (dropKey === `crumb:${target}`) setDropKey(null);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const names = dragNames;
+                    setDragNames([]);
+                    setDropKey(null);
+                    void moveInto(names, target);
+                  }}
+                >
                   {segment}
                 </button>
               </span>
@@ -498,8 +559,23 @@ function App() {
             <button
               key={item.path}
               type="button"
-              className={`fm-side-item${cwd === item.path ? ' is-active' : ''}`}
+              className={`fm-side-item${cwd === item.path ? ' is-active' : ''}${dropKey === `side:${item.path}` ? ' is-drop' : ''}`}
               onClick={() => navigate(item.path)}
+              onDragOver={(event) => {
+                if (dragNames.length === 0) return;
+                event.preventDefault();
+                setDropKey(`side:${item.path}`);
+              }}
+              onDragLeave={() => {
+                if (dropKey === `side:${item.path}`) setDropKey(null);
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                const names = dragNames;
+                setDragNames([]);
+                setDropKey(null);
+                void moveInto(names, item.path);
+              }}
             >
               {item.label}
             </button>
@@ -536,7 +612,36 @@ function App() {
               sorted.map((entry) => (
                 <div
                   key={entry.name}
-                  className={`fm-row${selected.includes(entry.name) ? ' is-selected' : ''}`}
+                  className={`fm-row${selected.includes(entry.name) ? ' is-selected' : ''}${dropKey === entry.name ? ' is-drop' : ''}`}
+                  draggable
+                  onDragStart={(event) => {
+                    const names = selected.includes(entry.name) && selected.length > 1 ? selected : [entry.name];
+                    setDragNames(names);
+                    setDropKey(null);
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', names.join('\n'));
+                  }}
+                  onDragEnd={() => {
+                    setDragNames([]);
+                    setDropKey(null);
+                  }}
+                  onDragOver={(event) => {
+                    if (dragNames.length === 0 || entry.type !== 'dir' || dragNames.includes(entry.name)) return;
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                    setDropKey(entry.name);
+                  }}
+                  onDragLeave={() => {
+                    if (dropKey === entry.name) setDropKey(null);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const target = entry;
+                    const names = dragNames;
+                    setDragNames([]);
+                    setDropKey(null);
+                    if (target.type === 'dir') void moveInto(names, join(cwd, target.name));
+                  }}
                   onClick={(event) => handleRowClick(entry, event)}
                   onDoubleClick={() => void openEntry(entry)}
                   onContextMenu={(event) => {
