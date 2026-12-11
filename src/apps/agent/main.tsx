@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import { runAgent } from './lib/loop';
+import { installFetchBridge } from './lib/net-bridge';
 import { createMockProvider } from './lib/mock';
 import { createOpenAiProvider } from './lib/openai';
 import { runTool, TOOL_SPECS } from './lib/tools';
@@ -38,6 +39,10 @@ function App() {
   const [status, setStatus] = useState('');
   const [streamText, setStreamText] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    installFetchBridge(sys.net);
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -99,6 +104,22 @@ function App() {
     } catch (err) {
       append({ role: 'tool', content: `网络失败：${err instanceof Error ? err.message : String(err)}` });
       setStatus('网络自检失败');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const bridgeTest = async (): Promise<void> => {
+    setBusy(true);
+    setStatus('用全局 fetch 请求 https://httpbin.org/uuid …');
+    try {
+      const response = await fetch('https://httpbin.org/uuid');
+      const data = (await response.json()) as { uuid?: string };
+      append({ role: 'tool', content: `fetch 桥 HTTP ${response.status}\n${JSON.stringify(data)}` });
+      setStatus('网络桥自检完成');
+    } catch (err) {
+      append({ role: 'tool', content: `网络桥失败：${err instanceof Error ? err.message : String(err)}` });
+      setStatus('网络桥自检失败');
     } finally {
       setBusy(false);
     }
@@ -207,6 +228,9 @@ function App() {
             </button>
             <button type="button" className="ag-button" onClick={() => void networkTest()}>
               网络自检
+            </button>
+            <button type="button" className="ag-button" onClick={() => void bridgeTest()}>
+              网络桥自检
             </button>
             <span className="ag-warning">密钥明文保存，仅适合本机演示</span>
           </div>
