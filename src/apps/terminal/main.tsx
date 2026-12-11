@@ -41,6 +41,10 @@ const HELP = [
   'tree [目录]         递归显示目录结构',
   'du [目录]           统计各目录/文件占用的字节数',
   'find <目录> [模式]  递归查找，模式支持 * 和 ?',
+  'export NAME=值      设置环境变量，export 列出全部',
+  'unset NAME          删除环境变量',
+  'alias 名=命令       设置别名，alias 列出全部',
+  'unalias 名          删除别名',
   'df                  显示磁盘用量',
   'date                显示当前时间',
   'whoami              显示当前进程',
@@ -120,6 +124,16 @@ function App() {
 
   const cwdRef = useRef(cwd);
   cwdRef.current = cwd;
+  const [env, setEnv] = useState<Record<string, string>>({
+    HOME: '/home',
+    USER: 'root',
+    SHELL: 'js-anything',
+  });
+  const [aliases, setAliases] = useState<Record<string, string>>({});
+  const envRef = useRef(env);
+  envRef.current = env;
+  const aliasesRef = useRef(aliases);
+  aliasesRef.current = aliases;
   const history = useRef<string[]>([]);
   const historyAt = useRef(-1);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -145,6 +159,13 @@ function App() {
   const print = (text: string, kind: Line['kind'] = 'out'): void => {
     setLines((previous) => [...previous, { kind, text }]);
   };
+
+  const expandVars = (value: string): string =>
+    value.replace(/\$(\w+)|\$\{(\w+)\}/g, (_match, plain: string, braced: string) => {
+      const name = plain ?? braced;
+      if (name === 'PWD') return cwdRef.current;
+      return envRef.current[name] ?? '';
+    });
 
   const absolute = (value: string): string =>
     value.startsWith('/') ? path.normalize(value) : path.normalize(path.join(cwdRef.current, value));
@@ -371,6 +392,58 @@ function App() {
         await walk(start, 0);
         return found.length === 0 ? '（没有匹配）' : found.join('\n');
       }
+      case 'export':
+      case 'env': {
+        if (args.length === 0) {
+          const entries = Object.entries(envRef.current).sort(([a], [b]) => a.localeCompare(b));
+          return entries.map(([name, value]) => `${name}=${value}`).join('\n');
+        }
+        const next = { ...envRef.current };
+        for (const argument of args) {
+          const index = argument.indexOf('=');
+          if (index <= 0) {
+            const value = envRef.current[argument];
+            return value === undefined ? `${argument} 未设置` : `${argument}=${value}`;
+          }
+          const name = argument.slice(0, index);
+          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error(`变量名不合法：${name}`);
+          next[name] = argument.slice(index + 1);
+        }
+        setEnv(next);
+        return '';
+      }
+      case 'unset': {
+        if (args.length === 0) throw new Error('用法：unset NAME');
+        const next = { ...envRef.current };
+        for (const name of args) delete next[name];
+        setEnv(next);
+        return '';
+      }
+      case 'alias': {
+        if (args.length === 0) {
+          const entries = Object.entries(aliasesRef.current).sort(([a], [b]) => a.localeCompare(b));
+          return entries.length === 0 ? '（没有别名）' : entries.map(([name, value]) => `${name}='${value}'`).join('\n');
+        }
+        const next = { ...aliasesRef.current };
+        for (const argument of args) {
+          const index = argument.indexOf('=');
+          if (index <= 0) {
+            const value = aliasesRef.current[argument];
+            if (value === undefined) return `${argument} 未定义`;
+            return `${argument}='${value}'`;
+          }
+          next[argument.slice(0, index)] = argument.slice(index + 1);
+        }
+        setAliases(next);
+        return '';
+      }
+      case 'unalias': {
+        if (args.length === 0) throw new Error('用法：unalias 名');
+        const next = { ...aliasesRef.current };
+        for (const name of args) delete next[name];
+        setAliases(next);
+        return '';
+      }
       case 'df': {
         const stat = await sys.fs.statfs();
         const total = (stat.totalBlocks * stat.blockSize) / (1024 * 1024);
@@ -396,7 +469,11 @@ function App() {
     try {
       let data = '';
       for (const stage of stages) {
-        data = await execute(tokenize(stage), data);
+        let tokens = tokenize(stage);
+        const alias = tokens[0] ? aliasesRef.current[tokens[0]] : undefined;
+        if (alias) tokens = [...tokenize(alias), ...tokens.slice(1)];
+        tokens = tokens.map(expandVars);
+        data = await execute(tokens, data);
       }
       if (data === '') return;
       for (const row of data.replace(/\n$/, '').split('\n')) print(row);
