@@ -302,3 +302,38 @@ export async function installImages(
   }
   return installed;
 }
+
+/** Copy the App Store's optional app packages into the disk (once per boot). */
+export async function installStoreCatalog(
+  cache: { flush(): Promise<void> },
+  vfs: Vfs,
+  baseUrl = '/store',
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  let index: { apps?: { id?: unknown }[] };
+  try {
+    const response = await fetcher(`${baseUrl}/index.json`);
+    if (!response.ok) return false;
+    index = (await response.json()) as { apps?: { id?: unknown }[] };
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(index.apps)) return false;
+
+  if (!(await vfs.exists('/system/store'))) await vfs.mkdir(null, '/system/store');
+  await vfs.writeFile('/system/store/index.json', new TextEncoder().encode(JSON.stringify(index, null, 2) + '\n'));
+  let wrote = false;
+  for (const entry of index.apps) {
+    if (!isRecord(entry) || typeof entry.id !== 'string') continue;
+    const dir = `/system/store/${entry.id}`;
+    if (!(await vfs.exists(dir))) await vfs.mkdir(null, dir);
+    for (const file of ['manifest.json', 'main.js', 'style.css', 'icon.svg']) {
+      const response = await fetcher(`${baseUrl}/${entry.id}/${file}`);
+      if (!response.ok) continue;
+      await vfs.writeFile(`${dir}/${file}`, new Uint8Array(await response.arrayBuffer()));
+      wrote = true;
+    }
+  }
+  if (wrote) await cache.flush();
+  return wrote;
+}

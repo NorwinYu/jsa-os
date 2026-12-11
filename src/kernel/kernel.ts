@@ -19,7 +19,14 @@ import { IndexedDbDisk, type BlockDevice } from '../devices/disk';
 import { GLOBAL_SHORTCUTS, InputDevice } from '../devices/input';
 import { CachedDisk, type BlockCache } from '../fs/block-cache';
 import { JsFs } from '../fs/jsfs';
-import { DiskImageSource, StaticImageSource, installImages, validateManifest, type ImageSource } from './images';
+import {
+  DiskImageSource,
+  StaticImageSource,
+  installImages,
+  installStoreCatalog,
+  validateManifest,
+  type ImageSource,
+} from './images';
 import { TtyTable } from './tty';
 import { LOADER_HTML } from './loader';
 import { Processes, type Process } from './process';
@@ -299,6 +306,7 @@ export class Kernel {
       this.step('images.install');
       try {
         await installImages(cache, this.vfsImpl);
+        await installStoreCatalog(cache, this.vfsImpl);
       } catch (err) {
         console.error('image installation failed', err);
       }

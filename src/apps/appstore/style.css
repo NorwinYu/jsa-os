@@ -83,3 +83,25 @@
   color: var(--muted, #6b6b70);
   font-size: 11px;
 }
+
+.store-recommended {
+  padding: 10px 12px 0;
+}
+
+.store-section {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #6b6b70);
+  margin-bottom: 6px;
+}
+
+.store-recommended-row {
+  display: flex;
+  gap: 10px;
+  overflow: auto;
+}
+
+.store-card-rec {
+  min-width: 240px;
+  border-style: dashed;
+}

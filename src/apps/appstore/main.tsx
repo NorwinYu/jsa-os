@@ -22,12 +22,23 @@ const formatSize = (bytes: number): string => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+interface CatalogEntry {
+  id: string;
+  name: string;
+  nameEn: string;
+  version: string;
+  description: string;
+  descriptionEn: string;
+}
+
 function App(): React.ReactElement {
   const [apps, setApps] = useState<Manifest[]>([]);
   const [sizes, setSizes] = useState<Record<string, number>>({});
   const [dock, setDock] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
   const [installPath, setInstallPath] = useState('/home/demo-app');
+  const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
+  const [missing, setMissing] = useState<string[]>([]);
   const language = documentLanguage();
 
   const refresh = async (): Promise<void> => {
@@ -36,6 +47,25 @@ function App(): React.ReactElement {
       setApps([...list].sort((a, b) => a.id.localeCompare(b.id)));
       const entries = await Promise.all(list.map(async (app) => [app.id, await sizeOf(app.id)] as const));
       setSizes(Object.fromEntries(entries));
+      let catalogEntries: CatalogEntry[] = [];
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/system/store/index.json')) as { apps?: CatalogEntry[] };
+        catalogEntries = Array.isArray(raw.apps) ? raw.apps : [];
+      } catch {
+        catalogEntries = [];
+      }
+      setCatalog(catalogEntries);
+      const checks = await Promise.all(
+        catalogEntries.map(async (entry) => {
+          try {
+            await sys.fs.stat(`/apps/${entry.id}`);
+            return null;
+          } catch {
+            return entry.id;
+          }
+        }),
+      );
+      setMissing(checks.filter((id): id is string => id !== null));
     } catch (err) {
       setNotice(String(err));
     }
@@ -115,6 +145,24 @@ function App(): React.ReactElement {
     }
   };
 
+  const installCatalog = async (entry: CatalogEntry): Promise<void> => {
+    try {
+      const manifest = await sys.images.install(`/system/store/${entry.id}`);
+      try {
+        const list = JSON.parse(await sys.fs.readText('/system/disabled.json')) as string[];
+        if (Array.isArray(list) && list.includes(manifest.id)) {
+          await sys.fs.writeText('/system/disabled.json', JSON.stringify(list.filter((id) => id !== manifest.id), null, 2));
+        }
+      } catch {
+        // Nothing disabled.
+      }
+      setNotice(`${t('store.installed')}: ${language === 'en' && manifest.nameEn ? manifest.nameEn : manifest.name}`);
+      await refresh();
+    } catch (err) {
+      setNotice(`${t('store.installFailed')}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   const install = async (): Promise<void> => {
     try {
       const manifest = await sys.images.install(installPath.trim());
@@ -149,6 +197,26 @@ function App(): React.ReactElement {
         </button>
       </header>
 
+      {catalog.some((entry) => missing.includes(entry.id)) ? (
+        <div className="store-recommended">
+          <div className="store-section">{t('store.recommended')}</div>
+          <div className="store-recommended-row">
+            {catalog
+              .filter((entry) => missing.includes(entry.id))
+              .map((entry) => (
+                <div key={entry.id} className="store-card store-card-rec">
+                  <div className="store-name">{language === 'en' ? entry.nameEn : entry.name}</div>
+                  <div className="store-meta">{language === 'en' ? entry.descriptionEn : entry.description}</div>
+                  <div className="store-actions">
+                    <button type="button" className="store-button" onClick={() => void installCatalog(entry)}>
+                      {t('store.install')}
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      ) : null}
       <div className="store-grid">
         {apps.map((app) => {
           const inDock = dock.includes(app.id);

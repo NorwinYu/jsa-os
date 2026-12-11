@@ -1,0 +1,2 @@
+.pomo{background:var(--surface,#fff);height:100%;color:var(--text,#1d1d1f);flex-direction:column;justify-content:center;align-items:center;gap:8px;display:flex}.pomo-mode{opacity:.65;font-size:13px}.pomo-time{font-variant-numeric:tabular-nums;letter-spacing:2px;font-size:56px;font-weight:300}.pomo-rounds{opacity:.55;font-size:12px}.pomo-actions{gap:8px;display:flex}.pomo-button{border:1px solid var(--border,#00000029);color:inherit;cursor:pointer;background:0 0;border-radius:8px;padding:5px 14px;font-size:12px}.pomo-button:hover{background:#0000000f}
+/*$vite$:1*/
