@@ -401,6 +401,8 @@ const DICT: Record<string, [string, string]> = {
   'store.uninstalled': ['已卸载', 'Uninstalled'],
   'store.protected': ['系统应用不能卸载', 'System apps cannot be uninstalled'],
   'store.hint': ['所有已安装的应用；可以把文件夹里的应用装进来', 'Every installed app; install more from a folder'],
+  'maps.pick': ['点击城市查看坐标', 'Click a city for its coordinates'],
+  'maps.reset': ['复位', 'Reset'],
   'bk.title': ['备份与恢复', 'Backup & Restore'],
   'bk.description': ['把 /home 打包成一份 JSON 快照，保存到 /home/.backup-last.json，同时下载到电脑。恢复会用快照覆盖同名文件。', 'Snapshot /home into one JSON file at /home/.backup-last.json and download it. Restoring overwrites files with the same path.'],
   'bk.backup': ['立即备份', 'Back up now'],

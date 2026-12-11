@@ -1,0 +1,9 @@
+{
+  "id": "maps",
+  "name": "地图",
+  "nameEn": "Maps",
+  "version": "0.1.0",
+  "window": { "width": 720, "height": 520, "minWidth": 480, "minHeight": 360 },
+  "opens": [],
+  "permissions": { "fs": [], "spawn": false }
+}
