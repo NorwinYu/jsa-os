@@ -1,0 +1,81 @@
+import type { Bus } from '../shared/bus';
+import type { KeyReport, PointerReport, Shortcut } from '../shared/protocol';
+
+/** The input device cannot reference the kernel, so the kernel supplies callbacks. */
+export interface InputHooks {
+  contentOrigin(pid: number): { x: number; y: number };
+  focusWindow(pid: number): void;
+  toggleInspector(): void;
+  toggleFullscreen(): void;
+}
+
+/** Shortcuts the loader must swallow before the app sees them (spec-kernel 3.3). */
+export const GLOBAL_SHORTCUTS: readonly Shortcut[] = [
+  { code: 'KeyM', ctrl: true, alt: true, shift: false, meta: false },
+  { code: 'KeyF', ctrl: true, alt: true, shift: false, meta: false },
+];
+
+function matches(report: KeyReport, code: string): boolean {
+  return (
+    report.code === code &&
+    report.ctrl &&
+    report.alt &&
+    !report.shift &&
+    !report.meta
+  );
+}
+
+/**
+ * Two input paths converge here: events captured on the main page and events
+ * reported by a container (spec-kernel 3.2).
+ */
+export class InputDevice {
+  private pendingMove: PointerReport | null = null;
+  private moveScheduled = false;
+
+  constructor(
+    private readonly bus: Bus,
+    private readonly hooks: InputHooks,
+  ) {}
+
+  key(report: KeyReport, source: 'shell' | 'container', pid: number): void {
+    this.bus.emit('irq.key', pid, { code: report.code, down: report.down, source });
+    if (!report.down) return;
+    if (matches(report, 'KeyM')) this.hooks.toggleInspector();
+    else if (matches(report, 'KeyF')) this.hooks.toggleFullscreen();
+  }
+
+  pointer(report: PointerReport, source: 'shell' | 'container', pid: number): void {
+    let x = report.x;
+    let y = report.y;
+    if (source === 'container') {
+      const origin = this.hooks.contentOrigin(pid);
+      x += origin.x;
+      y += origin.y;
+    }
+
+    const emit = (): void => {
+      this.bus.emit('irq.pointer', pid, { phase: report.phase, x, y, source });
+      if (source === 'container' && report.phase === 'down') this.hooks.focusWindow(pid);
+    };
+
+    if (report.phase !== 'move') {
+      emit();
+      return;
+    }
+
+    // At most one move event per animation frame.
+    this.pendingMove = { ...report, x, y };
+    if (this.moveScheduled) return;
+    this.moveScheduled = true;
+    const flush = (): void => {
+      this.moveScheduled = false;
+      const pending = this.pendingMove;
+      this.pendingMove = null;
+      if (!pending) return;
+      this.bus.emit('irq.pointer', pid, { phase: 'move', x: pending.x, y: pending.y, source });
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+    else flush();
+  }
+}

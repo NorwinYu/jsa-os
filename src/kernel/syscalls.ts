@@ -1,0 +1,117 @@
+import { SysError } from '../shared/errors';
+import type { Process } from './process';
+import type { Kernel } from './kernel';
+
+export type SyscallResult = unknown;
+export type SyscallHandler = (proc: Process, args: unknown[]) => SyscallResult | Promise<SyscallResult>;
+
+const MAX_ARGS = 16;
+const MAX_TITLE = 200;
+
+function argString(args: unknown[], index: number, name: string): string {
+  const value = args[index];
+  if (typeof value !== 'string') throw new SysError('EINVAL', `${name} must be a string`);
+  return value;
+}
+
+function optionalNumber(args: unknown[], index: number, name: string): number | undefined {
+  const value = args[index];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new SysError('EINVAL', `${name} must be a number`);
+  }
+  return value;
+}
+
+function stringArray(value: unknown, name: string, max: number): string[] {
+  if (!Array.isArray(value)) throw new SysError('EINVAL', `${name} must be an array`);
+  if (value.length > max) throw new SysError('EINVAL', `${name} has too many items`);
+  if (value.some((item) => typeof item !== 'string')) {
+    throw new SysError('EINVAL', `${name} must contain strings`);
+  }
+  return value as string[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function messageOptions(raw: unknown): { title: string; message?: string; buttons?: string[]; kind?: 'info' | 'warning' | 'error' } {
+  if (!isRecord(raw)) throw new SysError('EINVAL', 'dialog.message options must be an object');
+  const title = raw['title'];
+  if (typeof title !== 'string' || title.length === 0) throw new SysError('EINVAL', 'title is required');
+
+  const message = raw['message'];
+  if (message !== undefined && typeof message !== 'string') throw new SysError('EINVAL', 'message must be a string');
+
+  const buttons = raw['buttons'];
+  let buttonList: string[] | undefined;
+  if (buttons !== undefined) {
+    buttonList = stringArray(buttons, 'buttons', 3);
+    if (buttonList.length === 0) throw new SysError('EINVAL', 'buttons must not be empty');
+  }
+
+  const kind = raw['kind'];
+  if (kind !== undefined && kind !== 'info' && kind !== 'warning' && kind !== 'error') {
+    throw new SysError('EINVAL', 'bad kind');
+  }
+
+  return { title, ...(message === undefined ? {} : { message }), ...(buttonList === undefined ? {} : { buttons: buttonList }), ...(kind === undefined ? {} : { kind }) };
+}
+
+/** Build the syscall table. Handlers validate their own arguments (spec-kernel 5.1). */
+export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
+  const table = new Map<string, SyscallHandler>();
+
+  table.set('time.now', () => Date.now());
+
+  table.set('win.setTitle', (proc, args) => {
+    const title = argString(args, 0, 'title');
+    kernel.host.setTitle(proc.pid, title.slice(0, MAX_TITLE));
+    return undefined;
+  });
+
+  table.set('dialog.message', async (proc, args) => {
+    const options = messageOptions(args[0]);
+    if (proc.dialogOpen) throw new SysError('EBUSY', 'a dialog is already open');
+    proc.dialogOpen = true;
+    try {
+      return await kernel.host.showDialog(proc.pid, { kind: 'message', options });
+    } finally {
+      proc.dialogOpen = false;
+    }
+  });
+
+  table.set('proc.spawn', async (proc, args) => {
+    const appId = argString(args, 0, 'appId');
+    const spawnArgs = args[1] === undefined ? [] : stringArray(args[1], 'args', MAX_ARGS);
+    if (proc.manifest.permissions?.spawn !== true) throw new SysError('EACCES', 'spawn is not permitted');
+    return kernel.spawn(appId, spawnArgs, proc.pid);
+  });
+
+  table.set('proc.exit', (proc, args) => {
+    const code = optionalNumber(args, 0, 'code') ?? 0;
+    kernel.exit(proc.pid, code);
+    return undefined;
+  });
+
+  return table;
+}
+
+/** One-line argument summary for `sys.enter` (spec-kernel 2.3). */
+export function summarizeArgs(args: readonly unknown[]): string {
+  const parts = args.map((arg) => {
+    if (typeof arg === 'string') {
+      const text = arg.length > 40 ? arg.slice(0, 40) + '…' : arg;
+      return `"${text}"`;
+    }
+    if (arg === null || arg === undefined) return String(arg);
+    if (typeof arg === 'number' || typeof arg === 'boolean') return String(arg);
+    if (arg instanceof Uint8Array) return `<${arg.length} bytes>`;
+    if (Array.isArray(arg)) return `[${arg.length} items]`;
+    if (typeof arg === 'object') return '{…}';
+    return String(arg);
+  });
+  const summary = parts.join(', ');
+  return summary.length > 120 ? summary.slice(0, 120) : summary;
+}

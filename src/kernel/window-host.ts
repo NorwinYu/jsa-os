@@ -1,0 +1,17 @@
+import type { DialogRequest, DialogResult, Manifest } from '../shared/protocol';
+
+/**
+ * Everything the kernel needs the trusted shell to do (spec-kernel 4.2).
+ * The kernel never touches the DOM; the shell registers an implementation at boot.
+ */
+export interface WindowHost {
+  createWindow(pid: number, manifest: Manifest): void;
+  destroyWindow(pid: number): void;
+  setTitle(pid: number, title: string): void;
+  focusWindow(pid: number): void;
+  contentOrigin(pid: number): { x: number; y: number };
+  showDialog(pid: number, request: DialogRequest): Promise<DialogResult>;
+  showCrash(appName: string, message: string): void;
+  toggleInspector(): void;
+  toggleFullscreen(): void;
+}
