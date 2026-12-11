@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import { IMAGE_EXTENSIONS, imageMime } from '../../shared/image-utils';
@@ -6,15 +7,17 @@ import './style.css';
 
 type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker' | 'text';
 
+const t = (key: string): string => tr(documentLanguage(), key);
+
 const TOOLS: { id: Tool; label: string }[] = [
-  { id: 'brush', label: '画笔' },
-  { id: 'eraser', label: '橡皮' },
-  { id: 'line', label: '直线' },
-  { id: 'rect', label: '矩形' },
-  { id: 'ellipse', label: '椭圆' },
-  { id: 'fill', label: '填充' },
-  { id: 'picker', label: '取色' },
-  { id: 'text', label: '文字' },
+  { id: 'brush', label: 'paint.brush' },
+  { id: 'eraser', label: 'paint.eraser' },
+  { id: 'line', label: 'paint.line' },
+  { id: 'rect', label: 'paint.rect' },
+  { id: 'ellipse', label: 'paint.ellipse' },
+  { id: 'fill', label: 'paint.fill' },
+  { id: 'picker', label: 'paint.picker' },
+  { id: 'text', label: 'paint.text' },
 ];
 
 const COLORS = [
@@ -28,15 +31,15 @@ const TOLERANCE = 32;
 const DEFAULT_SIZE = { width: 800, height: 600 };
 
 const ERROR_TEXT: Record<string, string> = {
-  ENOENT: '文件或文件夹不存在',
-  EACCES: '没有访问权限',
-  ENOSPC: '磁盘空间不足',
-  ENAMETOOLONG: '名称太长',
+  ENOENT: t('fm.notFound'),
+  EACCES: t('fm.noAccess'),
+  ENOSPC: t('fm.noSpace'),
+  ENAMETOOLONG: t('fm.nameTooLong'),
 };
 
 function describe(err: unknown): string {
-  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? '操作失败'}（${err.code}）`;
-  return '操作失败';
+  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? t('fm.failed')}（${err.code}）`;
+  return t('fm.failed');
 }
 
 interface Point {
@@ -90,8 +93,8 @@ function App() {
   const previewCtx = (): CanvasRenderingContext2D | null => previewRef.current?.getContext('2d') ?? null;
 
   const title = (target: string | null, edited: boolean): void => {
-    const base = target ? path.basename(target) : '未命名';
-    void sys.win.setTitle(base + (edited ? '（已编辑）' : ''));
+    const base = target ? path.basename(target) : t('paint.untitled');
+    void sys.win.setTitle(base + (edited ? t('paint.edited') : ''));
   };
 
   useEffect(() => {
@@ -419,16 +422,16 @@ function App() {
   };
 
   const showError = (err: unknown): void => {
-    void sys.dialog.message({ title: '操作失败', message: describe(err), kind: 'error' });
+    void sys.dialog.message({ title: t('fm.failed'), message: describe(err), kind: 'error' });
   };
 
   const confirmDiscard = async (): Promise<boolean> => {
     if (!dirtyRef.current) return true;
     const name = pathRef.current ? path.basename(pathRef.current) : '未命名';
     const choice = await sys.dialog.message({
-      title: `要保存对“${name}”的修改吗？`,
-      message: '如果不保存，修改会丢失。',
-      buttons: ['取消', '不保存', '保存'],
+      title: t('paint.savePrompt').replace('{name}', name),
+      message: t('paint.loseChanges'),
+      buttons: [t('fm.cancel'), t('paint.dontSave'), t('agent.save')],
     });
     if (choice === 0) return false;
     if (choice === 2) return save();
@@ -440,7 +443,7 @@ function App() {
     if (!canvas) return false;
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) {
-      void sys.dialog.message({ title: '保存失败', message: '无法生成 PNG 数据。', kind: 'error' });
+      void sys.dialog.message({ title: t('paint.saveFailed'), message: t('paint.noPng'), kind: 'error' });
       return false;
     }
     try {
@@ -450,7 +453,7 @@ function App() {
       return true;
     } catch (err) {
       if (err instanceof SysError && err.code === 'ENOSPC') {
-        void sys.dialog.message({ title: '磁盘已满', message: '磁盘空间不足，无法保存。', kind: 'error' });
+        void sys.dialog.message({ title: t('paint.diskFull'), message: t('paint.noSpace'), kind: 'error' });
         return false;
       }
       showError(err);
@@ -462,7 +465,7 @@ function App() {
     let target = pathRef.current;
     if (!target) {
       target = await sys.dialog.saveFile({
-        defaultName: '未命名.png',
+        defaultName: `${t('paint.untitled')}.png`,
         extensions: [...IMAGE_EXTENSIONS],
         startDir: pathRef.current ? path.dirname(pathRef.current) : '/home/图片',
       });
@@ -489,7 +492,7 @@ function App() {
       const bitmap = await createImageBitmap(new Blob([buffer], { type: imageMime(target) }));
       if (bitmap.width > MAX_DIMENSION || bitmap.height > MAX_DIMENSION) {
         bitmap.close();
-        await sys.dialog.message({ title: '图片太大', message: '图片太大，无法打开。', kind: 'warning' });
+        await sys.dialog.message({ title: t('paint.tooLarge'), message: t('paint.tooLargeOpen'), kind: 'warning' });
         return;
       }
       resizeCanvas(bitmap.width, bitmap.height);
@@ -506,7 +509,7 @@ function App() {
       setDirty(false);
     } catch (err) {
       if (err instanceof Error && !(err instanceof SysError)) {
-        void sys.dialog.message({ title: '无法打开', message: '无法打开这个文件。', kind: 'error' });
+        void sys.dialog.message({ title: t('fm.cannotOpen'), message: t('paint.cannotOpenFile'), kind: 'error' });
         return;
       }
       showError(err);
@@ -573,28 +576,28 @@ function App() {
     <div className="pt">
       <div className="pt-toolbar">
         <button type="button" className="pt-button" onClick={() => void open()}>
-          打开
+          {t('paint.open')}
         </button>
         <button type="button" className="pt-button" onClick={() => void save()}>
-          保存
+          {t('paint.save')}
         </button>
         <span className="pt-sep" />
         <button type="button" className="pt-button" disabled={!canUndo} onClick={undo}>
-          撤销
+          {t('paint.undo')}
         </button>
         <button type="button" className="pt-button" disabled={!canRedo} onClick={redo}>
-          重做
+          {t('paint.redo')}
         </button>
         <button type="button" className="pt-button" onClick={clearCanvas}>
-          清空
+          {t('paint.clear')}
         </button>
         <button
           type="button"
           className={`pt-button pt-fill-toggle${fillShape ? ' is-on' : ''}`}
-          title="矩形和椭圆使用填充"
+          title={t('paint.fillShapes')}
           onClick={() => setFillShape((value) => !value)}
         >
-          填充形状
+          {t('paint.fillShapes')}
         </button>
         <span className="pt-sep" />
         <span className="pt-colors">
@@ -616,7 +619,7 @@ function App() {
           onChange={(event) => rememberColor(event.target.value)}
         />
         <span className="pt-sep" />
-        <span className="pt-size-label">粗细</span>
+        <span className="pt-size-label">{t('paint.size')}</span>
         <input
           type="range"
           className="pt-size"
@@ -637,7 +640,7 @@ function App() {
               className={`pt-tool${tool === item.id ? ' is-active' : ''}`}
               onClick={() => chooseTool(item.id)}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
           {recentColors.length > 0 ? (
@@ -648,7 +651,7 @@ function App() {
                   type="button"
                   className="pt-recent-swatch"
                   style={{ background: preset }}
-                  aria-label={`最近使用的颜色 ${preset}`}
+                  aria-label={`${t('paint.recentColor')} ${preset}`}
                   title={preset}
                   onClick={() => rememberColor(preset)}
                 />

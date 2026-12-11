@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import './style.css';
 
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-const MONTHS = ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月'];
+const locale = (): string => (documentLanguage() === 'en' ? 'en-US' : 'zh-CN');
+const t = (key: string): string => tr(documentLanguage(), key);
+const WEEKDAYS = Array.from({ length: 7 }, (_, index) =>
+  new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(new Date(2024, 0, 7 + index)),
+);
+const MONTHS = Array.from({ length: 12 }, (_, index) =>
+  new Intl.DateTimeFormat(locale(), { month: 'long' }).format(new Date(2024, index, 1)),
+);
 
 const EVENTS_FILE = '/home/日程.json';
 
@@ -79,7 +86,7 @@ function App() {
   const exportSchedule = async (): Promise<void> => {
     const keys = Object.keys(events).sort();
     if (keys.length === 0) {
-      setNotice('还没有日程可以导出');
+      setNotice(t('cal.nothingToExport'));
       return;
     }
     const pad = (value: number): string => String(value).padStart(2, '0');
@@ -117,15 +124,15 @@ function App() {
 
     try {
       const chosen = await sys.dialog.saveFile({
-        defaultName: '日程.ics',
+        defaultName: t('cal.scheduleFile'),
         extensions: ['.ics'],
         startDir: '/home/文档',
       });
       if (!chosen) return;
       await sys.fs.writeText(chosen, `${lines.join('\r\n')}\r\n`);
-      setNotice(`已导出到 ${chosen}`);
+      setNotice(`${t('cal.exported')} ${chosen}`);
     } catch {
-      setNotice('导出失败');
+      setNotice(t('cal.exportFailed'));
     }
   };
 
@@ -163,9 +170,12 @@ function App() {
 
   const label =
     mode === 'month'
-      ? `${view.getFullYear()} 年 ${MONTHS[view.getMonth()]}`
-      : `${weekStart.getMonth() + 1} 月 ${weekStart.getDate()} 日 – ${weekEnd.getMonth() + 1} 月 ${weekEnd.getDate()} 日`;
-  const selectedLabel = `${selected.getFullYear()} 年 ${selected.getMonth() + 1} 月 ${selected.getDate()} 日 星期${WEEKDAYS[selected.getDay()]}`;
+      ? new Intl.DateTimeFormat(locale(), { year: 'numeric', month: 'long' }).format(view)
+      : `${new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric' }).format(weekStart)} – ${new Intl.DateTimeFormat(
+          locale(),
+          { month: 'short', day: 'numeric' },
+        ).format(weekEnd)}`;
+  const selectedLabel = new Intl.DateTimeFormat(locale(), { dateStyle: 'full' }).format(selected);
 
   return (
     <div className="cal">
@@ -174,7 +184,7 @@ function App() {
           type="button"
           className="cal-nav"
           onClick={() => (mode === 'month' ? shiftMonth(-1) : shiftWeek(-1))}
-          aria-label={mode === 'month' ? '上个月' : '上一周'}
+          aria-label={mode === 'month' ? t('cal.prevMonth') : t('cal.prevWeek')}
         >
           ‹
         </button>
@@ -183,7 +193,7 @@ function App() {
           type="button"
           className="cal-nav"
           onClick={() => (mode === 'month' ? shiftMonth(1) : shiftWeek(1))}
-          aria-label={mode === 'month' ? '下个月' : '下一周'}
+          aria-label={mode === 'month' ? t('cal.nextMonth') : t('cal.nextWeek')}
         >
           ›
         </button>
@@ -193,21 +203,21 @@ function App() {
             className={`cal-mode-button${mode === 'month' ? ' is-active' : ''}`}
             onClick={() => setMode('month')}
           >
-            月
+            {t('cal.monthView')}
           </button>
           <button
             type="button"
             className={`cal-mode-button${mode === 'week' ? ' is-active' : ''}`}
             onClick={() => setMode('week')}
           >
-            周
+            {t('cal.weekView')}
           </button>
         </span>
         <button type="button" className="cal-today" onClick={goToday}>
-          今天
+          {t('cal.today')}
         </button>
         <button type="button" className="cal-today cal-export" onClick={() => void exportSchedule()}>
-          导出
+          {t('cal.export')}
         </button>
       </div>
 
@@ -268,13 +278,13 @@ function App() {
 
       <div className="cal-events">
         {(events[dateKey(selected)] ?? []).length === 0 ? (
-          <div className="cal-events-empty">这一天没有日程</div>
+          <div className="cal-events-empty">{t('cal.noEvents')}</div>
         ) : (
           <div className="cal-events-list">
             {(events[dateKey(selected)] ?? []).map((text, index) => (
               <div key={`${text}-${index}`} className="cal-event">
                 <span className="cal-event-text">{text}</span>
-                <button type="button" className="cal-event-remove" onClick={() => removeEvent(index)} aria-label="删除日程">
+                <button type="button" className="cal-event-remove" onClick={() => removeEvent(index)} aria-label={t('cal.remove')}>
                   ×
                 </button>
               </div>
@@ -284,7 +294,7 @@ function App() {
         <div className="cal-event-add">
           <input
             className="cal-event-input"
-            placeholder="添加日程，回车确认"
+            placeholder={t('cal.addPlaceholder')}
             value={draft}
             spellCheck={false}
             onChange={(event) => setDraft(event.target.value)}
@@ -297,7 +307,7 @@ function App() {
             }}
           />
           <button type="button" className="cal-event-button" onClick={addEvent}>
-            添加
+            {t('cal.add')}
           </button>
         </div>
       </div>
