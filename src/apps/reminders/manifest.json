@@ -1,0 +1,9 @@
+{
+  "id": "reminders",
+  "name": "提醒事项",
+  "nameEn": "Reminders",
+  "version": "0.1.0",
+  "window": { "width": 460, "height": 420, "minWidth": 360, "minHeight": 300 },
+  "opens": [],
+  "permissions": { "fs": ["/home"], "spawn": false }
+}
