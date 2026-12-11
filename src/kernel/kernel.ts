@@ -2,6 +2,7 @@ import { EventBus, type Bus } from '../shared/bus';
 import { SysError } from '../shared/errors';
 import { extname } from '../shared/path';
 import { isAccentName } from '../shared/accent';
+import { isLanguage } from '../shared/i18n';
 import { isAllowedUrl, type NetRequest } from '../shared/net';
 import type {
   AppEventName,
@@ -134,8 +135,9 @@ export class Kernel {
   broadcastTheme(): void {
     const theme = this.effectiveTheme();
     const accent = this.settingsValue.accent;
+    const language = this.settingsValue.language;
     for (const proc of this.procs.list()) {
-      if (proc.state === 'running') this.sendEvent(proc, 'theme.change', { theme, accent });
+      if (proc.state === 'running') this.sendEvent(proc, 'theme.change', { theme, accent, language });
     }
   }
 
@@ -151,6 +153,7 @@ export class Kernel {
       wallpaper: this.settingsValue.wallpaper,
       accent: this.settingsValue.accent,
       pin: this.settingsValue.pin,
+      language: this.settingsValue.language,
     };
   }
 
@@ -204,6 +207,12 @@ export class Kernel {
         cleaned[extension] = appId;
       }
       next.defaultApps = cleaned;
+    }
+
+    if ('language' in record) {
+      const language = record['language'];
+      if (!isLanguage(language)) throw new SysError('EINVAL', 'bad language');
+      next.language = language;
     }
 
     if ('pin' in record) {
@@ -510,6 +519,7 @@ export class Kernel {
       shortcuts: GLOBAL_SHORTCUTS.map((s) => ({ ...s })),
       theme: this.effectiveTheme(),
       accent: this.settingsValue.accent,
+      language: this.settingsValue.language,
     };
     // The container origin is null, so the target origin can only be '*'.
     target.postMessage(boot, '*', [channel.port2]);

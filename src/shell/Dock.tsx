@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import type { Kernel } from '../kernel/kernel';
 import type { Manifest } from '../shared/protocol';
 import type { Shell } from './shell';
+import { tr, type Language } from '../shared/i18n';
 
 export interface DockProps {
+  language: Language;
   kernel: Kernel;
   shell: Shell;
   apps: readonly Manifest[];
@@ -11,7 +13,7 @@ export interface DockProps {
   running: ReadonlySet<string>;
 }
 
-export function Dock({ kernel, shell, apps, icons, running }: DockProps) {
+export function Dock({ kernel, shell, apps, icons, running, language }: DockProps) {
   const [menu, setMenu] = useState<string | null>(null);
 
   useEffect(() => {
@@ -108,7 +110,7 @@ export function Dock({ kernel, shell, apps, icons, running }: DockProps) {
         );
       })}
       <span className="dock-sep" />
-      <span className="dock-hint">{running.size === 0 ? '点击图标启动应用' : ''}</span>
+      <span className="dock-hint">{running.size === 0 ? tr(language, 'dock.hint') : ''}</span>
     </div>
   );
 }

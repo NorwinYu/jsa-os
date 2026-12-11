@@ -4,6 +4,7 @@ import { Boot } from './Boot';
 import { Dock } from './Dock';
 import { Inspector } from './Inspector';
 import { LockScreen } from './LockScreen';
+import { tr } from '../shared/i18n';
 import { Menubar } from './Menubar';
 import { MessageBox } from './dialogs/MessageBox';
 import type { Shell } from './shell';
@@ -155,12 +156,13 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               ))}
             </div>
 
-            <Dock kernel={kernel} shell={shell} apps={dockApps} icons={state.icons} running={running} />
+            <Dock kernel={kernel} shell={shell} apps={dockApps} icons={state.icons} running={running} language={state.language} />
 
             <Menubar
               bus={kernel.bus}
               shell={shell}
-              appName={appName}
+              language={state.language}
+              appName={appName ?? tr(state.language, 'app.desktop')}
               inspectorVisible={state.inspectorVisible}
               fullscreen={state.fullscreen}
             />
@@ -174,7 +176,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
             ) : null}
 
             {state.locked && state.phase === 'ready' ? (
-              <LockScreen shell={shell} wallpaper={state.wallpaper} pin={state.pin} />
+              <LockScreen shell={shell} wallpaper={state.wallpaper} pin={state.pin} language={state.language} />
             ) : null}
 
             {state.fullscreen && state.inspectorVisible ? (

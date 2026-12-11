@@ -25,11 +25,16 @@ addEventListener('message', async function onBoot(e) {
     document.documentElement.style.setProperty('--accent', ACCENTS[name] || ACCENTS.blue);
   };
   applyAccent(boot.accent);
+  document.documentElement.lang = boot.language || 'zh';
+  document.documentElement.dataset.lang = boot.language || 'zh';
   port.addEventListener('message', (event) => {
     const data = event.data;
     if (data && data.type === 'event' && data.event === 'theme.change') {
       document.documentElement.dataset.theme = (data.data && data.data.theme) || 'light';
       applyAccent(data.data && data.data.accent);
+      var nextLang = (data.data && data.data.language) || 'zh';
+      document.documentElement.lang = nextLang;
+      document.documentElement.dataset.lang = nextLang;
     }
   });
   installInputReporter(port, boot.shortcuts);

@@ -125,6 +125,7 @@
 - [x] DeepSeek（deepseek-flash）经 pi-ai 完成多轮工具调用
 - [x] 智能体 TUI 模式与 /命令可用，设置应用可填写/清除 API Key
 - [x] 会话自动保存到 `/home/.pi-sessions`，`/sessions` 与 `/resume` 可恢复
+- [x] 可在设置里切换中文/English，Shell 菜单栏、Dock、锁屏、关于与时间格式随之切换
 - [x] 强调色切换会同时作用于 Shell 和容器内样式
 - [x] 相册幻灯片间隔可调、←/→ 可切换选中
 - [x] 启动进入锁屏，点击/回车可解锁，菜单可重新锁屏；锁屏背景跟随壁纸，解锁有淡出动画

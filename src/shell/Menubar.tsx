@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react';
 import type { BusEvent } from '../shared/bus';
 import type { Bus } from '../shared/bus';
 import type { Shell } from './shell';
+import { tr, type Language } from '../shared/i18n';
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
-function formatClock(date: Date): string {
+function formatClock(date: Date, language: Language): string {
+  if (language === 'en') {
+    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+  }
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
   return `${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAYS[date.getDay()]} ${hh}:${mm}`;
@@ -17,9 +21,10 @@ export interface MenubarProps {
   appName: string | null;
   inspectorVisible: boolean;
   fullscreen: boolean;
+  language: Language;
 }
 
-export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: MenubarProps) {
+export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen, language }: MenubarProps) {
   const [now, setNow] = useState(() => new Date());
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -53,20 +58,20 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
         <button
           type="button"
           className={`menubar-button${inspectorVisible ? ' is-on' : ''}`}
-          title="显示或隐藏监视面板"
+          title={tr(language, 'menubar.inspectorTitle')}
           onClick={() => shell.toggleInspector()}
         >
-          监视
+          {tr(language, 'menubar.inspector')}
         </button>
         <button
           type="button"
           className={`menubar-button${fullscreen ? ' is-on' : ''}`}
-          title={fullscreen ? '退出全屏' : '进入全屏'}
+          title={fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
           onClick={() => void shell.toggleFullscreen()}
         >
-          {fullscreen ? '退出全屏' : '全屏'}
+          {fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
         </button>
-        <span className="menubar-clock">{formatClock(now)}</span>
+        <span className="menubar-clock">{formatClock(now, language)}</span>
       </div>
 
       {menuOpen ? (
@@ -79,7 +84,7 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
               shell.showAbout();
             }}
           >
-            关于 JS Anything
+            {tr(language, 'menubar.about')}
           </button>
           <button
             type="button"
@@ -89,7 +94,7 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
               shell.setTheme('light');
             }}
           >
-            浅色外观
+            {tr(language, 'menubar.light')}
           </button>
           <button
             type="button"
@@ -99,7 +104,7 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
               shell.setTheme('dark');
             }}
           >
-            深色外观
+            {tr(language, 'menubar.dark')}
           </button>
           <button
             type="button"
@@ -109,7 +114,7 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
               shell.setTheme('system');
             }}
           >
-            跟随系统外观
+            {tr(language, 'menubar.system')}
           </button>
           <button
             type="button"
@@ -119,7 +124,7 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
               shell.lock();
             }}
           >
-            锁定屏幕
+            {tr(language, 'menubar.lock')}
           </button>
           <button
             type="button"
@@ -129,7 +134,7 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
               void shell.toggleFullscreen();
             }}
           >
-            {fullscreen ? '退出全屏' : '进入全屏'}
+            {fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
           </button>
           <button
             type="button"
@@ -139,7 +144,7 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
               location.reload();
             }}
           >
-            重新启动
+            {tr(language, 'menubar.reload')}
           </button>
           <button
             type="button"
@@ -149,7 +154,7 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen }: M
               void shell.requestReinstall();
             }}
           >
-            重装系统…
+            {tr(language, 'menubar.reinstall')}
           </button>
         </div>
       ) : null}

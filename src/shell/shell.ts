@@ -4,6 +4,7 @@ import type { DialogRequest, DialogResult, Manifest, MessageOptions } from '../s
 import type { Kernel } from '../kernel/kernel';
 import type { WindowHost } from '../kernel/window-host';
 import { accentColor } from '../shared/accent';
+import { tr, type Language } from '../shared/i18n';
 import { imageMime } from '../shared/image-utils';
 import { focusFrame } from './frame-registry';
 import { WindowManager, type SavedRect, type ScreenSize } from './window-manager';
@@ -28,10 +29,21 @@ export interface ShellState {
   inspectorVisible: boolean;
   fullscreen: boolean;
   locked: boolean;
+  language: Language;
   pin: string | null;
   wallpaper: string | null;
   prompt: PromptRequest | null;
 }
+
+const STEP_LABELS_EN: Record<string, string> = {
+  devices: 'Initialising devices',
+  'disk.open': 'Opening the disk',
+  'fs.format': 'Formatting the disk',
+  'fs.mount': 'Mounting the file system',
+  'images.install': 'Installing apps',
+  'settings.load': 'Reading settings',
+  'shell.start': 'Starting the desktop',
+};
 
 const STEP_LABELS: Record<string, string> = {
   devices: '正在初始化设备',
@@ -68,6 +80,7 @@ export class Shell implements WindowHost {
     inspectorVisible: true,
     fullscreen: false,
     locked: true,
+    language: 'zh',
     pin: null,
     wallpaper: null,
     prompt: null,
@@ -96,7 +109,8 @@ export class Shell implements WindowHost {
         // Re-render so the Dock and other settings-driven UI follow an app's change.
         this.applyTheme();
         this.applyAccent();
-        this.patch({ pin: this.kernel.settings.pin });
+        this.patch({ pin: this.kernel.settings.pin, language: this.kernel.settings.language });
+        this.applyLanguage();
         void this.applyWallpaper();
         this.patch({});
       } else if (event.type === 'images.change') {
@@ -206,9 +220,10 @@ export class Shell implements WindowHost {
 
       const settings = this.kernel.settings;
       for (const [appId, rect] of Object.entries(settings.windows)) this.saved.set(appId, rect);
-      this.patch({ inspectorVisible: settings.inspectorVisible, pin: settings.pin });
+      this.patch({ inspectorVisible: settings.inspectorVisible, pin: settings.pin, language: settings.language });
       this.applyTheme();
       this.applyAccent();
+      this.applyLanguage();
       void this.applyWallpaper();
 
       const remaining = 600 - (performance.now() - started);
@@ -228,6 +243,13 @@ export class Shell implements WindowHost {
 
   unlock(): void {
     this.patch({ locked: false });
+  }
+
+  /** Reflect the UI language on <html> so CSS and apps can follow it. */
+  applyLanguage(): void {
+    const language = this.kernel.settings.language;
+    document.documentElement.lang = language;
+    document.documentElement.dataset['lang'] = language;
   }
 
   /** Reflect the accent colour in a CSS variable every style can read. */
@@ -397,10 +419,17 @@ export class Shell implements WindowHost {
   }
 
   showAbout(): void {
-    void this.prompt({ title: 'JS Anything', message: '版本 0.1.0\n一个运行在浏览器里的模拟操作系统。', buttons: ['好'] });
+    const language = this.state.language;
+    void this.prompt({
+      title: 'JS Anything',
+      message: `${tr(language, 'about.version')}\n${tr(language, 'about.message')}`,
+      buttons: [tr(language, 'about.ok')],
+    });
   }
 
   stepLabel(): string {
-    return STEP_LABELS[this.state.step] ?? '正在启动';
+    const english = STEP_LABELS_EN[this.state.step];
+    if (this.state.language === 'en') return english ?? tr('en', 'boot.starting');
+    return STEP_LABELS[this.state.step] ?? tr('zh', 'boot.starting');
   }
 }

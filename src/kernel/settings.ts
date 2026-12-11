@@ -1,5 +1,6 @@
 /** /system/settings.json (spec-storage 10). Bad content falls back to the defaults. */
 import { isAccentName, type AccentName } from '../shared/accent';
+import { isLanguage, type Language } from '../shared/i18n';
 
 export interface SavedWindow {
   x: number;
@@ -22,6 +23,8 @@ export interface Settings {
   accent: AccentName;
   /** Optional 4-digit lock screen PIN; null means no password. */
   pin: string | null;
+  /** UI language (zh/en). */
+  language: Language;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -47,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wallpaper: null,
   accent: 'blue',
   pin: null,
+  language: 'zh',
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -85,6 +89,7 @@ export function parseSettings(text: string | null): Settings {
       typeof raw['wallpaper'] === 'string' && raw['wallpaper'].startsWith('/') ? raw['wallpaper'] : null;
     const accent = isAccentName(raw['accent']) ? raw['accent'] : 'blue';
     const pin = typeof raw['pin'] === 'string' && /^\d{4}$/.test(raw['pin']) ? raw['pin'] : null;
+    const language: Language = isLanguage(raw['language']) ? raw['language'] : 'zh';
 
     return {
       version: 1,
@@ -96,6 +101,7 @@ export function parseSettings(text: string | null): Settings {
       wallpaper,
       accent,
       pin,
+      language,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, dock: [...DEFAULT_SETTINGS.dock], windows: {} };

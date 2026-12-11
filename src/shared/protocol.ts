@@ -78,6 +78,7 @@ export interface Shortcut {
 }
 
 import type { AccentName } from './accent';
+import type { Language } from './i18n';
 
 /** Main page -> container. The only message that does not use the port. */
 export interface BootMessage {
@@ -90,6 +91,7 @@ export interface BootMessage {
   shortcuts: Shortcut[];
   theme: 'light' | 'dark';
   accent: AccentName;
+  language: Language;
 }
 
 export interface KeyReport {

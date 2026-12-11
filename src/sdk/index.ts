@@ -13,6 +13,7 @@ import type {
 } from '../shared/protocol';
 import * as pathTools from '../shared/path';
 import type { AccentName } from '../shared/accent';
+import type { Language } from '../shared/i18n';
 
 /** The settings an app may read and write through `sys.settings`. */
 export interface AppSettings {
@@ -24,6 +25,7 @@ export interface AppSettings {
   wallpaper: string | null;
   accent: AccentName;
   pin: string | null;
+  language: Language;
 }
 
 interface ContainerState {
@@ -166,6 +168,7 @@ export const sys = {
       wallpaper?: string | null;
       accent?: AccentName;
       pin?: string | null;
+      language?: Language;
     }): Promise<void> =>
       call<void>('settings.set', [patch]),
   },

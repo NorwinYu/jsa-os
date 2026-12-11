@@ -98,6 +98,7 @@ function App() {
     wallpaper?: string | null;
     accent?: AccentName;
     pin?: string | null;
+    language?: 'zh' | 'en';
   }): Promise<void> => {
     setNotice('');
     try {
@@ -387,6 +388,25 @@ function App() {
               onClick={() => void applySettings({ theme: 'system' })}
             >
               跟随系统
+            </button>
+          </span>
+        </div>
+        <div className="row">
+          <span>语言 / Language</span>
+          <span className="theme-group">
+            <button
+              type="button"
+              className={`theme-button${settings?.language === 'zh' ? ' is-active' : ''}`}
+              onClick={() => void applySettings({ language: 'zh' })}
+            >
+              中文
+            </button>
+            <button
+              type="button"
+              className={`theme-button${settings?.language === 'en' ? ' is-active' : ''}`}
+              onClick={() => void applySettings({ language: 'en' })}
+            >
+              English
             </button>
           </span>
         </div>
