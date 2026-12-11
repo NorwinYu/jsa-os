@@ -354,4 +354,27 @@ describe('Kernel', () => {
     expect(child?.grants.has('/home/文档/a.txt')).toBe(true);
     expect(child?.grants.has('/etc/passwd')).toBe(false);
   });
+
+  it('keeps the system clipboard and announces changes', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    const { port, next } = attachContainer(kernel, pid);
+    port.postMessage({ type: 'ready' });
+
+    const events: string[] = [];
+    kernel.bus.subscribe((event) => {
+      if (event.type === 'clipboard.change') events.push((event.data as { text: string }).text);
+    });
+
+    port.postMessage({ type: 'syscall', id: 1, call: 'clipboard.write', args: ['hello clipboard'] });
+    expect(await next()).toMatchObject({ type: 'result', id: 1, ok: true });
+    expect(kernel.clipboardRead()).toBe('hello clipboard');
+
+    port.postMessage({ type: 'syscall', id: 2, call: 'clipboard.read', args: [] });
+    expect(await next()).toMatchObject({ type: 'result', id: 2, ok: true, value: 'hello clipboard' });
+
+    // Writing the same text again must not announce a duplicate.
+    port.postMessage({ type: 'syscall', id: 3, call: 'clipboard.write', args: ['hello clipboard'] });
+    await next();
+    expect(events).toEqual(['hello clipboard']);
+  });
 });

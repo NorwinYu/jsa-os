@@ -185,6 +185,47 @@ describe('WindowManager', () => {
   });
 });
 
+describe('virtual desktops', () => {
+  let bus: EventBus;
+  let manager: WindowManager;
+
+  beforeEach(() => {
+    bus = new EventBus();
+    manager = new WindowManager({
+      bus,
+      screen: SCREEN,
+      hooks: { notifyFocus: () => undefined, saveRect: () => undefined },
+    });
+  });
+
+  it('puts new windows on the active desktop and hides them when switching', () => {
+    manager.createWindow(1, MANIFEST);
+    expect(manager.get(1)?.desktop).toBe(1);
+    expect(manager.getState().activeDesktop).toBe(1);
+
+    manager.switchDesktop(2);
+    expect(manager.getState().activeDesktop).toBe(2);
+    expect(manager.getState().activePid).toBeNull();
+    // The window keeps existing on desktop 1.
+    expect(manager.get(1)?.desktop).toBe(1);
+
+    manager.switchDesktop(1);
+    expect(manager.getState().activeDesktop).toBe(1);
+  });
+
+  it('wraps around and moves a window to another desktop', () => {
+    manager.createWindow(1, MANIFEST);
+    manager.switchDesktop(0);
+    expect(manager.getState().activeDesktop).toBe(3);
+
+    manager.createWindow(2, MANIFEST);
+    expect(manager.get(2)?.desktop).toBe(3);
+    manager.moveToDesktop(2, 1);
+    expect(manager.get(2)?.desktop).toBe(1);
+    expect(manager.getState().activeDesktop).toBe(1);
+  });
+});
+
 describe('clampPosition', () => {
   it('keeps 80px of the window on screen horizontally', () => {
     expect(clampPosition({ x: -9999, y: 0, width: 400, height: 300 }, SCREEN).x).toBe(-320);
