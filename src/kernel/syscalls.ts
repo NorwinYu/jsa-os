@@ -238,6 +238,10 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
 
   table.set('net.fetch', async (proc, args) => kernel.netFetch(proc.pid, args[0]));
 
+  table.set('images.install', async (proc, args) => kernel.installApp(proc.pid, args[0]));
+
+  table.set('images.list', () => kernel.images.list());
+
   table.set('settings.set', async (proc, args) => {
     await kernel.updateAppSettings(proc.pid, args[0]);
     return null;

@@ -7,6 +7,7 @@ import type {
   OpenFlags,
   SaveFileOptions,
   Stat,
+  Manifest,
   StatFs,
   ToContainer,
 } from '../shared/protocol';
@@ -130,6 +131,11 @@ export const sys = {
     open: (target: string): Promise<number> => call<number>('proc.open', [target]),
     exit: (code?: number): Promise<never> =>
       call<never>('proc.exit', code === undefined ? [] : [code]),
+  },
+
+  images: {
+    install: (dir: string): Promise<Manifest> => call<Manifest>('images.install', [dir]),
+    list: (): Promise<Manifest[]> => call<Manifest[]>('images.list'),
   },
 
   net: {

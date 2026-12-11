@@ -99,6 +99,13 @@ export class Shell implements WindowHost {
         this.patch({ pin: this.kernel.settings.pin });
         void this.applyWallpaper();
         this.patch({});
+      } else if (event.type === 'images.change') {
+        const id = (event.data as { id?: string } | undefined)?.id;
+        if (id && !this.kernel.settings.dock.includes(id) && this.kernel.settings.dock.length < 24) {
+          this.kernel.updateSettings({ dock: [...this.kernel.settings.dock, id] });
+          void this.kernel.flushSettings();
+        }
+        void this.refreshApps();
       }
     });
     try {
@@ -162,6 +169,24 @@ export class Shell implements WindowHost {
 
   setScreen(screen: ScreenSize): void {
     this.wm.setScreen(screen);
+  }
+
+  /** Re-read installed images and their icons (called after an app is installed). */
+  private async refreshApps(): Promise<void> {
+    try {
+      const apps = await this.kernel.images.list();
+      const icons: Record<string, string> = {};
+      for (const app of apps) {
+        try {
+          icons[app.id] = await this.kernel.images.icon(app.id);
+        } catch {
+          // A missing icon must not block the Dock.
+        }
+      }
+      this.patch({ apps, icons });
+    } catch (err) {
+      console.error('failed to refresh apps', err);
+    }
   }
 
   async boot(): Promise<void> {

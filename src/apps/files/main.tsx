@@ -448,6 +448,17 @@ function App() {
     });
   };
 
+  const installApp = async (name: string): Promise<void> => {
+    setMenu(null);
+    try {
+      const manifest = await sys.images.install(join(cwd, name));
+      setNotice(`已安装应用「${manifest.name}」`);
+      await load(cwd);
+    } catch (err) {
+      setNotice(err instanceof Error ? `安装失败：${err.message}` : '安装失败');
+    }
+  };
+
   const commitBulk = async (): Promise<void> => {
     if (bulk === null || selected.length < 2) return;
     if (!bulk.includes('{n}')) {
@@ -940,6 +951,11 @@ function App() {
               >
                 打开方式…
               </button>
+              {menu.name && selected.length === 1 && sorted.some((item) => item.name === menu.name && item.type === 'dir') ? (
+                <button type="button" className="menu-item" onClick={() => void installApp(menu.name as string)}>
+                  安装为应用
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="menu-item"

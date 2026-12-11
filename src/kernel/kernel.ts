@@ -430,6 +430,38 @@ export class Kernel {
     }
   }
 
+  /**
+   * Install an app image from a directory: it must contain a valid manifest and main.js.
+   * The files are copied to /apps/<id> so the image survives a reload.
+   */
+  async installApp(pid: number, rawDir: unknown): Promise<Manifest> {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    if (proc.manifest.permissions?.install !== true) throw new SysError('EACCES', 'installing apps is not permitted');
+    if (typeof rawDir !== 'string' || !rawDir.startsWith('/')) throw new SysError('EINVAL', 'bad directory');
+    const source = rawDir.replace(/\/+$/, '') || '/';
+    const stat = await this.vfs.stat(proc, source);
+    if (stat.type !== 'dir') throw new SysError('ENOTDIR', 'not a directory');
+
+    const manifestText = new TextDecoder().decode(await this.vfs.readFile(`${source}/manifest.json`));
+    const manifest = validateManifest(JSON.parse(manifestText) as unknown);
+    const name = source.split('/').pop() ?? '';
+    if (name !== manifest.id) throw new SysError('EINVAL', 'manifest.id must match the directory name');
+    const target = `/apps/${manifest.id}`;
+    await this.vfs.readFile(`${source}/main.js`);
+
+    if (target !== source) {
+      if (!(await this.vfs.exists(target))) await this.vfs.mkdir(null, target);
+      for (const file of ['manifest.json', 'main.js', 'style.css', 'icon.svg']) {
+        if (await this.vfs.exists(`${source}/${file}`)) {
+          await this.vfs.writeFile(`${target}/${file}`, await this.vfs.readFile(`${source}/${file}`));
+        }
+      }
+    }
+    this.bus.emit('images.change', pid, { id: manifest.id });
+    return manifest;
+  }
+
   /** `proc.open`: pick an installed app for the path and start it (spec-kernel 7.1). */
   async openPath(pid: number, path: string): Promise<number> {
     const proc = this.procs.get(pid);

@@ -59,6 +59,14 @@ const TOOL_SPECS = [
   {
     type: 'function',
     function: {
+      name: 'install_app',
+      description: '把一个包含 manifest.json 和 main.js 的目录安装为应用',
+      parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'list_dir',
       description: '列出目录内容',
       parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
@@ -80,6 +88,10 @@ const runTool = async (name: string, args: Record<string, unknown>): Promise<str
       if (!old || !before.includes(old)) return '没有找到要替换的文本';
       await sys.fs.writeText(target, before.replace(old, String(args['new'] ?? '')));
       return `已修改 ${target}`;
+    }
+    case 'install_app': {
+      const manifest = await sys.images.install(target);
+      return `已安装应用 ${manifest.name}（${manifest.id}）`;
     }
     case 'list_dir': {
       const entries = await sys.fs.readdir(target || '/home');
