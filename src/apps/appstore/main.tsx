@@ -145,8 +145,36 @@ function App(): React.ReactElement {
     }
   };
 
+  const confirmPermissions = async (dir: string, label: string): Promise<boolean> => {
+    let manifest: { permissions?: { fs?: string[]; spawn?: boolean; net?: string[]; settings?: boolean } } = {};
+    try {
+      manifest = JSON.parse(await sys.fs.readText(`${dir}/manifest.json`)) as typeof manifest;
+    } catch {
+      return true;
+    }
+    const permissions = manifest.permissions ?? {};
+    const lines: string[] = [];
+    if ((permissions.fs ?? []).length > 0) lines.push(`${t('set.permFs')}: ${(permissions.fs ?? []).join(', ')}`);
+    if (permissions.spawn === true) lines.push(t('set.permSpawn'));
+    if ((permissions.net ?? []).length > 0) lines.push(`${t('set.permNet')}: ${(permissions.net ?? []).join(', ')}`);
+    if (permissions.settings === true) lines.push(t('set.permSettings'));
+    if (lines.length === 0) return true;
+    const choice = await sys.dialog.message({
+      title: t('store.permissionsTitle').replace('{name}', label),
+      message: lines.join('\n'),
+      buttons: [t('fm.cancel'), t('store.allowInstall')],
+      kind: 'warning',
+    });
+    return choice === 1;
+  };
+
   const installCatalog = async (entry: CatalogEntry): Promise<void> => {
     try {
+      const label = language === 'en' ? entry.nameEn : entry.name;
+      if (!(await confirmPermissions(`/system/store/${entry.id}`, label))) {
+        setNotice(`${t('store.cancelled')}: ${label}`);
+        return;
+      }
       const manifest = await sys.images.install(`/system/store/${entry.id}`);
       try {
         const list = JSON.parse(await sys.fs.readText('/system/disabled.json')) as string[];
@@ -165,6 +193,10 @@ function App(): React.ReactElement {
 
   const install = async (): Promise<void> => {
     try {
+      if (!(await confirmPermissions(installPath.trim(), installPath.trim()))) {
+        setNotice(`${t('store.cancelled')}: ${installPath.trim()}`);
+        return;
+      }
       const manifest = await sys.images.install(installPath.trim());
       try {
         const list = JSON.parse(await sys.fs.readText('/system/disabled.json')) as string[];
