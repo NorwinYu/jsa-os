@@ -25,6 +25,7 @@ export interface ShellState {
   phase: BootPhase;
   users: { name: string; pin: string | null }[];
   dnd: boolean;
+  dndScheduled: boolean;
   step: string;
   error: string;
   apps: readonly Manifest[];
@@ -88,6 +89,7 @@ export class Shell implements WindowHost {
     spotlightOpen: false,
     users: [],
     dnd: false,
+    dndScheduled: false,
     language: 'zh',
     pin: null,
     wallpaper: null,
@@ -117,7 +119,8 @@ export class Shell implements WindowHost {
         // Re-render so the Dock and other settings-driven UI follow an app's change.
         this.applyTheme();
         this.applyAccent();
-        this.patch({ pin: this.kernel.settings.pin, language: this.kernel.settings.language, dnd: this.kernel.settings.dnd });
+        this.patch({ pin: this.kernel.settings.pin, language: this.kernel.settings.language });
+        this.refreshDnd();
         this.applyLanguage();
         void this.applyWallpaper();
         this.patch({});
@@ -239,7 +242,9 @@ export class Shell implements WindowHost {
       const remaining = 600 - (performance.now() - started);
       if (remaining > 0) await sleep(remaining);
       await this.loadUserProfiles();
-      this.patch({ phase: 'ready', dnd: this.kernel.settings.dnd });
+      this.refreshDnd();
+      window.setInterval(() => this.refreshDnd(), 30_000);
+      this.patch({ phase: 'ready' });
       for (const appId of this.kernel.settings.startup) {
         if (this.state.apps.some((app) => app.id === appId)) {
           void this.kernel.spawn(appId, [], 0).catch(() => undefined);
@@ -413,6 +418,22 @@ export class Shell implements WindowHost {
   }
 
   /** Lock-screen user switching: save this profile and boot another one. */
+  /** Combine the manual toggle with the optional quiet-hours window. */
+  refreshDnd(): void {
+    const settings = this.kernel.settings;
+    let scheduled = false;
+    if (settings.dndFrom !== null && settings.dndTo !== null) {
+      const now = new Date();
+      const minutes = now.getHours() * 60 + now.getMinutes();
+      const [fromH = 0, fromM = 0] = settings.dndFrom.split(':').map(Number);
+      const [toH = 0, toM = 0] = settings.dndTo.split(':').map(Number);
+      const from = fromH * 60 + fromM;
+      const to = toH * 60 + toM;
+      scheduled = from <= to ? minutes >= from && minutes < to : minutes >= from || minutes < to;
+    }
+    this.patch({ dnd: settings.dnd || scheduled, dndScheduled: scheduled });
+  }
+
   async switchUser(name: string): Promise<void> {
     try {
       await this.kernel.switchProfile(name);

@@ -176,6 +176,8 @@ export class Kernel {
       users: [...this.settingsValue.users],
       startup: [...this.settingsValue.startup],
       dnd: this.settingsValue.dnd,
+      dndFrom: this.settingsValue.dndFrom,
+      dndTo: this.settingsValue.dndTo,
       disabledApps: [...this.settingsValue.disabledApps],
     };
   }
@@ -257,6 +259,20 @@ export class Kernel {
     if ('dnd' in record) {
       if (typeof record['dnd'] !== 'boolean') throw new SysError('EINVAL', 'bad dnd');
       next.dnd = record['dnd'];
+    }
+
+    const clockPattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if ('dndFrom' in record) {
+      const value = record['dndFrom'];
+      if (value === null) next.dndFrom = null;
+      else if (typeof value === 'string' && clockPattern.test(value)) next.dndFrom = value;
+      else throw new SysError('EINVAL', 'bad dndFrom');
+    }
+    if ('dndTo' in record) {
+      const value = record['dndTo'];
+      if (value === null) next.dndTo = null;
+      else if (typeof value === 'string' && clockPattern.test(value)) next.dndTo = value;
+      else throw new SysError('EINVAL', 'bad dndTo');
     }
 
     if ('startup' in record) {

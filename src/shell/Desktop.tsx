@@ -76,6 +76,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const dragIcon = useRef<{ name: string; startX: number; startY: number; originX: number; originY: number } | null>(null);
   const [deskMenu, setDeskMenu] = useState<{ x: number; y: number } | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
+  const [toastIds, setToastIds] = useState<number[]>([]);
 
 
   useEffect(() => {
@@ -124,9 +125,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
         persistNotes(next);
         return next;
       });
+      setToastIds((previous) => [note.id, ...previous].slice(0, 3));
       setUnread((value) => value + 1);
       window.setTimeout(() => {
         setNotes((previous) => previous.filter((item) => item.id !== note.id));
+        setToastIds((previous) => previous.filter((id) => id !== note.id));
       }, 4500);
     });
     return () => {
@@ -425,7 +428,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
             </div>
 
             <div className="notify-layer">
-              {(state.dnd ? [] : notes).map((note) => (
+              {(state.dnd ? [] : notes.filter((note) => toastIds.includes(note.id))).map((note) => (
                 <div key={note.id} className="notify-toast">
                   <div className="notify-title">{note.title}</div>
                   {note.body ? <div className="notify-body">{note.body}</div> : null}

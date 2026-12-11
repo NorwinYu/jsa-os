@@ -31,6 +31,9 @@ export interface Settings {
   users: string[];
   /** Do Not Disturb: record notifications without showing toasts. */
   dnd: boolean;
+  /** Optional daily quiet-hours window in HH:MM (null when disabled). */
+  dndFrom: string | null;
+  dndTo: string | null;
   /** Apps launched automatically once the desktop is ready. */
   startup: string[];
   /** Apps the user uninstalled; boot skips reinstalling them. */
@@ -67,6 +70,8 @@ export const DEFAULT_SETTINGS: Settings = {
   users: ['我'],
   startup: [],
   dnd: false,
+  dndFrom: null,
+  dndTo: null,
   disabledApps: [],
 };
 
@@ -113,6 +118,10 @@ export function parseSettings(text: string | null): Settings {
       : [user];
     if (!users.includes(user)) users.push(user);
     const dnd = raw['dnd'] === true;
+    const clock = (value: unknown): string | null =>
+      typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null;
+    const dndFrom = clock(raw['dndFrom']);
+    const dndTo = clock(raw['dndTo']);
     const startup = Array.isArray(raw['startup'])
       ? (raw['startup'] as unknown[]).filter((id): id is string => typeof id === 'string').slice(0, 12)
       : [];
@@ -135,6 +144,8 @@ export function parseSettings(text: string | null): Settings {
       users,
       startup,
       dnd,
+      dndFrom,
+      dndTo,
       disabledApps,
     };
   } catch {

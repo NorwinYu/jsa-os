@@ -111,6 +111,8 @@ function App() {
     pin?: string | null;
     language?: 'zh' | 'en';
     startup?: string[];
+    dndFrom?: string | null;
+    dndTo?: string | null;
   }): Promise<void> => {
     setNotice('');
     try {
@@ -568,6 +570,44 @@ function App() {
               </div>
             );
           })
+        )}
+      </section>
+
+      <section>
+        <h2>{t('set.quietHours')}</h2>
+        {settings ? (
+          <>
+            <div className="row">
+              <span>{t('set.quietFrom')}</span>
+              <input
+                className="picker"
+                type="time"
+                value={settings.dndFrom ?? ''}
+                onChange={(event) => void applySettings({ dndFrom: event.target.value || null })}
+              />
+            </div>
+            <div className="row">
+              <span>{t('set.quietTo')}</span>
+              <input
+                className="picker"
+                type="time"
+                value={settings.dndTo ?? ''}
+                onChange={(event) => void applySettings({ dndTo: event.target.value || null })}
+              />
+            </div>
+            <div className="row">
+              <span className="muted">{t('set.quietHint')}</span>
+              <button
+                type="button"
+                className="theme-button"
+                onClick={() => void applySettings({ dndFrom: null, dndTo: null })}
+              >
+                {t('set.quietClear')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="muted">{t('set.loading')}</div>
         )}
       </section>
 
