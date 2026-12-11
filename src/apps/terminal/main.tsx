@@ -23,7 +23,7 @@ const HELP = [
   'help                显示帮助',
   'pwd                 显示当前目录',
   'ls [-l] [目录]      列出目录内容，-l 显示修改时间',
-  'cd [目录]           切换目录，不带参数回到 /home',
+  'cd [目录]           切换目录：~ 表示主目录，- 回到上一个目录',
   'cat [文件]          显示文件内容，没有参数时读取管道输入',
   'mkdir <目录>        新建目录',
   'touch <文件>        新建空文件',
@@ -187,6 +187,7 @@ function App() {
   envRef.current = env;
   const aliasesRef = useRef(aliases);
   aliasesRef.current = aliases;
+  const previousDir = useRef<string | null>(null);
   const history = useRef<string[]>([]);
   const historyAt = useRef(-1);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -220,8 +221,17 @@ function App() {
       return envRef.current[name] ?? '';
     });
 
-  const absolute = (value: string): string =>
-    value.startsWith('/') ? path.normalize(value) : path.normalize(path.join(cwdRef.current, value));
+  const expandHome = (value: string): string => {
+    const home = envRef.current['HOME'] ?? '/home';
+    if (value === '~') return home;
+    if (value.startsWith('~/')) return path.join(home, value.slice(2));
+    return value;
+  };
+
+  const absolute = (value: string): string => {
+    const expanded = expandHome(value);
+    return expanded.startsWith('/') ? path.normalize(expanded) : path.normalize(path.join(cwdRef.current, expanded));
+  };
 
   const removeTree = async (target: string): Promise<void> => {
     const stat = await sys.fs.stat(target);
@@ -256,11 +266,21 @@ function App() {
       case 'date':
         return new Date().toLocaleString('zh-CN', { hour12: false });
       case 'cd': {
-        const target = absolute(args[0] ?? '/home');
+        const argument = args[0];
+        let target: string;
+        if (argument === '-') {
+          if (!previousDir.current) throw new Error('没有上一个目录');
+          target = previousDir.current;
+        } else if (!argument) {
+          target = envRef.current['HOME'] ?? '/home';
+        } else {
+          target = absolute(argument);
+        }
         const stat = await sys.fs.stat(target);
         if (stat.type !== 'dir') throw new Error(`${target} 不是目录`);
+        previousDir.current = cwdRef.current;
         setCwd(target);
-        return '';
+        return argument === '-' ? target : '';
       }
       case 'ls': {
         const long = args.includes('-l');
