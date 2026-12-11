@@ -1,0 +1,71 @@
+:root {
+  color-scheme: dark;
+  font-family: ui-monospace, SFMono-Regular, Menlo, 'PingFang SC', monospace;
+  font-size: 12.5px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #111113;
+}
+
+.term {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px 12px;
+  color: #e5e5ea;
+}
+
+.term-output {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.term-line {
+  min-height: 20px;
+}
+
+.term-cmd {
+  color: #8e8e93;
+}
+
+.term-err {
+  color: #ff6961;
+}
+
+.term-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-top: 6px;
+  border-top: 1px solid #2c2c2e;
+}
+
+.term-prompt {
+  color: #30d158;
+  white-space: nowrap;
+}
+
+.term-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #e5e5ea;
+  font: inherit;
+  caret-color: #30d158;
+}

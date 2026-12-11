@@ -29,7 +29,7 @@ export function Dock({ kernel, shell, apps, icons, running }: DockProps) {
       return;
     }
     const mostRecent = windows.reduce((best, win) => (win.focusSeq > best.focusSeq ? win : best));
-    shell.wm.focus(mostRecent.pid);
+    shell.focusWindow(mostRecent.pid);
   };
 
   const pidsOf = (appId: string): number[] =>

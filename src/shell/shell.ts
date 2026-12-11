@@ -3,6 +3,7 @@ import { SysError } from '../shared/errors';
 import type { DialogRequest, DialogResult, Manifest, MessageOptions } from '../shared/protocol';
 import type { Kernel } from '../kernel/kernel';
 import type { WindowHost } from '../kernel/window-host';
+import { focusFrame } from './frame-registry';
 import { WindowManager, type SavedRect, type ScreenSize } from './window-manager';
 
 export type BootPhase = 'booting' | 'ready' | 'error';
@@ -176,6 +177,9 @@ export class Shell implements WindowHost {
 
   focusWindow(pid: number): void {
     this.wm.focus(pid);
+    const win = this.wm.get(pid);
+    // A dialog owns the keyboard while it is open; otherwise the app gets it.
+    if (win && win.dialog === null) focusFrame(pid);
   }
 
   contentOrigin(pid: number): { x: number; y: number } {
@@ -261,8 +265,11 @@ export class Shell implements WindowHost {
       kind: 'warning',
     });
     if (answer !== 1) return;
-    indexedDB.deleteDatabase('js-anything-disk');
-    location.reload();
+    try {
+      await this.kernel.wipe();
+    } finally {
+      location.reload();
+    }
   }
 
   showAbout(): void {

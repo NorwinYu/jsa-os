@@ -16,7 +16,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
-  dock: ['files', 'textedit', 'paint'],
+  dock: ['files', 'terminal', 'textedit', 'paint', 'calculator', 'clock', 'settings'],
   windows: {},
   inspectorVisible: true,
 };

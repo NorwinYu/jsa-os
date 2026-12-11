@@ -1,0 +1,8 @@
+{
+  "id": "calculator",
+  "name": "计算器",
+  "version": "0.1.0",
+  "window": { "width": 320, "height": 440, "minWidth": 260, "minHeight": 360 },
+  "opens": [],
+  "permissions": { "fs": [], "spawn": false }
+}

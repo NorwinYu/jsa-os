@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryDisk } from '../devices/disk';
 import { Kernel } from './kernel';
+import { DEFAULT_SETTINGS } from './settings';
 import type { WindowHost } from './window-host';
 import type { Manifest, ToContainer } from '../shared/protocol';
 
@@ -256,7 +257,7 @@ describe('Kernel with a disk', () => {
   });
 
   it('persists settings through /system/settings.json', async () => {
-    expect(kernel.settings.dock).toEqual(['files', 'textedit', 'paint']);
+    expect(kernel.settings.dock).toEqual(DEFAULT_SETTINGS.dock);
     kernel.updateSettings({ inspectorVisible: false });
     await kernel.saveSettings();
 

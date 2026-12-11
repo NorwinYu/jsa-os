@@ -56,6 +56,7 @@ export class Kernel {
   private nextPid = 1;
 
   private readonly diskOption: BlockDevice | 'auto' | null;
+  private device: BlockDevice | null = null;
   private readonly explicitImages: boolean;
   private imageSource: ImageSource;
   private cacheImpl: BlockCache | null = null;
@@ -124,6 +125,7 @@ export class Kernel {
       device = this.diskOption;
     }
 
+    this.device = device;
     if (device) {
       this.step('disk.open');
       const cache = new CachedDisk(device, this.bus, () => this.slowDelay());
@@ -427,6 +429,20 @@ export class Kernel {
     }
   }
 
+  /**
+   * Throw the whole disk away: close the IndexedDB connection first, otherwise
+   * the delete request would stay blocked by our own open handle.
+   */
+  async wipe(): Promise<void> {
+    this.cacheImpl = null;
+    this.fsImpl = null;
+    this.vfsImpl = null;
+    const device = this.device;
+    this.device = null;
+    if (device instanceof IndexedDbDisk) device.close();
+    await IndexedDbDisk.destroy();
+  }
+
   /** Flush the block cache; failures are retried on the next tick (spec-storage 3.3). */
   async flush(): Promise<void> {
     if (!this.cacheImpl) return;
@@ -443,6 +459,10 @@ export class Kernel {
       if (await this.vfsImpl.exists('/system/settings.json')) {
         const text = new TextDecoder().decode(await this.vfsImpl.readFile('/system/settings.json'));
         this.settingsValue = parseSettings(text);
+        // Apps added in a newer build join the Dock without dropping the user's order.
+        const dock = [...this.settingsValue.dock];
+        for (const id of DEFAULT_SETTINGS.dock) if (!dock.includes(id)) dock.push(id);
+        this.settingsValue = { ...this.settingsValue, dock };
       }
     } catch (err) {
       console.error('settings load failed', err);

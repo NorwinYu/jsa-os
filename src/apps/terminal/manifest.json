@@ -1,0 +1,8 @@
+{
+  "id": "terminal",
+  "name": "终端",
+  "version": "0.1.0",
+  "window": { "width": 760, "height": 480, "minWidth": 420, "minHeight": 240 },
+  "opens": [],
+  "permissions": { "fs": ["/"], "spawn": true }
+}

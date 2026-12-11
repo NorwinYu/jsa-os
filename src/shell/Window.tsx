@@ -1,8 +1,9 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DialogResult } from '../shared/protocol';
 import type { Kernel } from '../kernel/kernel';
 import { LOADER_HTML } from '../kernel/loader';
 import { Dialog } from './dialogs/Dialog';
+import { registerFrame } from './frame-registry';
 import { resizeRect, type ResizeEdge, type Win, type WindowManager } from './window-manager';
 
 export interface WindowProps {
@@ -21,6 +22,13 @@ type ResizeState = { edge: ResizeEdge; startX: number; startY: number; rect: { x
 export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowProps) {
   const drag = useRef<DragState | null>(null);
   const resize = useRef<ResizeState | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    const frame = iframeRef.current;
+    if (!frame) return;
+    return registerFrame(win.pid, frame);
+  }, [win.pid]);
 
   const rect = win.state === 'maximized' ? wm.workspace() : win.rect;
   const hidden = win.state === 'minimized';
@@ -140,6 +148,7 @@ export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowPr
 
       <div className="wm-content">
         <iframe
+          ref={iframeRef}
           className="wm-iframe"
           title={win.appId}
           sandbox="allow-scripts"
@@ -147,6 +156,9 @@ export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowPr
           onLoad={(event) => {
             const frame = event.currentTarget;
             if (frame.contentWindow) kernel.containerLoaded(win.pid, frame.contentWindow);
+            // Give the freshly loaded app the keyboard (V9: iframe.focus works).
+            const current = wm.get(win.pid);
+            if (current && current.dialog === null && wm.activePid === win.pid) frame.focus();
           }}
         />
       </div>
