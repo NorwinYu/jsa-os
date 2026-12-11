@@ -5,6 +5,8 @@ export type WinState = 'normal' | 'minimized' | 'maximized';
 export type RestoreState = 'normal' | 'maximized';
 export type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
+export type SnapZone = 'left' | 'right' | 'max' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
 export interface Win {
   pid: number;
   appId: string;
@@ -335,7 +337,7 @@ export class WindowManager {
   }
 
   /** Snap a window to the left/right half or to full screen (spec-ui: edge drag). */
-  snap(pid: number, zone: 'left' | 'right' | 'max'): void {
+  snap(pid: number, zone: SnapZone): void {
     const win = this.wins.get(pid);
     if (!win) return;
     const workspace = this.workspace();
@@ -343,6 +345,19 @@ export class WindowManager {
     if (zone === 'max') {
       win.state = 'maximized';
       win.restoreState = 'maximized';
+    } else if (zone !== 'left' && zone !== 'right') {
+      const halfWidth = Math.max(win.minWidth, Math.floor((workspace.width - gap * 3) / 2));
+      const halfHeight = Math.max(win.minHeight, Math.floor((workspace.height - gap * 3) / 2));
+      const right = zone === 'top-right' || zone === 'bottom-right';
+      const bottom = zone === 'bottom-left' || zone === 'bottom-right';
+      win.state = 'normal';
+      win.restoreState = 'normal';
+      win.rect = {
+        x: right ? workspace.width - halfWidth - gap : gap,
+        y: workspace.y + (bottom ? workspace.height - halfHeight - gap : gap),
+        width: halfWidth,
+        height: halfHeight,
+      };
     } else {
       const half = Math.max(win.minWidth, Math.floor((workspace.width - gap * 3) / 2));
       const height = Math.max(win.minHeight, workspace.height - gap * 2);

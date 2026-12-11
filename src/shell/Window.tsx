@@ -67,8 +67,15 @@ export function WindowView({ win, title, language, wm, kernel, active, onDialogR
     const pointerX = screen ? event.clientX - screen.left : -1;
     const pointerY = screen ? event.clientY - screen.top : -1;
     const width = screen?.width ?? 0;
-    let zone: 'left' | 'right' | 'max' | null = null;
+    const height = screen?.height ?? 0;
+    let zone: 'left' | 'right' | 'max' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | null = null;
+    const nearBottom = pointerY >= height - 8;
+    const nearTop = pointerY <= 8;
     if (pointerY <= 3) zone = 'max';
+    else if (pointerX <= 8 && nearBottom) zone = 'bottom-left';
+    else if (pointerX >= width - 8 && nearBottom) zone = 'bottom-right';
+    else if (pointerX <= 8 && nearTop) zone = 'top-left';
+    else if (pointerX >= width - 8 && nearTop) zone = 'top-right';
     else if (pointerX <= 8) zone = 'left';
     else if (pointerX >= width - 8) zone = 'right';
     if (zone) {
