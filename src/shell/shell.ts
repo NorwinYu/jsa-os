@@ -13,6 +13,7 @@ import { runDueAutomations } from './automations';
 import { fireDueTimers } from './timers';
 import { fireDueReminders } from './reminder-scheduler';
 import { fireDueAlarms } from './alarms';
+import { cleanTrash } from './trash-cleaner';
 
 export type BootPhase = 'booting' | 'ready' | 'error';
 
@@ -259,6 +260,7 @@ export class Shell implements WindowHost {
       if (remaining > 0) await sleep(remaining);
       await this.loadUserProfiles();
       this.refreshDnd();
+      void cleanTrash(this.kernel, this.kernel.settings.trashRetentionDays).catch(() => undefined);
       window.setInterval(() => this.refreshDnd(), 30_000);
       window.setInterval(() => {
         void runDueAutomations(this.kernel).catch(() => undefined);
@@ -272,6 +274,9 @@ export class Shell implements WindowHost {
       window.setInterval(() => {
         void fireDueAlarms(this.kernel).catch(() => undefined);
       }, 20_000);
+      window.setInterval(() => {
+        void cleanTrash(this.kernel, this.kernel.settings.trashRetentionDays).catch(() => undefined);
+      }, 6 * 60 * 60 * 1000);
       window.setInterval(() => {
         const minutes = this.kernel.settings.lockAfterMinutes;
         if (minutes <= 0 || this.state.locked) return;

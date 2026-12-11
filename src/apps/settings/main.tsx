@@ -114,6 +114,7 @@ function App() {
     dndFrom?: string | null;
     dndTo?: string | null;
     lockAfterMinutes?: number;
+    trashRetentionDays?: number;
   }): Promise<void> => {
     setNotice('');
     try {
@@ -572,6 +573,25 @@ function App() {
             );
           })
         )}
+      </section>
+
+      <section>
+        <h2>{t('set.trashSection')}</h2>
+        {settings ? (
+          <div className="row">
+            <span>{t('set.trashRetention')}</span>
+            <select
+              className="picker"
+              value={settings.trashRetentionDays ?? 30}
+              onChange={(event) => void applySettings({ trashRetentionDays: Number(event.target.value) })}
+            >
+              <option value={0}>{t('set.keepForever')}</option>
+              <option value={7}>{t('set.days').replace('{n}', '7')}</option>
+              <option value={30}>{t('set.days').replace('{n}', '30')}</option>
+              <option value={90}>{t('set.days').replace('{n}', '90')}</option>
+            </select>
+          </div>
+        ) : null}
       </section>
 
       <section>

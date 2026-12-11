@@ -36,6 +36,8 @@ export interface Settings {
   dndTo: string | null;
   /** Minutes of inactivity before the screen locks (0 = never). */
   lockAfterMinutes: number;
+  /** Days to keep deleted files in the trash (0 = keep forever). */
+  trashRetentionDays: number;
   /** Apps launched automatically once the desktop is ready. */
   startup: string[];
   /** Apps the user uninstalled; boot skips reinstalling them. */
@@ -75,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dndFrom: null,
   dndTo: null,
   lockAfterMinutes: 0,
+  trashRetentionDays: 30,
   disabledApps: [],
 };
 
@@ -126,6 +129,7 @@ export function parseSettings(text: string | null): Settings {
     const dndFrom = clock(raw['dndFrom']);
     const dndTo = clock(raw['dndTo']);
     const lockAfter = Number(raw['lockAfterMinutes'] ?? 0);
+    const trashDays = Number(raw['trashRetentionDays'] ?? 30);
     const startup = Array.isArray(raw['startup'])
       ? (raw['startup'] as unknown[]).filter((id): id is string => typeof id === 'string').slice(0, 12)
       : [];
@@ -151,6 +155,7 @@ export function parseSettings(text: string | null): Settings {
       dndFrom,
       dndTo,
       lockAfterMinutes: Number.isFinite(lockAfter) && lockAfter >= 0 ? Math.min(240, Math.floor(lockAfter)) : 0,
+      trashRetentionDays: Number.isFinite(trashDays) && trashDays >= 0 ? Math.min(365, Math.floor(trashDays)) : 30,
       disabledApps,
     };
   } catch {

@@ -179,6 +179,7 @@ export class Kernel {
       dndFrom: this.settingsValue.dndFrom,
       dndTo: this.settingsValue.dndTo,
       lockAfterMinutes: this.settingsValue.lockAfterMinutes,
+      trashRetentionDays: this.settingsValue.trashRetentionDays,
       disabledApps: [...this.settingsValue.disabledApps],
     };
   }
@@ -263,6 +264,14 @@ export class Kernel {
     }
 
     const clockPattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if ('trashRetentionDays' in record) {
+      const value = record['trashRetentionDays'];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 365) {
+        throw new SysError('EINVAL', 'bad trashRetentionDays');
+      }
+      next.trashRetentionDays = Math.floor(value);
+    }
+
     if ('lockAfterMinutes' in record) {
       const value = record['lockAfterMinutes'];
       if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 240) {
