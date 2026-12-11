@@ -1785,15 +1785,16 @@ html[data-theme='dark'] .fd-replace {
 
 .desktop-icons {
   position: absolute;
-  top: 44px;
-  right: 16px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 92px);
-  gap: 10px;
+  inset: 40px 0 50px 0;
   z-index: 5;
+  pointer-events: none;
 }
 
 .desktop-icon {
+  position: absolute;
+  width: 92px;
+  pointer-events: auto;
+  touch-action: none;
   border: none;
   background: transparent;
   color: #fff;

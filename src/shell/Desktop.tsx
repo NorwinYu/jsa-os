@@ -72,6 +72,8 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [clipHistory, setClipHistory] = useState<{ text: string; at: number }[]>([]);
   const [desktopItems, setDesktopItems] = useState<{ name: string; type: string }[]>([]);
+  const [iconPositions, setIconPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const dragIcon = useRef<{ name: string; startX: number; startY: number; originX: number; originY: number } | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
 
 
@@ -142,9 +144,33 @@ export function Desktop({ kernel, shell }: DesktopProps) {
       }
     };
     void load();
+    void (async () => {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        try {
+          const raw = await kernel.vfs.readFile(kernel.homePath('/home/.desktop.json'));
+          const parsed = JSON.parse(new TextDecoder().decode(raw)) as Record<string, { x: number; y: number }>;
+          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+            setIconPositions(parsed);
+            return;
+          }
+        } catch {
+          // Not booted yet, or no saved layout.
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    })();
     const timer = window.setInterval(() => void load(), 4000);
     return () => window.clearInterval(timer);
   }, [kernel]);
+
+  const positionOf = (name: string, index: number): { x: number; y: number } =>
+    iconPositions[name] ?? { x: 12, y: 12 + index * 96 };
+
+  const savePositions = (next: Record<string, { x: number; y: number }>): void => {
+    void kernel.vfs
+      .writeFile(kernel.homePath('/home/.desktop.json'), new TextEncoder().encode(JSON.stringify(next, null, 2)))
+      .catch(() => undefined);
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -272,11 +298,34 @@ export function Desktop({ kernel, shell }: DesktopProps) {
 
             {desktopItems.length > 0 ? (
               <div className="desktop-icons">
-                {desktopItems.map((item) => (
+                {desktopItems.map((item, index) => {
+                  const pos = positionOf(item.name, index);
+                  return (
                   <button
                     type="button"
                     key={item.name}
                     className="desktop-icon"
+                    style={{ left: pos.x, top: pos.y }}
+                    onPointerDown={(event) => {
+                      if (event.button !== 0) return;
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      dragIcon.current = { name: item.name, startX: event.clientX, startY: event.clientY, originX: pos.x, originY: pos.y };
+                    }}
+                    onPointerMove={(event) => {
+                      const drag = dragIcon.current;
+                      if (!drag || drag.name !== item.name) return;
+                      const dx = event.clientX - drag.startX;
+                      const dy = event.clientY - drag.startY;
+                      if (Math.abs(dx) + Math.abs(dy) < 3) return;
+                      const next = { ...iconPositions, [item.name]: { x: Math.max(0, drag.originX + dx), y: Math.max(0, drag.originY + dy) } };
+                      setIconPositions(next);
+                    }}
+                    onPointerUp={() => {
+                      if (dragIcon.current) {
+                        dragIcon.current = null;
+                        savePositions(iconPositions);
+                      }
+                    }}
                     onDoubleClick={() => {
                       void kernel.openPathAsShell(`/home/桌面/${item.name}`).catch(() => undefined);
                     }}
@@ -286,7 +335,8 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                     </span>
                     <span className="desktop-icon-name">{item.name}</span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             ) : null}
 
