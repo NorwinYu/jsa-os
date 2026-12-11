@@ -29,6 +29,7 @@ function App() {
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [cell, setCell] = useState(150);
   const [folder, setFolder] = useState('');
+  const [intervalMs, setIntervalMs] = useState(3000);
 
   const urlsRef = useRef<string[]>([]);
   const tokenRef = useRef(0);
@@ -155,9 +156,9 @@ function App() {
     if (slideIndex === null || !playing || visible.length < 2) return;
     const timer = setInterval(() => {
       setSlideIndex((index) => (index === null ? index : (index + 1) % visible.length));
-    }, 3000);
+    }, intervalMs);
     return () => clearInterval(timer);
-  }, [slideIndex, playing, visible.length]);
+  }, [slideIndex, playing, visible.length, intervalMs]);
 
   useEffect(() => {
     if (slideIndex === null) return;
@@ -228,6 +229,23 @@ function App() {
   };
 
   useEffect(() => {
+    if (slideIndex !== null) return;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.isComposing) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        step(1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        step(-1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slideIndex, visible, selected]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.isComposing) return;
       if (event.key === 'Enter') {
@@ -270,6 +288,7 @@ function App() {
         <button type="button" onClick={startSlideshow} disabled={photos.length === 0}>
           幻灯片
         </button>
+
         <select
           className="photos-sort"
           value={sortKey}
@@ -347,6 +366,16 @@ function App() {
 
       <div className="photos-status">
         <span>{status || (selected ? path.basename(selected) : '选中一张图片，双击用预览打开')}</span>
+        <select
+          className="photos-interval"
+          value={intervalMs}
+          onChange={(event) => setIntervalMs(Number(event.target.value))}
+          title="幻灯片间隔"
+        >
+          <option value={3000}>间隔 3 秒</option>
+          <option value={5000}>间隔 5 秒</option>
+          <option value={10000}>间隔 10 秒</option>
+        </select>
       </div>
 
       {slideIndex !== null && visible[slideIndex] ? (
