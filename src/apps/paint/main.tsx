@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
+import { IMAGE_EXTENSIONS, imageMime } from '../image-utils';
 import './style.css';
 
 type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker' | 'text';
@@ -462,7 +463,7 @@ function App() {
     if (!target) {
       target = await sys.dialog.saveFile({
         defaultName: '未命名.png',
-        extensions: ['.png'],
+        extensions: [...IMAGE_EXTENSIONS],
         startDir: pathRef.current ? path.dirname(pathRef.current) : '/home/图片',
       });
       if (!target) return false;
@@ -485,7 +486,7 @@ function App() {
     try {
       const bytes = await sys.fs.readFile(target);
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-      const bitmap = await createImageBitmap(new Blob([buffer], { type: 'image/png' }));
+      const bitmap = await createImageBitmap(new Blob([buffer], { type: imageMime(target) }));
       if (bitmap.width > MAX_DIMENSION || bitmap.height > MAX_DIMENSION) {
         bitmap.close();
         await sys.dialog.message({ title: '图片太大', message: '图片太大，无法打开。', kind: 'warning' });
@@ -515,7 +516,7 @@ function App() {
   const open = async (): Promise<void> => {
     if (!(await confirmDiscard())) return;
     const chosen = await sys.dialog.openFile({
-      extensions: ['.png'],
+      extensions: [...IMAGE_EXTENSIONS],
       startDir: '/home/图片',
     });
     if (chosen) await loadImage(chosen);

@@ -3,6 +3,6 @@
   "name": "画图",
   "version": "0.1.0",
   "window": { "width": 860, "height": 640, "minWidth": 480, "minHeight": 360 },
-  "opens": [".png"],
+  "opens": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif"],
   "permissions": { "fs": ["/home", "/tmp"], "spawn": false }
 }
