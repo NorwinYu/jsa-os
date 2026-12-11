@@ -86,6 +86,8 @@ class FakeHost implements WindowHost {
 
   openSpotlight(): void {}
 
+  tileActive(): void {}
+
   toggleFullscreen(): void {
     this.fullscreenToggles += 1;
   }

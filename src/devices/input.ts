@@ -8,6 +8,7 @@ export interface InputHooks {
   toggleInspector(): void;
   toggleFullscreen(): void;
   openSpotlight(): void;
+  tileActive(zone: 'left' | 'right' | 'max'): void;
 }
 
 /** Shortcuts the loader must swallow before the app sees them (spec-kernel 3.3). */
@@ -15,6 +16,9 @@ export const GLOBAL_SHORTCUTS: readonly Shortcut[] = [
   { code: 'KeyM', ctrl: true, alt: true, shift: false, meta: false },
   { code: 'KeyF', ctrl: true, alt: true, shift: false, meta: false },
   { code: 'Space', ctrl: true, alt: false, shift: true, meta: false },
+  { code: 'ArrowLeft', ctrl: false, alt: true, shift: true, meta: false },
+  { code: 'ArrowRight', ctrl: false, alt: true, shift: true, meta: false },
+  { code: 'ArrowUp', ctrl: false, alt: true, shift: true, meta: false },
 ];
 
 function matches(report: KeyReport, code: string): boolean {
@@ -47,6 +51,10 @@ export class InputDevice {
     else if (matches(report, 'KeyF')) this.hooks.toggleFullscreen();
     else if (report.code === 'Space' && report.ctrl && report.shift && !report.alt && !report.meta) {
       this.hooks.openSpotlight();
+    } else if (report.alt && report.shift && !report.ctrl && !report.meta) {
+      if (report.code === 'ArrowLeft') this.hooks.tileActive('left');
+      else if (report.code === 'ArrowRight') this.hooks.tileActive('right');
+      else if (report.code === 'ArrowUp') this.hooks.tileActive('max');
     }
   }
 

@@ -385,6 +385,11 @@ export class Shell implements WindowHost {
     this.kernel.updateSettings({ inspectorVisible });
   }
 
+  tileActive(zone: 'left' | 'right' | 'max'): void {
+    const pid = this.wm.getState().activePid;
+    if (pid !== null) this.wm.snap(pid, zone);
+  }
+
   openSpotlight(): void {
     this.patch({ spotlightOpen: !this.state.spotlightOpen });
   }
