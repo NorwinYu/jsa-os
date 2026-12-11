@@ -22,6 +22,7 @@ function App() {
   const [disk, setDisk] = useState<StatFs | null>(null);
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [storage, setStorage] = useState<{ usage: number; quota: number } | 'unavailable' | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -36,6 +37,16 @@ function App() {
         setSettings(await sys.settings.get());
       } catch {
         setError('无法读取系统设置');
+      }
+      try {
+        if (typeof navigator.storage?.estimate === 'function') {
+          const estimate = await navigator.storage.estimate();
+          setStorage({ usage: estimate.usage ?? 0, quota: estimate.quota ?? 0 });
+        } else {
+          setStorage('unavailable');
+        }
+      } catch {
+        setStorage('unavailable');
       }
 
       try {
@@ -100,6 +111,24 @@ function App() {
     void applySettings({ defaultApps });
   };
 
+  const userAgent = navigator.userAgent;
+  const browser = userAgent.includes('Edg/')
+    ? `Edge ${userAgent.match(/Edg\/([\d.]+)/)?.[1] ?? ''}`
+    : userAgent.includes('Chrome/')
+      ? `Chrome ${userAgent.match(/Chrome\/([\d.]+)/)?.[1] ?? ''}`
+      : userAgent.includes('Firefox/')
+        ? `Firefox ${userAgent.match(/Firefox\/([\d.]+)/)?.[1] ?? ''}`
+        : userAgent.includes('Safari/')
+          ? `Safari ${userAgent.match(/Version\/([\d.]+)/)?.[1] ?? ''}`
+          : userAgent.slice(0, 48);
+  const timeZone = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      return '未知';
+    }
+  })();
+
   const totalMb = disk ? (disk.totalBlocks * disk.blockSize) / (1024 * 1024) : 0;
   const freeMb = disk ? (disk.freeBlocks * disk.blockSize) / (1024 * 1024) : 0;
   const usedMb = Math.max(0, totalMb - freeMb);
@@ -112,6 +141,30 @@ function App() {
         <div className="row"><span>应用</span><span>{sys.appId} · 进程 {sys.pid}</span></div>
         <div className="row"><span>窗口</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
         <div className="row"><span>语言</span><span>{navigator.language}</span></div>
+      </section>
+
+      <section>
+        <h2>本机</h2>
+        <div className="row"><span>浏览器</span><span>{browser.trim()}</span></div>
+        <div className="row"><span>平台</span><span>{navigator.platform || '未知'}</span></div>
+        <div className="row">
+          <span>屏幕</span>
+          <span>
+            {window.screen.width} × {window.screen.height} · {window.devicePixelRatio}x
+          </span>
+        </div>
+        <div className="row"><span>逻辑核心</span><span>{navigator.hardwareConcurrency ?? '未知'}</span></div>
+        <div className="row"><span>时区</span><span>{timeZone}</span></div>
+        <div className="row">
+          <span>浏览器存储</span>
+          <span>
+            {storage === null
+              ? '读取中…'
+              : storage === 'unavailable'
+                ? '不可用'
+                : `${formatBytes(storage.usage)} / ${formatBytes(storage.quota)}`}
+          </span>
+        </div>
       </section>
 
       <section>
