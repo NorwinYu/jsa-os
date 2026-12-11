@@ -17,6 +17,8 @@ function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
+  const [slideIndex, setSlideIndex] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(true);
 
   const urlsRef = useRef<string[]>([]);
   const tokenRef = useRef(0);
@@ -80,6 +82,51 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const step = (delta: number): void => {
+    if (photos.length === 0) return;
+    const current = photos.findIndex((photo) => photo.name === selected);
+    const next = (current + delta + photos.length) % photos.length;
+    const target = photos[next];
+    if (target) setSelected(target.name);
+  };
+
+  const startSlideshow = (): void => {
+    if (photos.length === 0) return;
+    const index = photos.findIndex((photo) => photo.name === selected);
+    setSlideIndex(index >= 0 ? index : 0);
+    setPlaying(true);
+  };
+
+  useEffect(() => {
+    if (slideIndex === null || !playing || photos.length < 2) return;
+    const timer = setInterval(() => {
+      setSlideIndex((index) => (index === null ? index : (index + 1) % photos.length));
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [slideIndex, playing, photos.length]);
+
+  useEffect(() => {
+    if (slideIndex === null) return;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSlideIndex(null);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setSlideIndex((index) => (index === null ? index : (index + 1) % photos.length));
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setSlideIndex((index) => (index === null ? index : (index - 1 + photos.length) % photos.length));
+      } else if (event.key === ' ') {
+        event.preventDefault();
+        setPlaying((value) => !value);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [slideIndex, photos.length]);
+
   const openSelected = async (): Promise<void> => {
     if (!selected) return;
     try {
@@ -134,6 +181,15 @@ function App() {
         <button type="button" onClick={() => void removeSelected()} disabled={!selected}>
           删除
         </button>
+        <button type="button" onClick={() => step(-1)} disabled={photos.length < 2}>
+          上一张
+        </button>
+        <button type="button" onClick={() => step(1)} disabled={photos.length < 2}>
+          下一张
+        </button>
+        <button type="button" onClick={startSlideshow} disabled={photos.length === 0}>
+          幻灯片
+        </button>
         <span className="photos-count">{photos.length} 张</span>
       </div>
 
@@ -166,6 +222,43 @@ function App() {
       <div className="photos-status">
         <span>{status || (selected ? selected : '选中一张图片，双击用预览打开')}</span>
       </div>
+
+      {slideIndex !== null && photos[slideIndex] ? (
+        <div className="photos-slide" onClick={() => setSlideIndex(null)}>
+          <img
+            className="photos-slide-image"
+            src={photos[slideIndex].url}
+            alt={photos[slideIndex].name}
+            draggable={false}
+            onClick={(event) => event.stopPropagation()}
+          />
+          <div className="photos-slide-bar" onClick={(event) => event.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setSlideIndex((index) => (index === null ? index : (index - 1 + photos.length) % photos.length))}
+              aria-label="上一张"
+            >
+              ‹
+            </button>
+            <button type="button" onClick={() => setPlaying((value) => !value)} className="photos-slide-play">
+              {playing ? '暂停' : '播放'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlideIndex((index) => (index === null ? index : (index + 1) % photos.length))}
+              aria-label="下一张"
+            >
+              ›
+            </button>
+            <span className="photos-slide-caption">
+              {photos[slideIndex].name} · {slideIndex + 1}/{photos.length}
+            </span>
+            <button type="button" onClick={() => setSlideIndex(null)} className="photos-slide-close">
+              关闭
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
