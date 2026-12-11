@@ -1,7 +1,7 @@
 {
   "apps": [
     {
-      "mainHash": "04b8d1f794e28fc96e916b4360c5b5a98987afb09e9c649323eb44017f78cf4e",
+      "mainHash": "1f4c715e978a22baa94f585c94832637158b77ea528b4947ff3541b5db4cb791",
       "id": "pomodoro",
       "name": "番茄钟",
       "nameEn": "Pomodoro",
@@ -10,7 +10,7 @@
       "descriptionEn": "Focus for 25 minutes, rest for 5, with a notification when done."
     },
     {
-      "mainHash": "86fa7d22d72c8ea2bf5148f869368ce51ec8a6bd2aaf0b193b1e317ff5e122c4",
+      "mainHash": "1b45dc38c55d37e262cd57a6ffd205f04236e8d9b04e499c995e1e37d2a353bb",
       "id": "weather",
       "name": "天气",
       "nameEn": "Weather",

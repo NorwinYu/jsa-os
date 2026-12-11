@@ -5,7 +5,12 @@ export interface Automation {
   name: string;
   enabled: boolean;
   schedule: { type: 'interval'; minutes: number } | { type: 'daily'; at: string };
-  action: { type: 'notify'; text: string } | { type: 'app'; appId: string };
+  action:
+    | { type: 'notify'; text: string }
+    | { type: 'app'; appId: string }
+    | { type: 'backup' }
+    | { type: 'emptyTrash' }
+    | { type: 'lock' };
   lastRun: number;
 }
 
@@ -50,8 +55,44 @@ export async function runDueAutomations(kernel: Kernel, now = Date.now()): Promi
     try {
       if (automation.action.type === 'notify') {
         kernel.notify(0, automation.name, automation.action.text);
-      } else {
+      } else if (automation.action.type === 'app') {
         await kernel.spawn(automation.action.appId, [], 0);
+      } else if (automation.action.type === 'backup') {
+        const files: { path: string; type: 'file' | 'dir'; data?: string }[] = [];
+        const collect = async (path: string): Promise<void> => {
+          const stat = await kernel.vfs.stat(null, path);
+          if (stat.type === 'dir') {
+            files.push({ path, type: 'dir' });
+            for (const entry of await kernel.vfs.readdir(null, path)) await collect(`${path}/${entry.name}`);
+            return;
+          }
+          const bytes = await kernel.vfs.readFile(path);
+          let binary = '';
+          for (const byte of bytes) binary += String.fromCharCode(byte);
+          files.push({ path, type: 'file', data: btoa(binary) });
+        };
+        await collect(kernel.currentHome());
+        const snapshot = JSON.stringify({ version: 1, at: now, files });
+        await kernel.vfs.writeFile(kernel.homePath('/home/.backup-last.json'), new TextEncoder().encode(snapshot));
+        kernel.notify(0, automation.name, `已备份 ${files.filter((file) => file.type === 'file').length} 个文件`);
+      } else if (automation.action.type === 'emptyTrash') {
+        let removed = 0;
+        try {
+          for (const entry of await kernel.vfs.readdir(null, '/home/.trash')) {
+            if (entry.name === '.index.json') continue;
+            const path = `/home/.trash/${entry.name}`;
+            const stat = await kernel.vfs.stat(null, path);
+            if (stat.type === 'dir') continue;
+            await kernel.vfs.unlink(null, path);
+            removed += 1;
+          }
+          await kernel.vfs.writeFile('/home/.trash/.index.json', new TextEncoder().encode('[]'));
+        } catch {
+          // No trash yet.
+        }
+        kernel.notify(0, automation.name, `已清空回收站（${removed} 个文件）`);
+      } else if (automation.action.type === 'lock') {
+        kernel.bus.emit('system.lock', 0, {});
       }
     } catch (err) {
       console.error('automation failed', err);

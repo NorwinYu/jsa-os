@@ -125,6 +125,8 @@ export class Shell implements WindowHost {
         this.applyLanguage();
         void this.applyWallpaper();
         this.patch({});
+      } else if (event.type === 'system.lock') {
+        this.patch({ locked: true });
       } else if (event.type === 'system.reload') {
         window.location.reload();
       } else if (event.type === 'images.change') {

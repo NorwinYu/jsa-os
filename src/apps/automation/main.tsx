@@ -13,7 +13,12 @@ interface Automation {
   name: string;
   enabled: boolean;
   schedule: { type: 'interval'; minutes: number } | { type: 'daily'; at: string };
-  action: { type: 'notify'; text: string } | { type: 'app'; appId: string };
+  action:
+    | { type: 'notify'; text: string }
+    | { type: 'app'; appId: string }
+    | { type: 'backup' }
+    | { type: 'emptyTrash' }
+    | { type: 'lock' };
   lastRun: number;
 }
 
@@ -35,7 +40,7 @@ function App(): React.ReactElement {
   const [kind, setKind] = useState<'interval' | 'daily'>('interval');
   const [minutes, setMinutes] = useState(10);
   const [at, setAt] = useState('09:00');
-  const [action, setAction] = useState<'notify' | 'app'>('notify');
+  const [action, setAction] = useState<'notify' | 'app' | 'backup' | 'emptyTrash' | 'lock'>('notify');
   const [text, setText] = useState('');
   const [appId, setAppId] = useState('files');
   const [notice, setNotice] = useState('');
@@ -61,7 +66,12 @@ function App(): React.ReactElement {
       name: name.trim(),
       enabled: true,
       schedule: kind === 'interval' ? { type: 'interval', minutes } : { type: 'daily', at },
-      action: action === 'notify' ? { type: 'notify', text: text.trim() || name.trim() } : { type: 'app', appId },
+      action:
+        action === 'notify'
+          ? { type: 'notify', text: text.trim() || name.trim() }
+          : action === 'app'
+            ? { type: 'app', appId }
+            : { type: action },
       lastRun: 0,
     };
     const next = [...items, automation];
@@ -89,10 +99,20 @@ function App(): React.ReactElement {
       ? t('auto.everyMinutes').replace('{n}', String(automation.schedule.minutes))
       : t('auto.dailyAt').replace('{time}', automation.schedule.at);
 
-  const actionText = (automation: Automation): string =>
-    automation.action.type === 'notify'
-      ? `${t('auto.notify')}: ${automation.action.text}`
-      : `${t('auto.openApp')}: ${automation.action.appId}`;
+  const actionText = (automation: Automation): string => {
+    switch (automation.action.type) {
+      case 'notify':
+        return `${t('auto.notify')}: ${automation.action.text}`;
+      case 'app':
+        return `${t('auto.openApp')}: ${automation.action.appId}`;
+      case 'backup':
+        return t('auto.backup');
+      case 'emptyTrash':
+        return t('auto.emptyTrash');
+      default:
+        return t('auto.lock');
+    }
+  };
 
   return (
     <div className="auto">
@@ -119,13 +139,20 @@ function App(): React.ReactElement {
         ) : (
           <input className="auto-number" type="time" value={at} onChange={(event) => setAt(event.target.value)} />
         )}
-        <select className="auto-select" value={action} onChange={(event) => setAction(event.target.value as 'notify' | 'app')}>
+        <select
+          className="auto-select"
+          value={action}
+          onChange={(event) => setAction(event.target.value as typeof action)}
+        >
           <option value="notify">{t('auto.notify')}</option>
           <option value="app">{t('auto.openApp')}</option>
+          <option value="backup">{t('auto.backup')}</option>
+          <option value="emptyTrash">{t('auto.emptyTrash')}</option>
+          <option value="lock">{t('auto.lock')}</option>
         </select>
         {action === 'notify' ? (
           <input className="auto-input" value={text} placeholder={t('auto.message')} onChange={(event) => setText(event.target.value)} />
-        ) : (
+        ) : action === 'app' ? (
           <select className="auto-select" value={appId} onChange={(event) => setAppId(event.target.value)}>
             {apps.map((app) => (
               <option key={app.id} value={app.id}>
@@ -133,7 +160,7 @@ function App(): React.ReactElement {
               </option>
             ))}
           </select>
-        )}
+        ) : null}
         <button type="button" className="auto-button" onClick={() => void add()}>
           {t('auto.add')}
         </button>
