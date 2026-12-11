@@ -14,6 +14,22 @@ function argString(args: unknown[], index: number, name: string): string {
   return value;
 }
 
+function argInt(args: unknown[], index: number, name: string): number {
+  const value = args[index];
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    throw new SysError('EINVAL', `${name} must be an integer`);
+  }
+  return value;
+}
+
+/** Arrays from the container belong to another realm, so `instanceof` is not enough. */
+function isBytes(value: unknown): value is Uint8Array {
+  return (
+    value instanceof Uint8Array ||
+    (ArrayBuffer.isView(value) && Object.prototype.toString.call(value) === '[object Uint8Array]')
+  );
+}
+
 function optionalNumber(args: unknown[], index: number, name: string): number | undefined {
   const value = args[index];
   if (value === undefined) return undefined;
@@ -94,6 +110,61 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     kernel.exit(proc.pid, code);
     return undefined;
   });
+
+  table.set('proc.open', async (proc, args) => {
+    const path = argString(args, 0, 'path');
+    if (proc.manifest.permissions?.spawn !== true) throw new SysError('EACCES', 'spawn is not permitted');
+    return kernel.openPath(proc.pid, path);
+  });
+
+  // ---- files -----------------------------------------------------------
+
+  table.set('fs.open', async (proc, args) => {
+    const path = argString(args, 0, 'path');
+    const flags = args[1];
+    if (flags !== 'r' && flags !== 'r+' && flags !== 'w' && flags !== 'a') {
+      throw new SysError('EINVAL', 'flags must be r, r+, w or a');
+    }
+    return kernel.vfs.open(proc, path, flags);
+  });
+
+  table.set('fs.read', (proc, args) =>
+    kernel.vfs.read(proc, argInt(args, 0, 'fd'), argInt(args, 1, 'length'), optionalNumber(args, 2, 'position')),
+  );
+
+  table.set('fs.write', (proc, args) => {
+    const fd = argInt(args, 0, 'fd');
+    const data = args[1];
+    if (!isBytes(data)) throw new SysError('EINVAL', 'data must be a Uint8Array');
+    return kernel.vfs.write(proc, fd, data, optionalNumber(args, 2, 'position'));
+  });
+
+  table.set('fs.close', (proc, args) => kernel.vfs.close(proc, argInt(args, 0, 'fd')));
+
+  table.set('fs.stat', (proc, args) => kernel.vfs.stat(proc, argString(args, 0, 'path')));
+
+  table.set('fs.readdir', (proc, args) => kernel.vfs.readdir(proc, argString(args, 0, 'path')));
+
+  table.set('fs.mkdir', (proc, args) => kernel.vfs.mkdir(proc, argString(args, 0, 'path')));
+
+  table.set('fs.unlink', (proc, args) => kernel.vfs.unlink(proc, argString(args, 0, 'path')));
+
+  table.set('fs.rmdir', (proc, args) => kernel.vfs.rmdir(proc, argString(args, 0, 'path')));
+
+  table.set('fs.rename', (proc, args) =>
+    kernel.vfs.rename(proc, argString(args, 0, 'from'), argString(args, 1, 'to')),
+  );
+
+  table.set('fs.watch', (proc, args) => kernel.vfs.watch(proc, argString(args, 0, 'path')));
+
+  table.set('fs.unwatch', (proc, args) => {
+    kernel.vfs.unwatch(proc, argString(args, 0, 'path'));
+    return undefined;
+  });
+
+  table.set('fs.statfs', () => kernel.vfs.statfs());
+
+  table.set('fs.sync', () => kernel.vfs.sync());
 
   return table;
 }

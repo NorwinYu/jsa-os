@@ -1,40 +1,48 @@
 import { EventBus, type Bus } from '../shared/bus';
 import { SysError } from '../shared/errors';
+import { extname } from '../shared/path';
 import type {
   BootMessage,
   Image,
   KeyReport,
+  Manifest,
   PointerReport,
   ToContainer,
   ToKernel,
 } from '../shared/protocol';
 import { Clock } from '../devices/clock';
+import { IndexedDbDisk, type BlockDevice } from '../devices/disk';
 import { GLOBAL_SHORTCUTS, InputDevice } from '../devices/input';
-import { StaticImageSource, validateManifest, type ImageSource } from './images';
+import { CachedDisk, type BlockCache } from '../fs/block-cache';
+import { JsFs } from '../fs/jsfs';
+import { DiskImageSource, StaticImageSource, installImages, validateManifest, type ImageSource } from './images';
 import { LOADER_HTML } from './loader';
 import { Processes, type Process } from './process';
-import { computeGrants } from './permissions';
+import { computeGrants, requirePath } from './permissions';
 import { createSyscalls, summarizeArgs, type SyscallHandler } from './syscalls';
+import { DEFAULT_SETTINGS, parseSettings, serializeSettings, type Settings } from './settings';
+import { VfsImpl, type Vfs } from './vfs';
 import type { WindowHost } from './window-host';
 
+export type { WindowHost };
+
 const START_TIMEOUT_MS = 10_000;
+const SETTINGS_DELAY_MS = 1000;
 
 export interface KernelOptions {
   images?: ImageSource;
   bus?: Bus;
+  /** A block device, or 'auto' to use IndexedDB when it exists, or null for none. */
+  disk?: BlockDevice | 'auto' | null;
 }
 
 /**
- * The kernel lives on the main page. It owns the process table, the syscall
- * dispatch and the devices, and talks to the shell through WindowHost.
- *
- * Phase 1 runs without a disk: `images.install`, `fs.mount`, `disk.open` and
- * `settings.load` are skipped and images come from `StaticImageSource`.
+ * The kernel owns the process table, the syscall dispatch, the devices and the
+ * filesystem, and talks to the shell through WindowHost.
  */
 export class Kernel {
   readonly bus: Bus;
   readonly procs = new Processes();
-  readonly images: ImageSource;
   readonly input: InputDevice;
   readonly clock: Clock;
 
@@ -47,9 +55,20 @@ export class Kernel {
   private readonly attached = new Set<number>();
   private nextPid = 1;
 
+  private readonly diskOption: BlockDevice | 'auto' | null;
+  private readonly explicitImages: boolean;
+  private imageSource: ImageSource;
+  private cacheImpl: BlockCache | null = null;
+  private fsImpl: JsFs | null = null;
+  private vfsImpl: Vfs | null = null;
+  private settingsValue: Settings = { ...DEFAULT_SETTINGS, windows: {} };
+  private settingsTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor(options: KernelOptions = {}) {
     this.bus = options.bus ?? new EventBus();
-    this.images = options.images ?? new StaticImageSource();
+    this.explicitImages = options.images !== undefined;
+    this.imageSource = options.images ?? new StaticImageSource();
+    this.diskOption = options.disk === undefined ? 'auto' : options.disk;
 
     this.input = new InputDevice(this.bus, {
       contentOrigin: (pid) => this.host.contentOrigin(pid),
@@ -59,7 +78,7 @@ export class Kernel {
     });
 
     this.clock = new Clock(this.bus, () => {
-      // Phase 2 hooks the disk flush in here.
+      void this.flush();
     });
 
     this.syscalls = createSyscalls(this);
@@ -70,12 +89,75 @@ export class Kernel {
     return this.hostImpl;
   }
 
-  /** spec-kernel 9. Phase 1 runs the device and shell steps only. */
+  get images(): ImageSource {
+    return this.imageSource;
+  }
+
+  get cache(): BlockCache {
+    if (!this.cacheImpl) throw new Error('the kernel has no disk');
+    return this.cacheImpl;
+  }
+
+  get fs(): JsFs {
+    if (!this.fsImpl) throw new Error('the kernel has no filesystem');
+    return this.fsImpl;
+  }
+
+  get vfs(): Vfs {
+    if (!this.vfsImpl) throw new Error('the kernel has no filesystem');
+    return this.vfsImpl;
+  }
+
+  get settings(): Settings {
+    return this.settingsValue;
+  }
+
+  /** spec-kernel 9. Without a disk only the device and shell steps run. */
   async boot(host: WindowHost): Promise<void> {
     this.hostImpl = host;
     this.step('devices');
+
+    let device: BlockDevice | null = null;
+    if (this.diskOption === 'auto') {
+      if (typeof indexedDB !== 'undefined') device = await IndexedDbDisk.open();
+    } else {
+      device = this.diskOption;
+    }
+
+    if (device) {
+      this.step('disk.open');
+      const cache = new CachedDisk(device, this.bus, () => this.slowDelay());
+      this.cacheImpl = cache;
+
+      this.step('fs.mount');
+      let mounted = await JsFs.mount(cache);
+      if (mounted === 'unformatted') {
+        this.step('fs.format');
+        mounted = await JsFs.format(cache);
+      }
+      this.fsImpl = mounted;
+      this.vfsImpl = new VfsImpl(mounted, (dir) => this.notifyDir(dir));
+      if (!this.explicitImages) this.imageSource = new DiskImageSource(this.vfsImpl);
+
+      this.step('images.install');
+      try {
+        await installImages(cache, this.vfsImpl);
+      } catch (err) {
+        console.error('image installation failed', err);
+      }
+
+      this.step('settings.load');
+      await this.loadSettings();
+    }
+
     this.step('shell.start');
     this.clock.start();
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') void this.flush();
+      });
+    }
   }
 
   private step(name: string): void {
@@ -84,7 +166,7 @@ export class Kernel {
 
   /** spec-kernel 4.3. Resolves with the pid; the container loads asynchronously. */
   async spawn(appId: string, args: string[], parentPid: number): Promise<number> {
-    const image = await this.images.load(appId);
+    const image = await this.imageSource.load(appId);
     const manifest = validateManifest(image.manifest);
     const parent = parentPid === 0 ? null : this.procs.get(parentPid) ?? null;
 
@@ -117,6 +199,25 @@ export class Kernel {
     this.timers.set(pid, timer);
 
     return pid;
+  }
+
+  /** `proc.open`: pick an installed app for the path and start it (spec-kernel 7.1). */
+  async openPath(pid: number, path: string): Promise<number> {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    const normalized = requirePath(proc, path);
+    const stat = await this.vfs.stat(proc, normalized);
+
+    if (stat.type === 'dir') return this.spawn('files', [normalized], pid);
+
+    const extension = extname(normalized);
+    const manifests = await this.imageSource.list();
+    const candidates = manifests
+      .filter((manifest) => (manifest.opens ?? []).includes(extension))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    const chosen = candidates[0];
+    if (!chosen) throw new SysError('ENOAPP', `no app opens ${extension}`);
+    return this.spawn(chosen.id, [normalized], pid);
   }
 
   /** spec-kernel 4.3 step 5: the iframe is in the DOM and can receive the boot message. */
@@ -258,7 +359,12 @@ export class Kernel {
     this.attached.delete(pid);
     proc.watches.clear();
     proc.dialogOpen = false;
-    proc.fds.clear();
+
+    if (this.vfsImpl && proc.fds.size > 0) {
+      void this.vfsImpl.closeAll(proc).catch((err: unknown) => console.error('closing files failed', err));
+    } else {
+      proc.fds.clear();
+    }
 
     if (proc.port) {
       proc.port.onmessage = null;
@@ -314,6 +420,55 @@ export class Kernel {
     this.post(proc, { type: 'event', event, data });
   }
 
+  private notifyDir(dir: string): void {
+    for (const proc of this.procs.list()) {
+      if (proc.state !== 'running' || !proc.watches.has(dir)) continue;
+      this.sendEvent(proc, 'fs.change', { dir });
+    }
+  }
+
+  /** Flush the block cache; failures are retried on the next tick (spec-storage 3.3). */
+  async flush(): Promise<void> {
+    if (!this.cacheImpl) return;
+    try {
+      await this.cacheImpl.flush();
+    } catch (err) {
+      console.error('flush failed', err);
+    }
+  }
+
+  private async loadSettings(): Promise<void> {
+    if (!this.vfsImpl) return;
+    try {
+      if (await this.vfsImpl.exists('/system/settings.json')) {
+        const text = new TextDecoder().decode(await this.vfsImpl.readFile('/system/settings.json'));
+        this.settingsValue = parseSettings(text);
+      }
+    } catch (err) {
+      console.error('settings load failed', err);
+    }
+  }
+
+  /** Settings changes are merged and written after a short delay (spec-storage 10). */
+  updateSettings(patch: Partial<Settings>): void {
+    this.settingsValue = { ...this.settingsValue, ...patch };
+    if (!this.vfsImpl) return;
+    if (this.settingsTimer !== null) clearTimeout(this.settingsTimer);
+    this.settingsTimer = setTimeout(() => {
+      this.settingsTimer = null;
+      void this.saveSettings();
+    }, SETTINGS_DELAY_MS);
+  }
+
+  async saveSettings(): Promise<void> {
+    if (!this.vfsImpl) return;
+    try {
+      await this.vfsImpl.writeFile('/system/settings.json', serializeSettings(this.settingsValue));
+    } catch (err) {
+      console.error('settings save failed', err);
+    }
+  }
+
   /** Resolves after the configured delay when slow mode is on (spec-kernel 2.4). */
   async slowDelay(): Promise<void> {
     if (!this.slow.enabled) return;
@@ -329,5 +484,3 @@ export class Kernel {
     }
   }
 }
-
-export type { WindowHost };

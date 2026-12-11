@@ -1,5 +1,6 @@
 import type { Image, Manifest } from '../shared/protocol';
 import { SysError } from '../shared/errors';
+import type { Vfs } from './vfs';
 
 /** Where the kernel reads images from (spec-kernel 8). */
 export interface ImageSource {
@@ -148,4 +149,114 @@ export class StaticImageSource implements ImageSource {
       return null;
     }
   }
+}
+
+/** Reads images from /apps on the virtual disk (spec-kernel 8). */
+export class DiskImageSource implements ImageSource {
+  constructor(private readonly vfs: Vfs) {}
+
+  async load(appId: string): Promise<Image> {
+    if (!ID_PATTERN.test(appId)) throw new SysError('ENOENT', `no such app ${appId}`);
+    const base = `/apps/${appId}`;
+    if (!(await this.vfs.exists(`${base}/manifest.json`))) throw new SysError('ENOENT', `no such app ${appId}`);
+
+    const manifest = validateManifest(JSON.parse(await this.readText(`${base}/manifest.json`)) as unknown);
+    if (manifest.id !== appId) throw new SysError('EINVAL', 'manifest.id does not match the directory');
+    const js = await this.readText(`${base}/main.js`);
+    const css = (await this.vfs.exists(`${base}/style.css`)) ? await this.readText(`${base}/style.css`) : '';
+    return { manifest, js, css };
+  }
+
+  async list(): Promise<Manifest[]> {
+    const manifests: Manifest[] = [];
+    let entries: { name: string; type: string }[];
+    try {
+      entries = await this.vfs.readdir(null, '/apps');
+    } catch {
+      return [];
+    }
+    for (const entry of entries) {
+      if (entry.type !== 'dir') continue;
+      try {
+        manifests.push((await this.load(entry.name)).manifest);
+      } catch {
+        // A broken image must not break the Dock.
+      }
+    }
+    return manifests.sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  async icon(appId: string): Promise<string> {
+    return this.readText(`/apps/${appId}/icon.svg`);
+  }
+
+  private async readText(path: string): Promise<string> {
+    try {
+      return new TextDecoder('utf-8', { fatal: false }).decode(await this.vfs.readFile(path));
+    } catch (err) {
+      if (err instanceof SysError) throw err;
+      throw new SysError('ENOENT', `cannot read ${path}`);
+    }
+  }
+}
+
+export interface ImageIndexEntry {
+  id: string;
+  hash: string;
+}
+
+/**
+ * Install every image whose hash changed (spec-storage 9.2).
+ * Returns true when something was written.
+ */
+export async function installImages(
+  cache: { flush(): Promise<void> },
+  vfs: Vfs,
+  baseUrl = '/images',
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  let index: { images?: ImageIndexEntry[] };
+  try {
+    const response = await fetcher(`${baseUrl}/index.json`);
+    if (!response.ok) return false;
+    index = (await response.json()) as { images?: ImageIndexEntry[] };
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(index.images)) return false;
+
+  const recordPath = '/system/images.json';
+  let record: Record<string, string> = {};
+  if (await vfs.exists(recordPath)) {
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(await vfs.readFile(recordPath))) as unknown;
+      if (isRecord(parsed)) {
+        for (const [key, value] of Object.entries(parsed)) if (typeof value === 'string') record[key] = value;
+      }
+    } catch {
+      record = {};
+    }
+  }
+
+  let installed = false;
+  for (const image of index.images) {
+    if (!isRecord(image) || typeof image.id !== 'string' || typeof image.hash !== 'string') continue;
+    if (record[image.id] === image.hash) continue;
+
+    const dir = `/apps/${image.id}`;
+    if (!(await vfs.exists(dir))) await vfs.mkdir(null, dir);
+    for (const file of ['manifest.json', 'main.js', 'style.css', 'icon.svg']) {
+      const response = await fetcher(`${baseUrl}/${image.id}/${file}`);
+      if (!response.ok) continue;
+      await vfs.writeFile(`${dir}/${file}`, new Uint8Array(await response.arrayBuffer()));
+    }
+    record[image.id] = image.hash;
+    installed = true;
+  }
+
+  if (installed) {
+    await vfs.writeFile(recordPath, new TextEncoder().encode(JSON.stringify(record, null, 2) + '\n'));
+    await cache.flush();
+  }
+  return installed;
 }
