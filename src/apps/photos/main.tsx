@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys } from '@js-anything/sdk';
+import { imageMime, isImageName } from '../image-utils';
 import './style.css';
 
 const DIR = '/home/图片';
@@ -50,7 +51,7 @@ function App() {
         if (found.length >= MAX_PHOTOS) return;
         if (entry.type === 'dir') {
           await walk(path.join(dir, entry.name), relative === '' ? entry.name : `${relative}/${entry.name}`, depth + 1);
-        } else if (/\.png$/i.test(entry.name)) {
+        } else if (isImageName(entry.name)) {
           found.push({
             name: entry.name,
             path: path.join(dir, entry.name),
@@ -70,7 +71,7 @@ function App() {
         const bytes = await sys.fs.readFile(item.path);
         if (token !== tokenRef.current) return;
         const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-        const url = URL.createObjectURL(new Blob([buffer], { type: 'image/png' }));
+        const url = URL.createObjectURL(new Blob([buffer], { type: imageMime(item.name) }));
         urlsRef.current.push(url);
         next.push({ ...item, url });
       } catch {

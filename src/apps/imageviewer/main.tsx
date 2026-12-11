@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys } from '@js-anything/sdk';
+import { IMAGE_EXTENSIONS, imageMime, isImageName } from '../image-utils';
 import './style.css';
 
 function App() {
@@ -48,7 +49,7 @@ function App() {
       const entries = await sys.fs.readdir(dir);
       setSiblings(
         entries
-          .filter((entry) => entry.type === 'file' && /\.png$/i.test(entry.name))
+          .filter((entry) => entry.type === 'file' && isImageName(entry.name))
           .map((entry) => path.join(dir, entry.name))
           .sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true })),
       );
@@ -76,7 +77,7 @@ function App() {
     try {
       const bytes = await sys.fs.readFile(target);
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-      const next = URL.createObjectURL(new Blob([buffer], { type: 'image/png' }));
+      const next = URL.createObjectURL(new Blob([buffer], { type: imageMime(target) }));
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
       urlRef.current = next;
       setUrl(next);
@@ -103,7 +104,7 @@ function App() {
   }, []);
 
   const open = async (): Promise<void> => {
-    const chosen = await sys.dialog.openFile({ extensions: ['.png'], startDir: '/home/图片' });
+    const chosen = await sys.dialog.openFile({ extensions: [...IMAGE_EXTENSIONS], startDir: '/home/图片' });
     if (chosen) await load(chosen);
   };
 

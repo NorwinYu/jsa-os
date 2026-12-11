@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import type { DirEntry } from '@js-anything/sdk';
+import { IMAGE_EXTENSIONS, imageKind, imageMime, isImageName } from '../image-utils';
 import './style.css';
 
 const SIDEBAR: { label: string; path: string }[] = [
@@ -45,7 +46,8 @@ function kindOf(entry: DirEntry): string {
   if (entry.type === 'dir') return '文件夹';
   const extension = path.extname(entry.name);
   if (extension === '.txt' || extension === '.md') return '文本';
-  if (extension === '.png') return 'PNG 图像';
+  const image = imageKind(entry.name);
+  if (image) return image;
   if (extension === '.json') return 'JSON';
   return '文稿';
 }
