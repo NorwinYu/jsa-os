@@ -145,6 +145,18 @@ body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
+.pt-text-input {
+  position: absolute;
+  z-index: 3;
+  min-width: 48px;
+  padding: 0 2px;
+  border: 1px dashed rgba(10, 132, 255, 0.9);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.88);
+  outline: none;
+  line-height: 1.2;
+}
+
 .pt-canvas {
   display: block;
   touch-action: none;

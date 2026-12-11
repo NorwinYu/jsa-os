@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import './style.css';
 
-type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker';
+type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker' | 'text';
 
 const TOOLS: { id: Tool; label: string }[] = [
   { id: 'brush', label: '画笔' },
@@ -13,6 +13,7 @@ const TOOLS: { id: Tool; label: string }[] = [
   { id: 'ellipse', label: '椭圆' },
   { id: 'fill', label: '填充' },
   { id: 'picker', label: '取色' },
+  { id: 'text', label: '文字' },
 ];
 
 const COLORS = [
@@ -48,6 +49,10 @@ type Drawing =
 
 function App() {
   const [tool, setTool] = useState<Tool>('brush');
+  const [textEdit, setTextEdit] = useState<{ x: number; y: number; value: string } | null>(null);
+  const textEditRef = useRef<{ x: number; y: number; value: string } | null>(null);
+  textEditRef.current = textEdit;
+  const textInputRef = useRef<HTMLInputElement>(null);
   const [color, setColor] = useState('#000000');
   const [size, setSize] = useState(4);
   const [current, setCurrent] = useState<string | null>(null);
@@ -315,12 +320,40 @@ function App() {
     if (context && preview) context.clearRect(0, 0, preview.width, preview.height);
   };
 
+  const commitText = (value: string): void => {
+    const editor = textEditRef.current;
+    if (!editor) return;
+    setTextEdit(null);
+    textEditRef.current = null;
+    if (value.trim() === '') return;
+    const context = mainCtx();
+    if (!context) return;
+    pushUndo();
+    context.fillStyle = colorRef.current;
+    context.textBaseline = 'top';
+    context.font = `${Math.max(sizeRef.current, 16)}px -apple-system, "PingFang SC", "Helvetica Neue", sans-serif`;
+    context.fillText(value, editor.x, editor.y);
+    setDirty(true);
+  };
+
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     if (event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = pointFrom(event);
     const active = toolRef.current;
+
+    if (active === 'text') {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const x = Math.max(0, Math.min(canvas.width - 4, point.x));
+      const y = Math.max(0, Math.min(canvas.height - 4, point.y));
+      const editor = { x, y, value: '' };
+      setTextEdit(editor);
+      textEditRef.current = editor;
+      requestAnimationFrame(() => textInputRef.current?.focus());
+      return;
+    }
 
     if (active === 'picker') {
       pickColor(point);
@@ -596,6 +629,42 @@ function App() {
               onPointerUp={finishStroke}
               onPointerCancel={finishStroke}
             />
+            {textEdit ? (
+              <input
+                ref={textInputRef}
+                className="pt-text-input"
+                style={{
+                  left: textEdit.x,
+                  top: textEdit.y,
+                  color,
+                  fontSize: Math.max(size, 16),
+                  fontFamily: '-apple-system, "PingFang SC", "Helvetica Neue", sans-serif',
+                }}
+                value={textEdit.value}
+                spellCheck={false}
+                onChange={(event) => {
+                  const editor = textEditRef.current;
+                  if (!editor) return;
+                  const next = { ...editor, value: event.target.value };
+                  textEditRef.current = next;
+                  setTextEdit(next);
+                }}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return;
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    commitText(textEdit.value);
+                  } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setTextEdit(null);
+                    textEditRef.current = null;
+                  }
+                }}
+                onBlur={() => {
+                  if (textEditRef.current) commitText(textEditRef.current.value);
+                }}
+              />
+            ) : null}
             <canvas
               ref={previewRef}
               className="pt-preview"
