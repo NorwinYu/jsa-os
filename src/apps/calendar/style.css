@@ -74,7 +74,7 @@ body,
 .cal-notice {
   padding: 4px 6px;
   font-size: 11.5px;
-  color: #0a84ff;
+  color: var(--accent, #0a84ff);
 }
 
 :root[data-theme='dark'] .cal-notice {
@@ -119,12 +119,12 @@ body,
 }
 
 .cal-day.is-today {
-  color: #0a84ff;
+  color: var(--accent, #0a84ff);
   font-weight: 700;
 }
 
 .cal-day.is-selected {
-  background: #0a84ff;
+  background: var(--accent, #0a84ff);
   color: #fff;
   font-weight: 600;
 }
@@ -215,7 +215,7 @@ body,
   padding: 4px 12px;
   border: none;
   border-radius: 6px;
-  background: #0a84ff;
+  background: var(--accent, #0a84ff);
   color: #fff;
   font: inherit;
   font-size: 12px;
@@ -268,7 +268,7 @@ body,
 }
 
 :root[data-theme='dark'] .cal-day.is-today {
-  color: #0a84ff;
+  color: var(--accent, #0a84ff);
 }
 
 :root[data-theme='dark'] .cal-export {
@@ -278,7 +278,7 @@ body,
 .cal-notice {
   padding: 4px 6px;
   font-size: 11.5px;
-  color: #0a84ff;
+  color: var(--accent, #0a84ff);
 }
 
 :root[data-theme='dark'] .cal-notice {

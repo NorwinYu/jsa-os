@@ -86,8 +86,8 @@ body,
 }
 
 .photos-size.is-active {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: var(--accent, #0a84ff);
+  border-color: var(--accent, #0a84ff);
   color: #fff;
 }
 
@@ -113,8 +113,8 @@ body,
 }
 
 .photos-folder.is-active {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: var(--accent, #0a84ff);
+  border-color: var(--accent, #0a84ff);
   color: #fff;
 }
 
@@ -130,8 +130,8 @@ body,
 }
 
 :root[data-theme='dark'] .photos-folder.is-active {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: var(--accent, #0a84ff);
+  border-color: var(--accent, #0a84ff);
 }
 
 .photos-grid {
@@ -164,7 +164,7 @@ body,
 }
 
 .photos-cell.is-selected {
-  border-color: #0a84ff;
+  border-color: var(--accent, #0a84ff);
   background: rgba(10, 132, 255, 0.1);
 }
 
@@ -297,8 +297,8 @@ body,
 }
 
 .photos-size.is-active {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: var(--accent, #0a84ff);
+  border-color: var(--accent, #0a84ff);
   color: #fff;
 }
 
@@ -324,8 +324,8 @@ body,
 }
 
 .photos-folder.is-active {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: var(--accent, #0a84ff);
+  border-color: var(--accent, #0a84ff);
   color: #fff;
 }
 
@@ -341,8 +341,8 @@ body,
 }
 
 :root[data-theme='dark'] .photos-folder.is-active {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: var(--accent, #0a84ff);
+  border-color: var(--accent, #0a84ff);
 }
 
 .photos-grid { background: #18181a; }

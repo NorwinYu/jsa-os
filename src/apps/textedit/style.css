@@ -102,7 +102,7 @@ body,
 }
 
 .te-menu-item:hover {
-  background: #0a84ff;
+  background: var(--accent, #0a84ff);
   color: #fff;
 }
 

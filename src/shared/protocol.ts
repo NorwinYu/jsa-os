@@ -77,6 +77,8 @@ export interface Shortcut {
   meta: boolean;
 }
 
+import type { AccentName } from './accent';
+
 /** Main page -> container. The only message that does not use the port. */
 export interface BootMessage {
   type: 'boot';
@@ -87,6 +89,7 @@ export interface BootMessage {
   css: string;
   shortcuts: Shortcut[];
   theme: 'light' | 'dark';
+  accent: AccentName;
 }
 
 export interface KeyReport {

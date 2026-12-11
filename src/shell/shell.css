@@ -1,5 +1,5 @@
 :root {
-  --accent: #0a84ff;
+  --accent: var(--accent, #0a84ff);
   --menubar-h: 28px;
   --dock-h: 72px;
 }
@@ -1052,8 +1052,8 @@ body {
 }
 
 .insp-toggle.is-on {
-  border-color: #0a84ff;
-  color: #0a84ff;
+  border-color: var(--accent, #0a84ff);
+  color: var(--accent, #0a84ff);
 }
 
 .insp-windows {
@@ -1077,10 +1077,10 @@ body {
 }
 
 .insp-window-box.is-active {
-  border-color: #0a84ff;
+  border-color: var(--accent, #0a84ff);
   background: rgba(10, 132, 255, 0.4);
   color: #fff;
-  box-shadow: 0 0 0 1px #0a84ff;
+  box-shadow: 0 0 0 1px var(--accent, #0a84ff);
 }
 
 .insp-proc {
@@ -1134,7 +1134,7 @@ html[data-theme='dark'] .menubar-button {
 }
 
 html[data-theme='dark'] .menubar-button.is-on {
-  background: #0a84ff;
+  background: var(--accent, #0a84ff);
   color: #fff;
 }
 
@@ -1152,7 +1152,7 @@ html[data-theme='dark'] .menu-item {
 }
 
 html[data-theme='dark'] .menu-item:hover {
-  background: #0a84ff;
+  background: var(--accent, #0a84ff);
   color: #fff;
 }
 
@@ -1220,8 +1220,8 @@ html[data-theme='dark'] .msgbox-button {
 }
 
 html[data-theme='dark'] .msgbox-button.primary {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: var(--accent, #0a84ff);
+  border-color: var(--accent, #0a84ff);
 }
 
 html[data-theme='dark'] .file-dialog {

@@ -1,6 +1,7 @@
 import { EventBus, type Bus } from '../shared/bus';
 import { SysError } from '../shared/errors';
 import { extname } from '../shared/path';
+import { isAccentName } from '../shared/accent';
 import type {
   BootMessage,
   Image,
@@ -128,8 +129,9 @@ export class Kernel {
   /** Tell every running container which theme to paint. */
   broadcastTheme(): void {
     const theme = this.effectiveTheme();
+    const accent = this.settingsValue.accent;
     for (const proc of this.procs.list()) {
-      if (proc.state === 'running') this.sendEvent(proc, 'theme.change', { theme });
+      if (proc.state === 'running') this.sendEvent(proc, 'theme.change', { theme, accent });
     }
   }
 
@@ -143,6 +145,7 @@ export class Kernel {
       defaultApps: { ...this.settingsValue.defaultApps },
       theme: this.settingsValue.theme,
       wallpaper: this.settingsValue.wallpaper,
+      accent: this.settingsValue.accent,
     };
   }
 
@@ -196,6 +199,12 @@ export class Kernel {
         cleaned[extension] = appId;
       }
       next.defaultApps = cleaned;
+    }
+
+    if ('accent' in record) {
+      const accent = record['accent'];
+      if (!isAccentName(accent)) throw new SysError('EINVAL', 'bad accent');
+      next.accent = accent;
     }
 
     if ('wallpaper' in record) {
@@ -358,6 +367,7 @@ export class Kernel {
       css: image.css,
       shortcuts: GLOBAL_SHORTCUTS.map((s) => ({ ...s })),
       theme: this.effectiveTheme(),
+      accent: this.settingsValue.accent,
     };
     // The container origin is null, so the target origin can only be '*'.
     target.postMessage(boot, '*', [channel.port2]);
@@ -587,7 +597,7 @@ export class Kernel {
   updateSettings(patch: Partial<Settings>): void {
     this.settingsValue = { ...this.settingsValue, ...patch };
     this.bus.emit('settings.change', 0, { keys: Object.keys(patch) });
-    if (patch.theme) this.broadcastTheme();
+    if (patch.theme || patch.accent) this.broadcastTheme();
     if (!this.vfsImpl) return;
     if (this.settingsTimer !== null) clearTimeout(this.settingsTimer);
     this.settingsTimer = setTimeout(() => {

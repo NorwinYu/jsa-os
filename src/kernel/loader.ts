@@ -20,10 +20,16 @@ addEventListener('message', async function onBoot(e) {
   const port = e.ports[0];
   globalThis.__jsa = { pid: boot.pid, appId: boot.appId, args: boot.args, port: port };
   document.documentElement.dataset.theme = boot.theme || 'light';
+  const ACCENTS = { blue: '#0a84ff', purple: '#bf5af2', pink: '#ff2d55', orange: '#ff9f0a', green: '#30d158' };
+  const applyAccent = (name) => {
+    document.documentElement.style.setProperty('--accent', ACCENTS[name] || ACCENTS.blue);
+  };
+  applyAccent(boot.accent);
   port.addEventListener('message', (event) => {
     const data = event.data;
     if (data && data.type === 'event' && data.event === 'theme.change') {
       document.documentElement.dataset.theme = (data.data && data.data.theme) || 'light';
+      applyAccent(data.data && data.data.accent);
     }
   });
   installInputReporter(port, boot.shortcuts);

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import type { AppSettings, StatFs } from '@js-anything/sdk';
+import { ACCENTS, accentColor, type AccentName } from '../../shared/accent';
 import './style.css';
 
 interface AppInfo {
@@ -87,6 +88,7 @@ function App() {
     defaultApps?: Record<string, string>;
     theme?: 'light' | 'dark' | 'system';
     wallpaper?: string | null;
+    accent?: AccentName;
   }): Promise<void> => {
     setNotice('');
     try {
@@ -245,6 +247,21 @@ function App() {
             >
               跟随系统
             </button>
+          </span>
+        </div>
+        <div className="row">
+          <span>强调色</span>
+          <span className="accent-group">
+            {(Object.keys(ACCENTS) as AccentName[]).map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={`accent-dot${settings?.accent === name ? ' is-active' : ''}`}
+                style={{ background: accentColor(name) }}
+                aria-label={name}
+                onClick={() => void applySettings({ accent: name })}
+              />
+            ))}
           </span>
         </div>
         <div className="row">

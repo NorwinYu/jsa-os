@@ -11,6 +11,7 @@ import type {
   ToContainer,
 } from '../shared/protocol';
 import * as pathTools from '../shared/path';
+import type { AccentName } from '../shared/accent';
 
 /** The settings an app may read and write through `sys.settings`. */
 export interface AppSettings {
@@ -20,6 +21,7 @@ export interface AppSettings {
   defaultApps: Record<string, string>;
   theme: 'light' | 'dark' | 'system';
   wallpaper: string | null;
+  accent: AccentName;
 }
 
 interface ContainerState {
@@ -136,6 +138,7 @@ export const sys = {
       defaultApps?: Record<string, string>;
       theme?: 'light' | 'dark' | 'system';
       wallpaper?: string | null;
+      accent?: AccentName;
     }): Promise<void> =>
       call<void>('settings.set', [patch]),
   },

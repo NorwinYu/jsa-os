@@ -3,6 +3,7 @@ import { SysError } from '../shared/errors';
 import type { DialogRequest, DialogResult, Manifest, MessageOptions } from '../shared/protocol';
 import type { Kernel } from '../kernel/kernel';
 import type { WindowHost } from '../kernel/window-host';
+import { accentColor } from '../shared/accent';
 import { imageMime } from '../shared/image-utils';
 import { focusFrame } from './frame-registry';
 import { WindowManager, type SavedRect, type ScreenSize } from './window-manager';
@@ -88,6 +89,7 @@ export class Shell implements WindowHost {
       } else if (event.type === 'settings.change') {
         // Re-render so the Dock and other settings-driven UI follow an app's change.
         this.applyTheme();
+        this.applyAccent();
         void this.applyWallpaper();
         this.patch({});
       }
@@ -174,6 +176,7 @@ export class Shell implements WindowHost {
       for (const [appId, rect] of Object.entries(settings.windows)) this.saved.set(appId, rect);
       this.patch({ inspectorVisible: settings.inspectorVisible });
       this.applyTheme();
+      this.applyAccent();
       void this.applyWallpaper();
 
       const remaining = 600 - (performance.now() - started);
@@ -183,6 +186,11 @@ export class Shell implements WindowHost {
       console.error('boot failed', err);
       this.patch({ phase: 'error', error: err instanceof Error ? err.message : String(err) });
     }
+  }
+
+  /** Reflect the accent colour in a CSS variable every style can read. */
+  applyAccent(): void {
+    document.documentElement.style.setProperty('--accent', accentColor(this.kernel.settings.accent));
   }
 
   /** Load the wallpaper named in the settings (a VFS path) into #wallpaper. */

@@ -78,8 +78,8 @@ body,
 }
 
 .pv-flip.is-on {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: var(--accent, #0a84ff);
+  border-color: var(--accent, #0a84ff);
   color: #fff;
 }
 
@@ -112,7 +112,7 @@ body,
   padding: 5px 14px;
   border: none;
   border-radius: 6px;
-  background: #0a84ff;
+  background: var(--accent, #0a84ff);
   color: #fff;
   font: inherit;
   font-size: 12px;

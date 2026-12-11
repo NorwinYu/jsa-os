@@ -1,4 +1,5 @@
 /** /system/settings.json (spec-storage 10). Bad content falls back to the defaults. */
+import { isAccentName, type AccentName } from '../shared/accent';
 
 export interface SavedWindow {
   x: number;
@@ -17,6 +18,8 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system';
   /** VFS path of the desktop wallpaper, or null for the built-in gradient. */
   wallpaper: string | null;
+  /** Accent colour name, see shared/accent. */
+  accent: AccentName;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultApps: {},
   theme: 'light',
   wallpaper: null,
+  accent: 'blue',
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -75,6 +79,7 @@ export function parseSettings(text: string | null): Settings {
     const theme = raw['theme'] === 'dark' ? 'dark' : raw['theme'] === 'system' ? 'system' : 'light';
     const wallpaper =
       typeof raw['wallpaper'] === 'string' && raw['wallpaper'].startsWith('/') ? raw['wallpaper'] : null;
+    const accent = isAccentName(raw['accent']) ? raw['accent'] : 'blue';
 
     return {
       version: 1,
@@ -84,6 +89,7 @@ export function parseSettings(text: string | null): Settings {
       defaultApps,
       theme,
       wallpaper,
+      accent,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, dock: [...DEFAULT_SETTINGS.dock], windows: {} };
