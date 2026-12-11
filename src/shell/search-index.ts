@@ -10,6 +10,7 @@ export interface SearchItem {
 interface IndexFile {
   at: number;
   home: string;
+  epoch: number;
   items: SearchItem[];
 }
 
@@ -46,10 +47,17 @@ export async function loadSearchIndex(
   kernel: Kernel,
   label: (appId: string) => string,
 ): Promise<SearchItem[]> {
+  const epoch = kernel.fsVersion();
   const home = kernel.currentHome();
   const indexPath = home === '/home' ? FILE : `${home}/.search-index.json`;
   const cached = (await readJson(kernel, indexPath)) as IndexFile | null;
-  if (cached && cached.home === home && Date.now() - cached.at < MAX_AGE_MS && Array.isArray(cached.items)) {
+  if (
+    cached &&
+    cached.home === home &&
+    cached.epoch === epoch &&
+    Date.now() - cached.at < MAX_AGE_MS &&
+    Array.isArray(cached.items)
+  ) {
     return cached.items.slice(0, MAX_ITEMS);
   }
 
@@ -96,7 +104,7 @@ export async function loadSearchIndex(
   }
 
   const trimmed = items.slice(0, MAX_ITEMS);
-  const index: IndexFile = { at: Date.now(), home, items: trimmed };
+  const index: IndexFile = { at: Date.now(), home, epoch, items: trimmed };
   void kernel.vfs
     .writeFile(indexPath, new TextEncoder().encode(JSON.stringify(index)))
     .catch(() => undefined);

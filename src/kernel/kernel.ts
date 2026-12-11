@@ -914,7 +914,15 @@ export class Kernel {
     this.post(proc, { type: 'event', event, data });
   }
 
+  /** Monotonic counter bumped on every directory change (used to invalidate indexes). */
+  private fsEpoch = 0;
+
+  fsVersion(): number {
+    return this.fsEpoch;
+  }
+
   private notifyDir(dir: string): void {
+    this.fsEpoch += 1;
     for (const proc of this.procs.list()) {
       if (proc.state !== 'running' || !proc.watches.has(dir)) continue;
       this.sendEvent(proc, 'fs.change', { dir });
