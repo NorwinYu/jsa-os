@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import { documentLanguage, tr } from '../../shared/i18n';
@@ -91,6 +91,38 @@ function App(): React.ReactElement {
   const [username, setUsername] = useState('');
   const [secret, setSecret] = useState('');
   const [note, setNote] = useState('');
+  const [idleMinutes, setIdleMinutes] = useState(5);
+  const lastActivity = useRef(Date.now());
+
+  const generate = (): string => {
+    const alphabet = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_';
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+  };
+
+  useEffect(() => {
+    if (!unlocked || idleMinutes === 0) return;
+    const touch = (): void => {
+      lastActivity.current = Date.now();
+    };
+    window.addEventListener('pointermove', touch);
+    window.addEventListener('keydown', touch);
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActivity.current >= idleMinutes * 60_000) {
+        setUnlocked(false);
+        setEntries([]);
+        setPassword('');
+        setSelected(null);
+        setNotice('');
+        setError(t('vault.autoLocked'));
+      }
+    }, 5000);
+    return () => {
+      window.removeEventListener('pointermove', touch);
+      window.removeEventListener('keydown', touch);
+      window.clearInterval(timer);
+    };
+  }, [unlocked, idleMinutes]);
 
   useEffect(() => {
     void (async () => {
@@ -200,6 +232,17 @@ function App(): React.ReactElement {
     <div className="vault">
       <header className="vault-head">
         <span className="vault-title">{t('vault.title')}</span>
+        <select
+          className="vault-input vault-idle"
+          value={idleMinutes}
+          onChange={(event) => setIdleMinutes(Number(event.target.value))}
+          title={t('vault.autoLock')}
+        >
+          <option value={1}>1 {t('vault.minutes')}</option>
+          <option value={5}>5 {t('vault.minutes')}</option>
+          <option value={15}>15 {t('vault.minutes')}</option>
+          <option value={0}>{t('vault.never')}</option>
+        </select>
         <button type="button" className="vault-button" onClick={lock}>
           {t('vault.lock')}
         </button>
@@ -232,6 +275,9 @@ function App(): React.ReactElement {
           <input className="vault-input" value={username} placeholder={t('vault.username')} onChange={(event) => setUsername(event.target.value)} />
           <div className="vault-secret-row">
             <input className="vault-input" value={secret} placeholder={t('vault.secret')} onChange={(event) => setSecret(event.target.value)} />
+            <button type="button" className="vault-button" onClick={() => setSecret(generate())} title={t('vault.generate')}>
+              {t('vault.generate')}
+            </button>
             <button
               type="button"
               className="vault-button"
