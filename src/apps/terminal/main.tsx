@@ -16,7 +16,7 @@ const ERROR_TEXT: Record<string, string> = {
   ENAMETOOLONG: '名称太长',
   EINVAL: '参数不对',
   EBADF: '文件描述符无效',
-  ENOTEMPTY2: '',
+  EBUSY: '文件正在被使用',
 };
 
 const HELP = [
@@ -24,7 +24,7 @@ const HELP = [
   'pwd                 显示当前目录',
   'ls [目录]           列出目录内容',
   'cd [目录]           切换目录，不带参数回到 /home',
-  'cat <文件>          显示文件内容',
+  'cat [文件]          显示文件内容，没有参数时读取管道输入',
   'mkdir <目录>        新建目录',
   'touch <文件>        新建空文件',
   'rm [-r] <路径>      删除文件或目录',
@@ -32,17 +32,80 @@ const HELP = [
   'cp <源> <目标>      复制文件',
   'echo <文本> [>|>> 文件]  输出文本，可重定向',
   'open <路径>         用合适的应用打开',
+  'grep <模式> [文件]  过滤行，可作为管道下游',
+  'wc                  统计行数、单词数、字节数',
+  'sort                排序输入行',
+  'uniq                去掉相邻重复行',
+  'head [-n 行数]      显示前几行（默认 10）',
+  'tail [-n 行数]      显示后几行（默认 10）',
   'df                  显示磁盘用量',
   'date                显示当前时间',
   'whoami              显示当前进程',
   'clear               清屏',
   'exit                退出终端',
+  '',
+  '管道：ls /home | wc',
 ];
 
 function describe(err: unknown): string {
   if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? '操作失败'}（${err.code}）`;
   return err instanceof Error ? err.message : '操作失败';
 }
+
+/** Split on spaces but remember quoted runs so `echo "a b"` keeps its spaces. */
+function tokenize(line: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+  for (const character of line) {
+    if (quote) {
+      if (character === quote) quote = null;
+      else current += character;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      continue;
+    }
+    if (/\s/.test(character)) {
+      if (current) tokens.push(current);
+      current = '';
+      continue;
+    }
+    current += character;
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+/** Split a command line on `|`, honouring quotes. */
+function splitPipeline(line: string): string[] {
+  const stages: string[] = [];
+  let current = '';
+  let quote: '"' | "'" | null = null;
+  for (const character of line) {
+    if (quote) {
+      current += character;
+      if (character === quote) quote = null;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      current += character;
+      continue;
+    }
+    if (character === '|') {
+      stages.push(current);
+      current = '';
+      continue;
+    }
+    current += character;
+  }
+  stages.push(current);
+  return stages.map((stage) => stage.trim()).filter((stage) => stage.length > 0);
+}
+
+const linesOf = (text: string): string[] => (text === '' ? [] : text.replace(/\n$/, '').split('\n'));
 
 function App() {
   const [cwd, setCwd] = useState('/home');
@@ -93,6 +156,168 @@ function App() {
     }
   };
 
+  const readStdinOrFile = async (file: string | undefined, stdin: string): Promise<string> => {
+    if (!file || file === '-') return stdin;
+    return sys.fs.readText(absolute(file));
+  };
+
+  /** Run one pipeline stage and return its stdout. `cd` changes the shared cwd. */
+  const execute = async (tokens: string[], stdin: string): Promise<string> => {
+    const [command, ...args] = tokens;
+    if (!command) return '';
+
+    switch (command) {
+      case 'help':
+        return HELP.join('\n');
+      case 'clear':
+        setLines([]);
+        return '';
+      case 'pwd':
+        return cwdRef.current;
+      case 'whoami':
+        return `pid ${sys.pid} · ${sys.appId} · 参数 ${sys.args.length} 个`;
+      case 'date':
+        return new Date().toLocaleString('zh-CN', { hour12: false });
+      case 'cd': {
+        const target = absolute(args[0] ?? '/home');
+        const stat = await sys.fs.stat(target);
+        if (stat.type !== 'dir') throw new Error(`${target} 不是目录`);
+        setCwd(target);
+        return '';
+      }
+      case 'ls': {
+        const target = absolute(args[0] ?? '.');
+        const entries = await sys.fs.readdir(target);
+        entries.sort((a, b) => {
+          if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+          return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
+        });
+        if (entries.length === 0) return '（空）';
+        return entries
+          .map((entry) => {
+            const size = entry.type === 'dir' ? '-' : `${entry.size} B`;
+            return `${entry.type === 'dir' ? 'd' : '-'} ${size.padStart(9)}  ${entry.name}${entry.type === 'dir' ? '/' : ''}`;
+          })
+          .join('\n');
+      }
+      case 'cat':
+        return readStdinOrFile(args[0], stdin);
+      case 'mkdir':
+        if (!args[0]) throw new Error('用法：mkdir <目录>');
+        await sys.fs.mkdir(absolute(args[0]));
+        return '';
+      case 'touch': {
+        if (!args[0]) throw new Error('用法：touch <文件>');
+        const fd = await sys.fs.open(absolute(args[0]), 'a');
+        await sys.fs.close(fd);
+        return '';
+      }
+      case 'rm': {
+        const recursive = args[0] === '-r' || args[0] === '-rf';
+        const targetArg = recursive ? args[1] : args[0];
+        if (!targetArg) throw new Error('用法：rm [-r] <路径>');
+        const target = absolute(targetArg);
+        if (target === '/') throw new Error('不能删除根目录');
+        const stat = await sys.fs.stat(target);
+        if (stat.type === 'dir' && !recursive) throw new Error(`${target} 是目录，使用 rm -r`);
+        if (stat.type === 'dir') await removeTree(target);
+        else await sys.fs.unlink(target);
+        return '';
+      }
+      case 'mv':
+        if (args.length < 2) throw new Error('用法：mv <源> <目标>');
+        await sys.fs.rename(absolute(args[0] as string), absolute(args[1] as string));
+        return '';
+      case 'cp': {
+        if (args.length < 2) throw new Error('用法：cp <源> <目标>');
+        const data = await sys.fs.readFile(absolute(args[0] as string));
+        await sys.fs.writeFile(absolute(args[1] as string), data);
+        return '';
+      }
+      case 'echo': {
+        let target: string | null = null;
+        let append = false;
+        let text = '';
+        const redirect = args.findIndex((part) => part === '>' || part === '>>');
+        if (redirect >= 0) {
+          target = args[redirect + 1] ?? null;
+          append = args[redirect] === '>>';
+          text = args.slice(0, redirect).join(' ');
+        } else {
+          text = args.join(' ');
+        }
+        if (target) {
+          const fd = await sys.fs.open(absolute(target), append ? 'a' : 'w');
+          await sys.fs.write(fd, new TextEncoder().encode(text + '\n'));
+          await sys.fs.close(fd);
+          return '';
+        }
+        return text;
+      }
+      case 'open': {
+        if (!args[0]) throw new Error('用法：open <路径>');
+        const pid = await sys.proc.open(absolute(args[0]));
+        return `已启动进程 ${pid}`;
+      }
+      case 'grep': {
+        if (!args[0]) throw new Error('用法：grep <模式> [文件]');
+        const input = await readStdinOrFile(args[1], stdin);
+        return linesOf(input)
+          .filter((line) => line.includes(args[0] as string))
+          .join('\n');
+      }
+      case 'wc': {
+        const input = await readStdinOrFile(args[0], stdin);
+        const lines = linesOf(input).length;
+        const words = input.trim() === '' ? 0 : input.trim().split(/\s+/).length;
+        const bytes = new TextEncoder().encode(input).length;
+        return `${lines} 行  ${words} 词  ${bytes} 字节`;
+      }
+      case 'sort': {
+        const input = await readStdinOrFile(args[0], stdin);
+        return linesOf(input)
+          .sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
+          .join('\n');
+      }
+      case 'uniq': {
+        const input = await readStdinOrFile(args[0], stdin);
+        const result: string[] = [];
+        for (const line of linesOf(input)) if (result[result.length - 1] !== line) result.push(line);
+        return result.join('\n');
+      }
+      case 'head':
+      case 'tail': {
+        let count = 10;
+        let file: string | undefined;
+        for (let index = 0; index < args.length; index += 1) {
+          const value = args[index] as string;
+          if (value === '-n') {
+            count = Number(args[index + 1] ?? 10) || 10;
+            index += 1;
+          } else if (/^-\d+$/.test(value)) {
+            count = Number(value.slice(1));
+          } else {
+            file = value;
+          }
+        }
+        const input = linesOf(await readStdinOrFile(file, stdin));
+        const slice = command === 'head' ? input.slice(0, count) : input.slice(-count);
+        return slice.join('\n');
+      }
+      case 'df': {
+        const stat = await sys.fs.statfs();
+        const total = (stat.totalBlocks * stat.blockSize) / (1024 * 1024);
+        const free = (stat.freeBlocks * stat.blockSize) / (1024 * 1024);
+        return `磁盘 ${total.toFixed(1)} MB · 可用 ${free.toFixed(1)} MB · 索引节点 ${stat.totalInodes - stat.freeInodes}/${stat.totalInodes}`;
+      }
+      case 'exit':
+        await sys.proc.exit(0);
+        return '';
+      default:
+        throw new Error(`未知命令：${command}（输入 help 查看可用命令）`);
+    }
+  };
+
   const run = async (raw: string): Promise<void> => {
     const line = raw.trim();
     print(`${cwdRef.current} $ ${line}`, 'cmd');
@@ -100,162 +325,14 @@ function App() {
     history.current = [...history.current.filter((item) => item !== line), line].slice(-50);
     historyAt.current = -1;
 
-    const tokens = line.split(/\s+/);
-    const command = tokens[0] as string;
-    const args = tokens.slice(1);
-
+    const stages = splitPipeline(line);
     try {
-      switch (command) {
-        case 'help':
-          HELP.forEach((item) => print(item));
-          return;
-        case 'clear':
-          setLines([]);
-          return;
-        case 'pwd':
-          print(cwdRef.current);
-          return;
-        case 'whoami':
-          print(`pid ${sys.pid} · ${sys.appId} · 参数 ${sys.args.length} 个`);
-          return;
-        case 'date':
-          print(new Date().toLocaleString('zh-CN', { hour12: false }));
-          return;
-        case 'cd': {
-          const target = absolute(args[0] ?? '/home');
-          const stat = await sys.fs.stat(target);
-          if (stat.type !== 'dir') {
-            print(`${target} 不是目录`, 'err');
-            return;
-          }
-          setCwd(target);
-          return;
-        }
-        case 'ls': {
-          const target = absolute(args[0] ?? '.');
-          const entries = await sys.fs.readdir(target);
-          entries.sort((a, b) => {
-            if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
-            return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
-          });
-          if (entries.length === 0) {
-            print('（空）');
-            return;
-          }
-          for (const entry of entries) {
-            const size = entry.type === 'dir' ? '-' : `${entry.size} B`;
-            print(`${entry.type === 'dir' ? 'd' : '-'} ${size.padStart(9)}  ${entry.name}${entry.type === 'dir' ? '/' : ''}`);
-          }
-          return;
-        }
-        case 'cat': {
-          if (!args[0]) {
-            print('用法：cat <文件>', 'err');
-            return;
-          }
-          const text = await sys.fs.readText(absolute(args[0]));
-          const trimmed = text.endsWith('\n') ? text.slice(0, -1) : text;
-          for (const row of trimmed.split('\n')) print(row);
-          return;
-        }
-        case 'mkdir':
-          if (!args[0]) {
-            print('用法：mkdir <目录>', 'err');
-            return;
-          }
-          await sys.fs.mkdir(absolute(args[0]));
-          return;
-        case 'touch': {
-          if (!args[0]) {
-            print('用法：touch <文件>', 'err');
-            return;
-          }
-          const fd = await sys.fs.open(absolute(args[0]), 'a');
-          await sys.fs.close(fd);
-          return;
-        }
-        case 'rm': {
-          const recursive = args[0] === '-r' || args[0] === '-rf';
-          const targetArg = recursive ? args[1] : args[0];
-          if (!targetArg) {
-            print('用法：rm [-r] <路径>', 'err');
-            return;
-          }
-          const target = absolute(targetArg);
-          if (target === '/') {
-            print('不能删除根目录', 'err');
-            return;
-          }
-          const stat = await sys.fs.stat(target);
-          if (stat.type === 'dir' && !recursive) {
-            print(`${target} 是目录，使用 rm -r`, 'err');
-            return;
-          }
-          if (stat.type === 'dir') await removeTree(target);
-          else await sys.fs.unlink(target);
-          return;
-        }
-        case 'mv': {
-          if (args.length < 2) {
-            print('用法：mv <源> <目标>', 'err');
-            return;
-          }
-          await sys.fs.rename(absolute(args[0] as string), absolute(args[1] as string));
-          return;
-        }
-        case 'cp': {
-          if (args.length < 2) {
-            print('用法：cp <源> <目标>', 'err');
-            return;
-          }
-          const data = await sys.fs.readFile(absolute(args[0] as string));
-          await sys.fs.writeFile(absolute(args[1] as string), data);
-          return;
-        }
-        case 'echo': {
-          let target: string | null = null;
-          let append = false;
-          const parts = [...args];
-          let text = '';
-          const redirect = parts.findIndex((part) => part === '>' || part === '>>');
-          if (redirect >= 0) {
-            target = parts[redirect + 1] ?? null;
-            append = parts[redirect] === '>>';
-            text = parts.slice(0, redirect).join(' ');
-          } else {
-            text = parts.join(' ');
-          }
-          if (target) {
-            const fd = await sys.fs.open(absolute(target), append ? 'a' : 'w');
-            await sys.fs.write(fd, new TextEncoder().encode(text + '\n'));
-            await sys.fs.close(fd);
-          } else {
-            print(text);
-          }
-          return;
-        }
-        case 'open': {
-          if (!args[0]) {
-            print('用法：open <路径>', 'err');
-            return;
-          }
-          const pid = await sys.proc.open(absolute(args[0]));
-          print(`已启动进程 ${pid}`);
-          return;
-        }
-        case 'df': {
-          const stat = await sys.fs.statfs();
-          const total = (stat.totalBlocks * stat.blockSize) / (1024 * 1024);
-          const free = (stat.freeBlocks * stat.blockSize) / (1024 * 1024);
-          print(`磁盘 ${total.toFixed(1)} MB · 可用 ${free.toFixed(1)} MB · 索引节点 ${stat.totalInodes - stat.freeInodes}/${stat.totalInodes}`);
-          return;
-        }
-        case 'exit':
-          await sys.proc.exit(0);
-          return;
-        default:
-          print(`未知命令：${command}（输入 help 查看可用命令）`, 'err');
+      let data = '';
+      for (const stage of stages) {
+        data = await execute(tokenize(stage), data);
       }
+      if (data === '') return;
+      for (const row of data.replace(/\n$/, '').split('\n')) print(row);
     } catch (err) {
       print(describe(err), 'err');
     }
