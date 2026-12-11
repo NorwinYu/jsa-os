@@ -968,6 +968,7 @@ function App() {
                     setDropKey(null);
                     event.dataTransfer.effectAllowed = 'move';
                     event.dataTransfer.setData('text/plain', names.join('\n'));
+                    event.dataTransfer.setData('application/x-jsa-paths', JSON.stringify(names.map((name) => join(cwd, name))));
                   }}
                   onDragEnd={() => {
                     setDragNames([]);

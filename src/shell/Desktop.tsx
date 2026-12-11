@@ -301,6 +301,55 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 shell.wm.clearFocus();
                 setDeskMenu(null);
               }}
+              onDragOver={(event) => {
+                if (event.dataTransfer.types.includes('application/x-jsa-paths')) {
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = 'copy';
+                }
+              }}
+              onDrop={(event) => {
+                const raw = event.dataTransfer.getData('application/x-jsa-paths');
+                if (!raw) return;
+                event.preventDefault();
+                let paths: string[] = [];
+                try {
+                  paths = JSON.parse(raw) as string[];
+                } catch {
+                  return;
+                }
+                void (async () => {
+                  const dir = kernel.homePath('/home/桌面');
+                  const copyTree = async (source: string, target: string): Promise<void> => {
+                    const stat = await kernel.vfs.stat(null, source);
+                    if (stat.type === 'dir') {
+                      await kernel.vfs.mkdir(null, target).catch(() => undefined);
+                      for (const entry of await kernel.vfs.readdir(null, source)) {
+                        await copyTree(`${source}/${entry.name}`, `${target}/${entry.name}`);
+                      }
+                      return;
+                    }
+                    const data = await kernel.vfs.readFile(source);
+                    await kernel.vfs.writeFile(target, data);
+                  };
+                  for (const source of paths) {
+                    const base = source.slice(source.lastIndexOf('/') + 1);
+                    let name = base;
+                    for (let index = 2; ; index += 1) {
+                      try {
+                        await kernel.vfs.stat(null, `${dir}/${name}`);
+                        name = `${base} ${index}`;
+                      } catch {
+                        break;
+                      }
+                    }
+                    try {
+                      await copyTree(source, `${dir}/${name}`);
+                    } catch (err) {
+                      console.error('desktop drop failed', err);
+                    }
+                  }
+                })();
+              }}
               onContextMenu={(event) => {
                 const rect = screenRef.current?.getBoundingClientRect();
                 event.preventDefault();
