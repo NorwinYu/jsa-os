@@ -12,6 +12,7 @@ export interface BlockCacheStats {
 }
 
 export interface BlockCache {
+  readonly blockCount: number;
   read(block: number): Promise<Uint8Array>;
   write(block: number, data: Uint8Array): Promise<void>;
   discard(block: number): void;
@@ -31,11 +32,15 @@ export class CachedDisk implements BlockCache {
   private lastFlushAt = 0;
   private lastFlushCount = 0;
 
+  readonly blockCount: number;
+
   constructor(
     private readonly device: BlockDevice,
     private readonly bus: Bus,
     private readonly delay: () => Promise<void> = async () => {},
-  ) {}
+  ) {
+    this.blockCount = device.blockCount;
+  }
 
   async read(block: number): Promise<Uint8Array> {
     const cached = this.blocks.get(block);
