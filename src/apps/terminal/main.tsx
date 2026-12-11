@@ -878,6 +878,21 @@ function App() {
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c' && consoleRef.current) {
+              event.preventDefault();
+              const session = consoleRef.current;
+              void (async () => {
+                try {
+                  await sys.proc.kill(session.pid);
+                } catch {
+                  // Already gone.
+                }
+                await sys.tty.free(session.ttyId).catch(() => undefined);
+                setConsoleSession(null);
+                print('^C 已中断控制台程序');
+              })();
+              return;
+            }
             if (event.key === 'Enter') {
               event.preventDefault();
               void submit();

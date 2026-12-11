@@ -9,6 +9,7 @@ import { TOOL_SPECS, runTool } from '../agent/lib/tools';
 // `pi` as a console program: it owns a tty, so the terminal can run it inline.
 const ttyId = Number(sys.args[0] ?? '-1');
 const history: ChatMessage[] = [];
+const HISTORY_FILE = '/home/.pi-console-history.json';
 
 const cyan = (text: string): string => `\u001b[36m${text}\u001b[0m`;
 const green = (text: string): string => `\u001b[32m${text}\u001b[0m`;
@@ -34,13 +35,22 @@ const loadProvider = async (): Promise<{ provider: ModelProvider; label: string 
       return { provider, label: `${config.provider} · ${config.model}` };
     }
   } catch (err) {
-    await write(dim(`[config] 读取失败：${err instanceof Error ? err.message : String(err)}`));
+    const message = err instanceof Error ? err.message : String(err);
+    if (!message.includes('ENOENT')) await write(dim(`[config] 读取失败：${message}`));
   }
   return { provider: createMockProvider(), label: '本地演示模型' };
 };
 
 const write = async (text: string): Promise<void> => {
   await sys.tty.write(ttyId, text.endsWith('\n') ? text : `${text}\n`);
+};
+
+const saveHistory = async (): Promise<void> => {
+  try {
+    await sys.fs.writeText(HISTORY_FILE, JSON.stringify(history.slice(-40), null, 2));
+  } catch {
+    // History is best effort.
+  }
 };
 
 const runTask = async (task: string): Promise<void> => {
@@ -60,6 +70,7 @@ const runTask = async (task: string): Promise<void> => {
     await write(line);
     history.push({ role: 'assistant', content: line });
   }
+  await saveHistory();
 };
 
 const agent = { provider: createMockProvider() as ModelProvider, label: '本地演示模型' };
@@ -77,10 +88,18 @@ const main = async (): Promise<void> => {
 };
 
 const runMain = async (): Promise<void> => {
+  try {
+    const raw = await sys.fs.readText(HISTORY_FILE);
+    const restored = JSON.parse(raw) as ChatMessage[];
+    if (Array.isArray(restored)) history.push(...restored.slice(-40));
+  } catch {
+    // First run.
+  }
   const loaded = await loadProvider();
   agent.provider = loaded.provider;
   agent.label = loaded.label;
   await write(green('pi (console)') + dim(` · ${agent.label} · 输入任务，exit 退出`));
+  if (history.length > 0) await write(dim(`已恢复 ${history.length} 条历史消息`));
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 120));
     const input = await sys.tty.readInput(ttyId);
