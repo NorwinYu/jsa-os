@@ -26,6 +26,7 @@ function App() {
   const [view, setView] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
   const [selected, setSelected] = useState(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const [events, setEvents] = useState<Record<string, string[]>>({});
+  const [reminders, setReminders] = useState<{ text: string; at: number }[]>([]);
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
   const [mode, setMode] = useState<'month' | 'week'>('month');
@@ -41,6 +42,18 @@ function App() {
       selected: sameDay(date, selected),
     };
   });
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = await sys.fs.readText('/home/.reminders.json');
+        const parsed = JSON.parse(raw) as { text: string; at: number }[];
+        if (Array.isArray(parsed)) setReminders(parsed);
+      } catch {
+        setReminders([]);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -266,7 +279,10 @@ function App() {
             onClick={() => setSelected(date)}
           >
             {date.getDate()}
-            {(events[dateKey(date)] ?? []).length > 0 ? <span className="cal-dot" /> : null}
+            {(events[dateKey(date)] ?? []).length > 0 ||
+            reminders.some((reminder) => dateKey(new Date(reminder.at)) === dateKey(date)) ? (
+              <span className="cal-dot" />
+            ) : null}
           </button>
         ))}
       </div>
@@ -277,7 +293,22 @@ function App() {
       {notice ? <div className="cal-notice">{notice}</div> : null}
 
       <div className="cal-events">
-        {(events[dateKey(selected)] ?? []).length === 0 ? (
+        {reminders
+          .filter((reminder) => dateKey(new Date(reminder.at)) === dateKey(selected))
+          .map((reminder, index) => (
+            <div key={`reminder-${index}`} className="cal-event">
+              <span className="cal-event-text">
+                ⏰ {new Date(reminder.at).toLocaleTimeString(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                })}{' '}
+                {reminder.text}
+              </span>
+            </div>
+          ))}
+        {(events[dateKey(selected)] ?? []).length === 0 &&
+        reminders.filter((reminder) => dateKey(new Date(reminder.at)) === dateKey(selected)).length === 0 ? (
           <div className="cal-events-empty">{t('cal.noEvents')}</div>
         ) : (
           <div className="cal-events-list">
