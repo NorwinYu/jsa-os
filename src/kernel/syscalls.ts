@@ -146,6 +146,13 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     return value;
   };
 
+  table.set('notify', (proc, args) => {
+    const title = argString(args, 0, 'title').slice(0, 120);
+    const body = args[1] === undefined ? '' : argString(args, 1, 'body').slice(0, 400);
+    kernel.notify(proc.pid, title, body);
+    return undefined;
+  });
+
   table.set('tty.alloc', async (proc) => {
     const tty = kernel.ttys.alloc();
     kernel.ttyOwners.set(tty.id, proc.pid);

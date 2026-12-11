@@ -22,9 +22,11 @@ export interface MenubarProps {
   inspectorVisible: boolean;
   fullscreen: boolean;
   language: Language;
+  unread: number;
+  onOpenNotifications: () => void;
 }
 
-export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen, language }: MenubarProps) {
+export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen, language, unread, onOpenNotifications }: MenubarProps) {
   const [now, setNow] = useState(() => new Date());
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -70,6 +72,16 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen, lan
           onClick={() => void shell.toggleFullscreen()}
         >
           {fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
+        </button>
+        <button
+          type="button"
+          className={`menubar-bell${unread > 0 ? ' has-unread' : ''}`}
+          onClick={onOpenNotifications}
+          title={tr(language, 'notify.center')}
+          aria-label={tr(language, 'notify.center')}
+        >
+          <span aria-hidden="true">◉</span>
+          {unread > 0 ? <span className="menubar-badge">{unread > 9 ? '9+' : unread}</span> : null}
         </button>
         <span className="menubar-clock">{formatClock(now, language)}</span>
       </div>

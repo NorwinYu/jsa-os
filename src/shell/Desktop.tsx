@@ -30,6 +30,26 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     () => kernel.procs.list(),
   );
 
+  const [notes, setNotes] = useState<{ id: number; appId: string; title: string; body: string; at: number }[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [centerOpen, setCenterOpen] = useState(false);
+
+  useEffect(() => {
+    const off = kernel.bus.subscribe((event) => {
+      if (event.type !== 'notify') return;
+      const data = event.data as { appId: string; title: string; body: string; at: number };
+      const note = { id: event.seq, ...data };
+      setNotes((previous) => [note, ...previous].slice(0, 50));
+      setUnread((value) => value + 1);
+      window.setTimeout(() => {
+        setNotes((previous) => previous.filter((item) => item.id !== note.id));
+      }, 4500);
+    });
+    return () => {
+      off();
+    };
+  }, [kernel]);
+
   const computerRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const [screenSize, setScreenSize] = useState({ width: 1024, height: 640 });
@@ -165,6 +185,43 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               ))}
             </div>
 
+            <div className="notify-layer">
+              {notes.map((note) => (
+                <div key={note.id} className="notify-toast">
+                  <div className="notify-title">{note.title}</div>
+                  {note.body ? <div className="notify-body">{note.body}</div> : null}
+                </div>
+              ))}
+            </div>
+            {centerOpen ? (
+              <div className="notify-center">
+                <div className="notify-center-head">
+                  <span>{tr(state.language, 'notify.center')}</span>
+                  <button type="button" className="notify-clear" onClick={() => setNotes([])}>
+                    {tr(state.language, 'notify.clear')}
+                  </button>
+                  <button type="button" className="notify-close" onClick={() => setCenterOpen(false)} aria-label="close">
+                    ×
+                  </button>
+                </div>
+                <div className="notify-list">
+                  {notes.length === 0 ? (
+                    <div className="notify-empty">{tr(state.language, 'notify.empty')}</div>
+                  ) : (
+                    notes.map((note) => (
+                      <div key={note.id} className="notify-item">
+                        <div className="notify-item-title">{note.title}</div>
+                        {note.body ? <div className="notify-body">{note.body}</div> : null}
+                        <div className="notify-time">
+                          {state.apps.find((app) => app.id === note.appId)?.name ?? note.appId} ·{' '}
+                          {new Date(note.at).toLocaleTimeString(state.language === 'en' ? 'en-US' : 'zh-CN', { hour12: false })}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : null}
             <Dock kernel={kernel} shell={shell} apps={dockApps} icons={state.icons} running={running} language={state.language} />
 
             <Menubar
@@ -172,6 +229,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               shell={shell}
               language={state.language}
               appName={appName ?? tr(state.language, 'app.desktop')}
+              unread={unread}
+              onOpenNotifications={() => {
+                setUnread(0);
+                setCenterOpen((value) => !value);
+              }}
               inspectorVisible={state.inspectorVisible}
               fullscreen={state.fullscreen}
             />

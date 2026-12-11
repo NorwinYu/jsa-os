@@ -353,6 +353,17 @@ export class Kernel {
     return pid;
   }
 
+  /** `notify`: an app tells the desktop to show a notification. */
+  notify(pid: number, title: string, body: string): void {
+    const proc = this.procs.get(pid);
+    this.bus.emit('notify', pid, {
+      appId: proc?.appId ?? 'system',
+      title,
+      body,
+      at: Date.now(),
+    });
+  }
+
   /**
    * `net.fetch`: the kernel performs the request on the app's behalf, restricted to the
    * manifest's host allowlist. Streaming responses arrive as `net.data` / `net.end` events.

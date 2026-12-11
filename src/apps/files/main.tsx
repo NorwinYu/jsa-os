@@ -578,6 +578,7 @@ function App() {
       }
       await sys.fs.writeText(indexPath, JSON.stringify(index, null, 2));
       setNotice(`${t('trash.moved')} (${names.length})`);
+      void sys.notify(t('notify.movedToTrash'), names.join(', ')).catch(() => undefined);
       setSelected([]);
       await refresh();
     } catch (err) {

@@ -127,6 +127,9 @@ export const sys = {
   appId: state.appId,
   args: state.args as readonly string[],
 
+  notify: (title: string, body?: string): Promise<void> =>
+    call<void>('notify', body === undefined ? [title] : [title, body]),
+
   tty: {
     alloc: (): Promise<number> => call<number>('tty.alloc', []),
     write: (id: number, text: string): Promise<void> => call<void>('tty.write', [id, text]),
