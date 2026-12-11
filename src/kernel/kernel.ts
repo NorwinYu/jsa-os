@@ -142,6 +142,7 @@ export class Kernel {
       inspectorVisible: this.settingsValue.inspectorVisible,
       defaultApps: { ...this.settingsValue.defaultApps },
       theme: this.settingsValue.theme,
+      wallpaper: this.settingsValue.wallpaper,
     };
   }
 
@@ -195,6 +196,16 @@ export class Kernel {
         cleaned[extension] = appId;
       }
       next.defaultApps = cleaned;
+    }
+
+    if ('wallpaper' in record) {
+      const wallpaper = record['wallpaper'];
+      if (wallpaper === null) next.wallpaper = null;
+      else if (typeof wallpaper === 'string' && wallpaper.startsWith('/') && wallpaper.length < 512) {
+        next.wallpaper = wallpaper;
+      } else {
+        throw new SysError('EINVAL', 'bad wallpaper');
+      }
     }
 
     this.updateSettings(next);

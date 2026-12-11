@@ -3,6 +3,7 @@ import { SysError } from '../shared/errors';
 import type { DialogRequest, DialogResult, Manifest, MessageOptions } from '../shared/protocol';
 import type { Kernel } from '../kernel/kernel';
 import type { WindowHost } from '../kernel/window-host';
+import { imageMime } from '../shared/image-utils';
 import { focusFrame } from './frame-registry';
 import { WindowManager, type SavedRect, type ScreenSize } from './window-manager';
 
@@ -65,6 +66,8 @@ export class Shell implements WindowHost {
     prompt: null,
   };
 
+  private wallpaperUrl: string | null = null;
+
   constructor(private readonly kernel: Kernel) {
     this.bus = kernel.bus;
     this.wm = new WindowManager({
@@ -85,6 +88,7 @@ export class Shell implements WindowHost {
       } else if (event.type === 'settings.change') {
         // Re-render so the Dock and other settings-driven UI follow an app's change.
         this.applyTheme();
+        void this.applyWallpaper();
         this.patch({});
       }
     });
@@ -170,6 +174,7 @@ export class Shell implements WindowHost {
       for (const [appId, rect] of Object.entries(settings.windows)) this.saved.set(appId, rect);
       this.patch({ inspectorVisible: settings.inspectorVisible });
       this.applyTheme();
+      void this.applyWallpaper();
 
       const remaining = 600 - (performance.now() - started);
       if (remaining > 0) await sleep(remaining);
@@ -177,6 +182,37 @@ export class Shell implements WindowHost {
     } catch (err) {
       console.error('boot failed', err);
       this.patch({ phase: 'error', error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
+  /** Load the wallpaper named in the settings (a VFS path) into #wallpaper. */
+  private async applyWallpaper(): Promise<void> {
+    const element = document.getElementById('wallpaper');
+    if (!element) return;
+    const target = this.kernel.settings.wallpaper;
+    if (!target) {
+      if (this.wallpaperUrl) {
+        URL.revokeObjectURL(this.wallpaperUrl);
+        this.wallpaperUrl = null;
+      }
+      element.style.backgroundImage = '';
+      element.style.backgroundSize = '';
+      element.style.backgroundPosition = '';
+      return;
+    }
+    try {
+      const bytes = await this.kernel.vfs.readFile(target);
+      const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+      const url = URL.createObjectURL(new Blob([buffer], { type: imageMime(target) }));
+      if (this.wallpaperUrl) URL.revokeObjectURL(this.wallpaperUrl);
+      this.wallpaperUrl = url;
+      element.style.backgroundImage = `url("${url}")`;
+      element.style.backgroundSize = 'cover';
+      element.style.backgroundPosition = 'center';
+    } catch {
+      element.style.backgroundImage = '';
+      element.style.backgroundSize = '';
+      element.style.backgroundPosition = '';
     }
   }
 

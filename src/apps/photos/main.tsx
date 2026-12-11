@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys } from '@js-anything/sdk';
-import { imageMime, isImageName } from '../image-utils';
+import { imageMime, isImageName } from '../../shared/image-utils';
 import './style.css';
 
 const DIR = '/home/图片';
@@ -199,6 +199,16 @@ function App() {
     }
   };
 
+  const setWallpaper = async (): Promise<void> => {
+    if (!selected) return;
+    try {
+      await sys.settings.set({ wallpaper: selected });
+      setStatus('已设为壁纸');
+    } catch {
+      setStatus('设置壁纸失败');
+    }
+  };
+
   const removeSelected = async (): Promise<void> => {
     if (!selected) return;
     const name = path.basename(selected);
@@ -247,6 +257,9 @@ function App() {
         </button>
         <button type="button" onClick={() => void revealSelected()} disabled={!selected}>
           位置
+        </button>
+        <button type="button" onClick={() => void setWallpaper()} disabled={!selected}>
+          壁纸
         </button>
         <button type="button" onClick={() => step(-1)} disabled={photos.length < 2}>
           上一张

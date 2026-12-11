@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import type { DirEntry } from '@js-anything/sdk';
-import { IMAGE_EXTENSIONS, imageKind, imageMime, isImageName } from '../image-utils';
+import { IMAGE_EXTENSIONS, imageKind, imageMime, isImageName } from '../../shared/image-utils';
 import './style.css';
 
 const SIDEBAR: { label: string; path: string }[] = [

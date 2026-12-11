@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys } from '@js-anything/sdk';
-import { IMAGE_EXTENSIONS, imageMime, isImageName } from '../image-utils';
+import { IMAGE_EXTENSIONS, imageMime, isImageName } from '../../shared/image-utils';
 import './style.css';
 
 function App() {

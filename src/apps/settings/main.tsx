@@ -86,6 +86,7 @@ function App() {
     dock?: string[];
     defaultApps?: Record<string, string>;
     theme?: 'light' | 'dark' | 'system';
+    wallpaper?: string | null;
   }): Promise<void> => {
     setNotice('');
     try {
@@ -101,6 +102,18 @@ function App() {
     if (!settings) return;
     const dock = visible ? [...settings.dock, id] : settings.dock.filter((item) => item !== id);
     void applySettings({ dock });
+  };
+
+  const chooseWallpaper = async (): Promise<void> => {
+    try {
+      const chosen = await sys.dialog.openFile({
+        extensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.avif'],
+        startDir: '/home/图片',
+      });
+      if (chosen) await applySettings({ wallpaper: chosen });
+    } catch {
+      setError('无法选择图片');
+    }
   };
 
   const changeDefault = (extension: string, appId: string): void => {
@@ -232,6 +245,22 @@ function App() {
             >
               跟随系统
             </button>
+          </span>
+        </div>
+        <div className="row">
+          <span>壁纸</span>
+          <span className="theme-group">
+            <span className="wallpaper-name">
+              {settings?.wallpaper ? settings.wallpaper.split('/').pop() : '默认渐变'}
+            </span>
+            <button type="button" className="theme-button" onClick={() => void chooseWallpaper()}>
+              选择图片…
+            </button>
+            {settings?.wallpaper ? (
+              <button type="button" className="theme-button" onClick={() => void applySettings({ wallpaper: null })}>
+                恢复默认
+              </button>
+            ) : null}
           </span>
         </div>
       </section>

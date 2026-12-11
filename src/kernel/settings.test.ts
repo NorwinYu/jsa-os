@@ -51,6 +51,15 @@ describe('parseSettings', () => {
     expect(settings.inspectorVisible).toBe(true);
   });
 
+  it('reads a wallpaper path and drops invalid values', () => {
+    expect(parseSettings(JSON.stringify({ version: 1, wallpaper: '/home/图片/壁纸.png' })).wallpaper).toBe(
+      '/home/图片/壁纸.png',
+    );
+    expect(parseSettings(JSON.stringify({ version: 1, wallpaper: 'relative.png' })).wallpaper).toBeNull();
+    expect(parseSettings(JSON.stringify({ version: 1, wallpaper: 42 })).wallpaper).toBeNull();
+    expect(parseSettings(JSON.stringify({ version: 1 })).wallpaper).toBeNull();
+  });
+
   it('reads and drops malformed default app entries', () => {
     const settings = parseSettings(
       JSON.stringify({

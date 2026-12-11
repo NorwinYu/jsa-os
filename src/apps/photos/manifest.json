@@ -4,5 +4,5 @@
   "version": "0.1.0",
   "window": { "width": 760, "height": 520, "minWidth": 420, "minHeight": 320 },
   "opens": [],
-  "permissions": { "fs": ["/home"], "spawn": true }
+  "permissions": { "fs": ["/home"], "spawn": true, "settings": true }
 }

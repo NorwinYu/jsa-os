@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
-import { IMAGE_EXTENSIONS, imageMime } from '../image-utils';
+import { IMAGE_EXTENSIONS, imageMime } from '../../shared/image-utils';
 import './style.css';
 
 type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker' | 'text';
