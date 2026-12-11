@@ -33,6 +33,12 @@ body {
   background: #f5f5f7;
 }
 
+.pt-fill-toggle.is-on {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #fff;
+}
+
 .pt-button {
   padding: 4px 10px;
   border: 1px solid rgba(0, 0, 0, 0.15);
@@ -176,7 +182,13 @@ body {
 :root[data-theme='dark'] html, :root[data-theme='dark'] body, :root[data-theme='dark'] #root { background: #1c1c1e; color: #f5f5f7; }
 :root[data-theme='dark'] .pt { background: #1c1c1e; color: #f5f5f7; }
 :root[data-theme='dark'] .pt-toolbar { background: #2c2c2e; border-bottom-color: rgba(255, 255, 255, 0.08); }
-:root[data-theme='dark'] .pt-button { background: #3a3a3c; color: #f5f5f7; }
+:root[data-theme='dark'] .pt-fill-toggle.is-on {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #fff;
+}
+
+.pt-button { background: #3a3a3c; color: #f5f5f7; }
 :root[data-theme='dark'] .pt-tool { color: #d1d1d6; }
 :root[data-theme='dark'] .pt-tool.is-active { background: #0a84ff; color: #fff; }
 :root[data-theme='dark'] .pt-canvas-wrap { background: #141416; }

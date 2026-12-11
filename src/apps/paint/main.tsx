@@ -49,6 +49,7 @@ type Drawing =
 
 function App() {
   const [tool, setTool] = useState<Tool>('brush');
+  const [fillShape, setFillShape] = useState(false);
   const [textEdit, setTextEdit] = useState<{ x: number; y: number; value: string } | null>(null);
   const textEditRef = useRef<{ x: number; y: number; value: string } | null>(null);
   textEditRef.current = textEdit;
@@ -69,6 +70,8 @@ function App() {
   const lastToolRef = useRef<Tool>('brush');
 
   const toolRef = useRef(tool);
+  const fillShapeRef = useRef(fillShape);
+  fillShapeRef.current = fillShape;
   const colorRef = useRef(color);
   const sizeRef = useRef(size);
   const dirtyRef = useRef(dirty);
@@ -217,7 +220,8 @@ function App() {
       const cy = (start.y + end.y) / 2;
       context.ellipse(cx, cy, Math.abs(end.x - start.x) / 2, Math.abs(end.y - start.y) / 2, 0, 0, Math.PI * 2);
     }
-    context.stroke();
+    if (activeTool !== 'line' && fillShapeRef.current) context.fill();
+    else context.stroke();
   };
 
   const parseColor = (hex: string): [number, number, number, number] => {
@@ -576,6 +580,14 @@ function App() {
         </button>
         <button type="button" className="pt-button" onClick={clearCanvas}>
           清空
+        </button>
+        <button
+          type="button"
+          className={`pt-button pt-fill-toggle${fillShape ? ' is-on' : ''}`}
+          title="矩形和椭圆使用填充"
+          onClick={() => setFillShape((value) => !value)}
+        >
+          填充形状
         </button>
         <span className="pt-sep" />
         <span className="pt-colors">
