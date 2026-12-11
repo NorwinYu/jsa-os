@@ -163,6 +163,7 @@ v1 之后的工作都围绕"更像一台真机器"和"应用更好用"两条线�
 | 备忘录 | 搜索（名称+内容）、就地重命名、导出 Markdown | 搜“电影”只留内容匹配的备忘录；导出文件带 `# 标题` |
 | 日历 | 月/周视图切换；每日日程持久化、圆点标记、导出 `.ics`（转义特殊字符） | 周视图显示“12 月 6 日 – 12 月 12 日”，各天带日程条；点 9 日页脚切到 9 日；下一周只显示“下周计划” |
 | 终端 | `grep -i/-v/-n`、`find -name/-type`、`ls -l`、`wc -l/-w/-c`、`~` 展开、`cd -`、`history`/`!!`、命令与别名 Tab 补全 | 逐条实测输出与真实 shell 一致 |
+| Pi 接入（faux） | 新增 `lib/pi-provider.ts`：直接使用 `@earendil-works/pi-ai@1.9.1` 的 `createFauxCore` / `fauxAssistantMessage` / `fauxToolCall` 与 `stream.result()` 事件流，把 pi-ai 的 `AssistantMessage` 内容块映射回 `ModelReply`；模型来源新增“Pi（pi-ai faux）” | 选 Pi 后输入“写个文件”，pi-ai 产出 write_file 工具调用，`/home/pi-demo.txt` 内容为“pi-ai 写入：写个文件”，应用打包体积 347 KB（含 pi-ai），160 条测试通过 |
 | fetch 桥 | 新增 `lib/net-bridge.ts`：把容器里的 `globalThis.fetch` 替换成经 `sys.net.fetch` 的实现（返回标准 `Response`），卸载时恢复；智能体启动时安装，并加“网络桥自检”按钮 | 点击“网络桥自检”后 `fetch('https://httpbin.org/uuid')` 返回 HTTP 200 与 uuid，监视面板出现 `net.fetch(…)`；单测用注入的 transport 验证参数转发与恢复 |
 | 智能体适配层 | 把模型来源抽成 `ModelProvider` 接口（`lib/types.ts`），Loop 与工具解耦成 `lib/loop.ts`；新增 `lib/mock.ts`（无需密钥的确定性模型）与 `lib/openai.ts`（OpenAI 兼容 + `net.data` SSE 流式）；界面可切换模型来源、流式气泡 | 用“本地演示模型”说“列目录”，一次 `list_dir` 调用后给出总结，监视面板只有 2 次系统调用；159 条测试包含 loop 的两条单测 |
 | 应用安装 | 新增 `permissions.install` 与 `images.install` 系统调用：校验 `manifest.json`、把目录复制到 `/apps/<id>`、发 `images.change`；Shell 收到后刷新应用列表并把新应用加入 Dock（上限 24）；文件管理器右键目录“安装为应用”，智能体也有 `install_app` 工具 | `/home/demo-app` 安装后 Dock 出现橙色图标，点开窗口显示“这个窗口来自 /home/demo-app 安装的应用镜像”，进程表出现“演示应用”，系统调用流出现 `images.install` |

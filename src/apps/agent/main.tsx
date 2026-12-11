@@ -5,6 +5,7 @@ import { runAgent } from './lib/loop';
 import { installFetchBridge } from './lib/net-bridge';
 import { createMockProvider } from './lib/mock';
 import { createOpenAiProvider } from './lib/openai';
+import { createPiProvider } from './lib/pi-provider';
 import { runTool, TOOL_SPECS } from './lib/tools';
 import type { ChatMessage } from './lib/types';
 import './style.css';
@@ -15,7 +16,7 @@ interface AgentConfig {
   baseUrl: string;
   model: string;
   apiKey: string;
-  provider: 'mock' | 'openai';
+  provider: 'mock' | 'pi' | 'openai';
 }
 
 const EMPTY_CONFIG: AgentConfig = {
@@ -130,6 +131,7 @@ function App() {
       if (!config.apiKey) return null;
       return createOpenAiProvider({ baseUrl: config.baseUrl, model: config.model, apiKey: config.apiKey });
     }
+    if (config.provider === 'pi') return createPiProvider();
     return createMockProvider();
   };
 
@@ -194,6 +196,7 @@ function App() {
               onChange={(event) => setConfig({ ...config, provider: event.target.value as AgentConfig['provider'] })}
             >
               <option value="mock">本地演示模型</option>
+              <option value="pi">Pi（pi-ai faux）</option>
               <option value="openai">OpenAI 兼容</option>
             </select>
           </label>
@@ -201,7 +204,7 @@ function App() {
             端点
             <input
               value={config.baseUrl}
-              disabled={config.provider === 'mock'}
+              disabled={config.provider !== 'openai'}
               onChange={(event) => setConfig({ ...config, baseUrl: event.target.value })}
             />
           </label>
@@ -209,7 +212,7 @@ function App() {
             模型
             <input
               value={config.model}
-              disabled={config.provider === 'mock'}
+              disabled={config.provider !== 'openai'}
               onChange={(event) => setConfig({ ...config, model: event.target.value })}
             />
           </label>
@@ -218,7 +221,7 @@ function App() {
             <input
               type="password"
               value={config.apiKey}
-              disabled={config.provider === 'mock'}
+              disabled={config.provider !== 'openai'}
               onChange={(event) => setConfig({ ...config, apiKey: event.target.value })}
             />
           </label>
