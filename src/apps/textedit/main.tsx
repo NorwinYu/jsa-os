@@ -395,6 +395,16 @@ function App() {
         }}
         onSelect={(event) => updateCaret(event.currentTarget)}
         onClick={(event) => updateCaret(event.currentTarget)}
+        onCopy={(event) => {
+          const area = event.currentTarget;
+          const chosen = area.value.slice(area.selectionStart, area.selectionEnd);
+          if (chosen) void sys.clipboard.write(chosen).catch(() => undefined);
+        }}
+        onCut={(event) => {
+          const area = event.currentTarget;
+          const chosen = area.value.slice(area.selectionStart, area.selectionEnd);
+          if (chosen) void sys.clipboard.write(chosen).catch(() => undefined);
+        }}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
           const modifier = event.ctrlKey || event.metaKey;
