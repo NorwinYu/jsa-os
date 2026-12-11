@@ -80,6 +80,11 @@ body {
   color: #b0b0b5;
 }
 
+.fm-action.is-on {
+  background: #0a84ff;
+  color: #fff;
+}
+
 .fm-action {
   padding: 4px 10px;
   border: 1px solid rgba(0, 0, 0, 0.15);

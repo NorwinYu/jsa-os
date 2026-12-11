@@ -75,6 +75,7 @@ function App() {
   const [anchor, setAnchor] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
+  const [showHidden, setShowHidden] = useState(false);
   const [history, setHistory] = useState<string[]>(['/home']);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
@@ -227,7 +228,7 @@ function App() {
   }, [cwd]);
 
   const sorted = useMemo(() => {
-    const list = [...entries];
+    const list = entries.filter((entry) => showHidden || !entry.name.startsWith('.'));
     list.sort((a, b) => {
       if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
       let cmp = 0;
@@ -239,7 +240,7 @@ function App() {
       return cmp * sortDir;
     });
     return list;
-  }, [entries, sortKey, sortDir]);
+  }, [entries, sortKey, sortDir, showHidden]);
 
   const navigate = (dir: string): void => {
     const next = [...history.slice(0, historyIndex + 1), dir];
@@ -462,6 +463,11 @@ function App() {
         }
         return;
       }
+      if (modifier && event.shiftKey && event.code === 'KeyH') {
+        event.preventDefault();
+        setShowHidden((value) => !value);
+        return;
+      }
       if (modifier && event.code === 'KeyA') {
         event.preventDefault();
         setSelected(sorted.map((item) => item.name));
@@ -587,6 +593,14 @@ function App() {
             );
           })}
         </div>
+        <button
+          type="button"
+          className={`fm-action${showHidden ? ' is-on' : ''}`}
+          title="显示隐藏文件（Cmd/Ctrl+Shift+H）"
+          onClick={() => setShowHidden((value) => !value)}
+        >
+          {showHidden ? '隐藏文件' : '显示隐藏'}
+        </button>
         <button type="button" className="fm-action" onClick={() => void createNew('dir')}>
           新建文件夹
         </button>
