@@ -75,7 +75,7 @@ function App() {
     const timer = setTimeout(() => {
       void saveSession({
         id: sessionId,
-        title: messages.find((message) => message.role === 'user')?.content.slice(0, 40) ?? '新会话',
+        title: messages.find((message) => message.role === 'user')?.content.slice(0, 40) ?? tr(language, 'ag.newSession'),
         updatedAt: Date.now(),
         messages: messages as ChatMessage[],
       }).catch(() => undefined);
@@ -107,16 +107,16 @@ function App() {
   const saveConfig = async (): Promise<void> => {
     try {
       await sys.fs.writeText(CONFIG_FILE, JSON.stringify(config, null, 2));
-      setStatus('已保存（密钥以明文存放在 /home/.agent.json）');
+      setStatus(tr(language, 'ag.saved'));
       setShowConfig(false);
     } catch {
-      setStatus('保存失败');
+      setStatus(tr(language, 'ag.saveFailed'));
     }
   };
 
   const selfTest = async (): Promise<void> => {
     setBusy(true);
-    setStatus('运行工具自检…');
+    setStatus(tr(language, 'ag.selfTestRunning'));
     append({ role: 'assistant', content: '开始工具自检：写文件 → 读文件 → 替换 → 列目录。' });
     try {
       const demo = '/home/agent-自检.txt';
@@ -124,10 +124,10 @@ function App() {
       append({ role: 'tool', content: `读取：${await runTool('read_file', { path: demo })}` });
       append({ role: 'tool', content: await runTool('edit_file', { path: demo, old: '第二行', new: '第二行（已修改）' }) });
       append({ role: 'tool', content: `目录：\n${await runTool('list_dir', { path: '/home' })}` });
-      setStatus('工具自检完成');
+      setStatus(tr(language, 'ag.selfTestDone'));
     } catch (err) {
       append({ role: 'tool', content: `失败：${err instanceof Error ? err.message : String(err)}` });
-      setStatus('工具自检失败');
+      setStatus(tr(language, 'ag.selfTestFailed'));
     } finally {
       setBusy(false);
     }
@@ -135,14 +135,14 @@ function App() {
 
   const networkTest = async (): Promise<void> => {
     setBusy(true);
-    setStatus('请求 https://httpbin.org/uuid …');
+    setStatus(tr(language, 'ag.netRunning'));
     try {
       const response = await sys.net.fetch({ url: 'https://httpbin.org/uuid', timeoutMs: 15000 });
       append({ role: 'tool', content: `HTTP ${response.status}\n${response.body.slice(0, 400)}` });
-      setStatus('网络自检完成');
+      setStatus(tr(language, 'ag.netDone'));
     } catch (err) {
       append({ role: 'tool', content: `网络失败：${err instanceof Error ? err.message : String(err)}` });
-      setStatus('网络自检失败');
+      setStatus(tr(language, 'ag.netFailed'));
     } finally {
       setBusy(false);
     }
@@ -150,15 +150,15 @@ function App() {
 
   const bridgeTest = async (): Promise<void> => {
     setBusy(true);
-    setStatus('用全局 fetch 请求 https://httpbin.org/uuid …');
+    setStatus(tr(language, 'ag.bridgeRunning'));
     try {
       const response = await fetch('https://httpbin.org/uuid');
       const data = (await response.json()) as { uuid?: string };
       append({ role: 'tool', content: `fetch 桥 HTTP ${response.status}\n${JSON.stringify(data)}` });
-      setStatus('网络桥自检完成');
+      setStatus(tr(language, 'ag.bridgeDone'));
     } catch (err) {
       append({ role: 'tool', content: `网络桥失败：${err instanceof Error ? err.message : String(err)}` });
-      setStatus('网络桥自检失败');
+      setStatus(tr(language, 'ag.bridgeFailed'));
     } finally {
       setBusy(false);
     }
@@ -265,13 +265,13 @@ function App() {
     }
     const provider = buildProvider();
     if (!provider) {
-      append({ role: 'assistant', content: '还没有配置模型密钥。可以先用“本地演示模型”，或填写 OpenAI 兼容端点与密钥后保存。' });
+      append({ role: 'assistant', content: tr(language, 'ag.needKey') });
       return;
     }
     setInput('');
     append({ role: 'user', content: text });
     setBusy(true);
-    setStatus(`请求 ${provider.label}…`);
+    setStatus(tr(language, 'ag.requesting').replace('{label}', provider.label));
     setStreamText('');
     try {
       const history: ChatMessage[] = [
@@ -291,10 +291,10 @@ function App() {
         },
         runTool,
       );
-      setStatus(documentLanguage() === 'en' ? `done (${provider.label})` : `完成（${provider.label}）`);
+      setStatus(tr(language, 'ag.done').replace('{label}', provider.label));
     } catch (err) {
-      append({ role: 'assistant', content: `请求失败：${err instanceof Error ? err.message : String(err)}` });
-      setStatus('请求失败');
+      append({ role: 'assistant', content: tr(language, 'ag.requestFailed').replace('{msg}', err instanceof Error ? err.message : String(err)) });
+      setStatus(tr(language, 'ag.requestFailedShort'));
     } finally {
       setStreamText('');
       setBusy(false);
@@ -317,17 +317,17 @@ function App() {
       {showConfig ? (
         <section className="ag-config">
           <label>
-            {tr(language, 'agent.model')}来源
+            {tr(language, 'agent.modelSource')}
             <select
               className="ag-select"
               value={config.provider}
               onChange={(event) => setConfig({ ...config, provider: event.target.value as AgentConfig['provider'] })}
             >
-              <option value="mock">本地演示模型</option>
+              <option value="mock">{tr(language, 'ag.mock')}</option>
               <option value="pi">Pi（pi-ai faux）</option>
-              <option value="pi-openai">Pi（pi-ai OpenAI，需密钥）</option>
-              <option value="pi-deepseek">Pi（pi-ai DeepSeek，需密钥）</option>
-              <option value="openai">OpenAI 兼容</option>
+              <option value="pi-openai">{tr(language, 'ag.piOpenai')}</option>
+              <option value="pi-deepseek">{tr(language, 'ag.piDeepseek')}</option>
+              <option value="openai">{tr(language, 'ag.openaiCompat')}</option>
             </select>
           </label>
           <label>
@@ -442,7 +442,7 @@ function App() {
         )}
         {streamText !== '' ? (
           <div className="ag-message is-assistant">
-            <span className="ag-role">assistant（流式）</span>
+            <span className="ag-role">{tr(language, 'ag.streaming')}</span>
             <pre className="ag-text">{streamText}</pre>
           </div>
         ) : null}
