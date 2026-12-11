@@ -42,8 +42,10 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     const el = computerRef.current;
     if (!el) return;
     const measure = (): void => {
-      const availWidth = el.clientWidth - 64;
-      const availHeight = el.clientHeight - 64 - 44;
+      // Reserve the page padding, the bezel padding, the chin and the stand so
+      // the whole computer fits without scrolling.
+      const availWidth = el.clientWidth - 64 - 24;
+      const availHeight = el.clientHeight - 64 - 12 - 44 - 64;
       const scale = Math.min(availWidth / 16, availHeight / 10);
       const width = Math.max(800, Math.floor(scale * 16));
       const height = Math.round((width * 10) / 16);
