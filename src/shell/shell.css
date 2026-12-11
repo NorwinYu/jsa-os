@@ -1857,3 +1857,7 @@ html[data-theme='dark'] .fd-replace {
   opacity: 1;
   color: #ffd60a;
 }
+
+.dock-item.is-dragging {
+  opacity: 0.4;
+}

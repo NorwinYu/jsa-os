@@ -15,6 +15,7 @@ export interface DockProps {
 
 export function Dock({ kernel, shell, apps, icons, running, language }: DockProps) {
   const [menu, setMenu] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
 
   useEffect(() => {
     if (!menu) return;
@@ -49,8 +50,32 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
           <div key={app.id} className="dock-item-wrap">
             <button
               type="button"
-              className="dock-item"
+              className={`dock-item${dragging === app.id ? ' is-dragging' : ''}`}
               title={nameOf(app)}
+              draggable
+              onDragStart={(event) => {
+                setDragging(app.id);
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', app.id);
+              }}
+              onDragEnd={() => setDragging(null)}
+              onDragOver={(event) => {
+                if (dragging && dragging !== app.id) {
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = 'move';
+                }
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                const source = dragging ?? event.dataTransfer.getData('text/plain');
+                setDragging(null);
+                if (!source || source === app.id) return;
+                const order = kernel.settings.dock.filter((id) => id !== source);
+                const target = order.indexOf(app.id);
+                order.splice(target < 0 ? order.length : target, 0, source);
+                kernel.updateSettings({ dock: order });
+                void kernel.flushSettings();
+              }}
               onClick={() => open(app)}
               onContextMenu={(event) => {
                 event.preventDefault();
