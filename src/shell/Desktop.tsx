@@ -1,0 +1,177 @@
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { Kernel } from '../kernel/kernel';
+import { Boot } from './Boot';
+import { Dock } from './Dock';
+import { Inspector } from './Inspector';
+import { Menubar } from './Menubar';
+import { MessageBox } from './dialogs/MessageBox';
+import type { Shell } from './shell';
+import { WindowView } from './Window';
+
+export interface DesktopProps {
+  kernel: Kernel;
+  shell: Shell;
+}
+
+/**
+ * The desktop. Every window is keyed by pid and the window list is sorted by pid,
+ * so React never moves an iframe in the DOM (that would reload the container).
+ */
+export function Desktop({ kernel, shell }: DesktopProps) {
+  const state = useSyncExternalStore(shell.subscribe, shell.getState);
+  const wmState = useSyncExternalStore(
+    (listener) => shell.wm.subscribe(listener),
+    () => shell.wm.getState(),
+  );
+  const procs = useSyncExternalStore(
+    (listener) => kernel.procs.subscribe(listener),
+    () => kernel.procs.list(),
+  );
+
+  const computerRef = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const [screenSize, setScreenSize] = useState({ width: 1024, height: 640 });
+
+  // Boot the kernel once the shell exists, so the boot screen can show the steps.
+  useEffect(() => {
+    void shell.boot();
+  }, [shell]);
+
+  // Fit a 16:10 screen into the free space, never below 800x500.
+  useLayoutEffect(() => {
+    const el = computerRef.current;
+    if (!el) return;
+    const measure = (): void => {
+      const availWidth = el.clientWidth - 64;
+      const availHeight = el.clientHeight - 64 - 44;
+      const scale = Math.min(availWidth / 16, availHeight / 10);
+      const width = Math.max(800, Math.floor(scale * 16));
+      const height = Math.round((width * 10) / 16);
+      setScreenSize((previous) => (previous.width === width ? previous : { width, height }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    shell.attachScreen(screenRef.current);
+    shell.setScreen(screenSize);
+  }, [shell, screenSize]);
+
+  // Keyboard events reach the shell only while focus is not inside a container (V8).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      kernel.input.key(
+        {
+          kind: 'key',
+          down: event.type === 'keydown',
+          code: event.code,
+          ctrl: event.ctrlKey,
+          alt: event.altKey,
+          shift: event.shiftKey,
+          meta: event.metaKey,
+          repeat: event.repeat,
+          global: false,
+        },
+        'shell',
+        0,
+      );
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKey, true);
+    };
+  }, [kernel]);
+
+  const pointer = (phase: 'down' | 'up' | 'move') => (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = screenRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    kernel.input.pointer(
+      { kind: 'pointer', phase, x: event.clientX - rect.left, y: event.clientY - rect.top },
+      'shell',
+      0,
+    );
+  };
+
+  const running = new Set(procs.map((proc) => proc.appId));
+  const activeProc = wmState.activePid === null ? null : procs.find((proc) => proc.pid === wmState.activePid) ?? null;
+  const appName = activeProc?.manifest.name ?? null;
+
+  return (
+    <>
+      <div id="computer" ref={computerRef}>
+        <div id="bezel">
+          <div
+            id="screen"
+            ref={screenRef}
+            tabIndex={-1}
+            style={{ width: screenSize.width, height: screenSize.height }}
+            onPointerDown={pointer('down')}
+            onPointerUp={pointer('up')}
+            onPointerMove={pointer('move')}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            <div id="wallpaper" onPointerDown={() => shell.wm.clearFocus()} />
+
+            <div id="windows">
+              {wmState.windows.map((win) => (
+                <WindowView
+                  key={win.pid}
+                  win={win}
+                  wm={shell.wm}
+                  kernel={kernel}
+                  active={wmState.activePid === win.pid}
+                  onDialogResult={(pid, result) => shell.finishDialog(pid, result)}
+                />
+              ))}
+            </div>
+
+            <Dock kernel={kernel} shell={shell} apps={state.apps} icons={state.icons} running={running} />
+
+            <Menubar
+              bus={kernel.bus}
+              shell={shell}
+              appName={appName}
+              inspectorVisible={state.inspectorVisible}
+              fullscreen={state.fullscreen}
+            />
+
+            {wmState.dragging ? <div id="dragging-mask" /> : null}
+
+            {state.prompt ? (
+              <div id="overlays" className="overlay-backdrop">
+                <MessageBox options={state.prompt.options} onResult={(index) => shell.answerPrompt(index)} />
+              </div>
+            ) : null}
+
+            {state.fullscreen && state.inspectorVisible ? (
+              <aside id="inspector-overlay" className="inspector-panel">
+                <Inspector kernel={kernel} wm={shell.wm} visible />
+              </aside>
+            ) : null}
+
+            <Boot
+              phase={state.phase}
+              stepLabel={shell.stepLabel()}
+              error={state.error}
+              onRetry={() => location.reload()}
+              onReinstall={() => void shell.requestReinstall()}
+            />
+          </div>
+          <div id="chin">JS Anything</div>
+          <div id="stand" />
+        </div>
+      </div>
+
+      {!state.fullscreen && state.inspectorVisible ? (
+        <aside id="inspector-side" className="inspector-panel">
+          <Inspector kernel={kernel} wm={shell.wm} visible />
+        </aside>
+      ) : null}
+    </>
+  );
+}

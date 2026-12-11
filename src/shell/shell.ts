@@ -1,0 +1,257 @@
+import type { Bus } from '../shared/bus';
+import { SysError } from '../shared/errors';
+import type { DialogRequest, DialogResult, Manifest, MessageOptions } from '../shared/protocol';
+import type { Kernel } from '../kernel/kernel';
+import type { WindowHost } from '../kernel/window-host';
+import { WindowManager, type SavedRect, type ScreenSize } from './window-manager';
+
+export type BootPhase = 'booting' | 'ready' | 'error';
+
+type KeyboardLock = { lock?: () => Promise<void>; unlock?: () => void };
+const keyboardLock = (): KeyboardLock | undefined =>
+  (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
+
+export interface PromptRequest {
+  options: MessageOptions;
+  resolve: (index: number) => void;
+}
+
+export interface ShellState {
+  phase: BootPhase;
+  step: string;
+  error: string;
+  apps: readonly Manifest[];
+  icons: Readonly<Record<string, string>>;
+  inspectorVisible: boolean;
+  fullscreen: boolean;
+  prompt: PromptRequest | null;
+}
+
+const STEP_LABELS: Record<string, string> = {
+  devices: '正在初始化设备',
+  'disk.open': '正在打开磁盘',
+  'fs.format': '正在格式化磁盘',
+  'fs.mount': '正在挂载文件系统',
+  'images.install': '正在安装应用',
+  'settings.load': '正在读取设置',
+  'shell.start': '正在启动桌面',
+};
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * The trusted shell: it owns the window manager, the boot screen state, the
+ * dialogs and the inspector toggle, and it is the WindowHost the kernel talks to.
+ */
+export class Shell implements WindowHost {
+  readonly wm: WindowManager;
+  readonly bus: Bus;
+
+  private readonly listeners = new Set<() => void>();
+  private readonly saved = new Map<string, SavedRect>();
+  private readonly dialogResolvers = new Map<number, (result: DialogResult) => void>();
+  private readonly prompts: PromptRequest[] = [];
+  private screenEl: HTMLElement | null = null;
+  private state: ShellState = {
+    phase: 'booting',
+    step: '',
+    error: '',
+    apps: [],
+    icons: {},
+    inspectorVisible: true,
+    fullscreen: false,
+    prompt: null,
+  };
+
+  constructor(private readonly kernel: Kernel) {
+    this.bus = kernel.bus;
+    this.wm = new WindowManager({
+      bus: kernel.bus,
+      screen: { width: 1280, height: 800 },
+      hooks: {
+        notifyFocus: (pid, previous) => kernel.notifyFocus(pid, previous),
+        saveRect: (appId, rect) => this.saved.set(appId, rect),
+      },
+    });
+    kernel.bus.subscribe((event) => {
+      if (event.type === 'boot.step') {
+        const step = (event.data as { step?: string } | undefined)?.step ?? '';
+        this.patch({ step });
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      this.patch({ fullscreen: document.fullscreenElement !== null });
+    });
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getState = (): ShellState => this.state;
+
+  private patch(partial: Partial<ShellState>): void {
+    this.state = { ...this.state, ...partial };
+    for (const listener of [...this.listeners]) {
+      try {
+        listener();
+      } catch (err) {
+        console.error('shell listener failed', err);
+      }
+    }
+  }
+
+  /** Attach the element that goes fullscreen and is the origin of all coordinates. */
+  attachScreen(el: HTMLElement | null): void {
+    this.screenEl = el;
+  }
+
+  setScreen(screen: ScreenSize): void {
+    this.wm.setScreen(screen);
+  }
+
+  async boot(): Promise<void> {
+    const started = performance.now();
+    try {
+      await this.kernel.boot(this);
+      const apps = await this.kernel.images.list();
+      const icons: Record<string, string> = {};
+      for (const app of apps) {
+        try {
+          icons[app.id] = await this.kernel.images.icon(app.id);
+        } catch {
+          // A missing icon must not block the desktop.
+        }
+      }
+      this.patch({ apps, icons });
+
+      const remaining = 600 - (performance.now() - started);
+      if (remaining > 0) await sleep(remaining);
+      this.patch({ phase: 'ready' });
+    } catch (err) {
+      console.error('boot failed', err);
+      this.patch({ phase: 'error', error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
+  launch(appId: string): void {
+    void this.kernel.spawn(appId, [], 0).catch((err) => {
+      console.error('spawn failed', err);
+    });
+  }
+
+  // ---- WindowHost -------------------------------------------------------
+
+  createWindow(pid: number, manifest: Manifest): void {
+    this.wm.createWindow(pid, manifest, this.saved.get(manifest.id) ?? null);
+  }
+
+  destroyWindow(pid: number): void {
+    this.dialogResolvers.delete(pid);
+    this.wm.destroyWindow(pid);
+  }
+
+  setTitle(pid: number, title: string): void {
+    this.wm.setTitle(pid, title);
+  }
+
+  focusWindow(pid: number): void {
+    this.wm.focus(pid);
+  }
+
+  contentOrigin(pid: number): { x: number; y: number } {
+    return this.wm.contentOrigin(pid);
+  }
+
+  showDialog(pid: number, request: DialogRequest): Promise<DialogResult> {
+    const win = this.wm.get(pid);
+    if (!win) return Promise.reject(new SysError('EIO', 'window is gone'));
+    return new Promise<DialogResult>((resolve) => {
+      this.dialogResolvers.set(pid, resolve);
+      this.wm.setDialog(pid, request);
+    });
+  }
+
+  finishDialog(pid: number, result: DialogResult): void {
+    const resolve = this.dialogResolvers.get(pid);
+    if (!resolve) return;
+    this.dialogResolvers.delete(pid);
+    this.wm.setDialog(pid, null);
+    resolve(result);
+  }
+
+  showCrash(appName: string, message: string): void {
+    void this.prompt({
+      title: `“${appName}”意外退出`,
+      message,
+      buttons: ['好'],
+      kind: 'error',
+    });
+  }
+
+  toggleInspector(): void {
+    this.patch({ inspectorVisible: !this.state.inspectorVisible });
+  }
+
+  async toggleFullscreen(): Promise<void> {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      keyboardLock()?.unlock?.();
+      return;
+    }
+    const el = this.screenEl;
+    if (!el) return;
+    try {
+      await el.requestFullscreen();
+      await keyboardLock()?.lock?.();
+    } catch (err) {
+      console.warn('fullscreen failed', err);
+    }
+  }
+
+  /** System prompts queue up and are shown one at a time (spec-ui 7.4). */
+  prompt(options: MessageOptions): Promise<number> {
+    return new Promise<number>((resolve) => {
+      this.prompts.push({ options, resolve });
+      this.showNextPrompt();
+    });
+  }
+
+  answerPrompt(index: number): void {
+    const current = this.state.prompt;
+    if (!current) return;
+    this.prompts.shift();
+    this.patch({ prompt: this.prompts[0] ?? null });
+    current.resolve(index);
+  }
+
+  private showNextPrompt(): void {
+    if (this.state.prompt) return;
+    const next = this.prompts[0];
+    if (next) this.patch({ prompt: next });
+  }
+
+  /** Wipe the disk and reload; the boot screen offers this when boot fails. */
+  async requestReinstall(): Promise<void> {
+    const answer = await this.prompt({
+      title: '重装系统',
+      message: '这会清除虚拟磁盘上的所有文件，无法恢复。',
+      buttons: ['取消', '重装系统'],
+      kind: 'warning',
+    });
+    if (answer !== 1) return;
+    indexedDB.deleteDatabase('js-anything-disk');
+    location.reload();
+  }
+
+  showAbout(): void {
+    void this.prompt({ title: 'JS Anything', message: '版本 0.1.0\n一个运行在浏览器里的模拟操作系统。', buttons: ['好'] });
+  }
+
+  stepLabel(): string {
+    return STEP_LABELS[this.state.step] ?? '正在启动';
+  }
+}

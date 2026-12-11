@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react';
+import type { Kernel } from '../kernel/kernel';
+import type { Manifest } from '../shared/protocol';
+import type { Shell } from './shell';
+
+export interface DockProps {
+  kernel: Kernel;
+  shell: Shell;
+  apps: readonly Manifest[];
+  icons: Readonly<Record<string, string>>;
+  running: ReadonlySet<string>;
+}
+
+export function Dock({ kernel, shell, apps, icons, running }: DockProps) {
+  const [menu, setMenu] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (): void => setMenu(null);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [menu]);
+
+  const open = (app: Manifest): void => {
+    setMenu(null);
+    const windows = shell.wm.getState().windows.filter((win) => win.appId === app.id);
+    if (windows.length === 0) {
+      shell.launch(app.id);
+      return;
+    }
+    const mostRecent = windows.reduce((best, win) => (win.focusSeq > best.focusSeq ? win : best));
+    shell.wm.focus(mostRecent.pid);
+  };
+
+  const pidsOf = (appId: string): number[] =>
+    kernel.procs.list().filter((proc) => proc.appId === appId).map((proc) => proc.pid);
+
+  return (
+    <div id="dock" className="dock">
+      {apps.map((app) => {
+        const icon = icons[app.id];
+        const pids = pidsOf(app.id);
+        return (
+          <div key={app.id} className="dock-item-wrap">
+            <button
+              type="button"
+              className="dock-item"
+              title={app.name}
+              onClick={() => open(app)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setMenu(menu === app.id ? null : app.id);
+              }}
+            >
+              {icon ? (
+                <img
+                  className="dock-icon"
+                  alt={app.name}
+                  draggable={false}
+                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(icon)}`}
+                />
+              ) : (
+                <span className="dock-icon-placeholder" />
+              )}
+              {pids.length > 0 ? <span className="dock-dot" /> : null}
+            </button>
+
+            {menu === app.id ? (
+              <div className="dock-menu" onPointerDown={(event) => event.stopPropagation()}>
+                <button
+                  type="button"
+                  className="menu-item"
+                  onClick={() => {
+                    setMenu(null);
+                    shell.launch(app.id);
+                  }}
+                >
+                  新建窗口
+                </button>
+                {pids.length > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="menu-item"
+                      onClick={() => {
+                        setMenu(null);
+                        for (const pid of pids) kernel.requestClose(pid);
+                      }}
+                    >
+                      退出
+                    </button>
+                    <button
+                      type="button"
+                      className="menu-item"
+                      onClick={() => {
+                        setMenu(null);
+                        for (const pid of pids) kernel.kill(pid, 'killed');
+                      }}
+                    >
+                      强制退出
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+      <span className="dock-sep" />
+      <span className="dock-hint">{running.size === 0 ? '点击图标启动应用' : ''}</span>
+    </div>
+  );
+}

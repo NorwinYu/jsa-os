@@ -43,13 +43,15 @@ export interface ProcessTable {
 export class Processes implements ProcessTable {
   private readonly map = new Map<number, Process>();
   private readonly listeners = new Set<() => void>();
+  /** Cached so `useSyncExternalStore` gets a stable snapshot. */
+  private current: readonly Process[] = [];
 
   get(pid: number): Process | undefined {
     return this.map.get(pid);
   }
 
   list(): readonly Process[] {
-    return [...this.map.values()];
+    return this.current;
   }
 
   add(proc: Process): void {
@@ -70,6 +72,7 @@ export class Processes implements ProcessTable {
 
   /** Called by the kernel whenever a field the shell renders changes. */
   notify(): void {
+    this.current = [...this.map.values()].sort((a, b) => a.pid - b.pid);
     for (const listener of [...this.listeners]) {
       try {
         listener();

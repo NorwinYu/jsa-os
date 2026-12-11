@@ -1,15 +1,15 @@
-import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Kernel } from './kernel/kernel';
+import { Shell } from './shell/shell';
+import { Desktop } from './shell/Desktop';
+import './shell/shell.css';
 
-// Placeholder entry point. Phase 1 replaces this with the kernel boot.
 const page = document.getElementById('page');
 if (!page) throw new Error('#page is missing');
 
-createRoot(page).render(
-  <StrictMode>
-    <div style={{ fontFamily: 'system-ui, sans-serif', padding: 24 }}>
-      <h1>JS Anything</h1>
-      <p>工程骨架已就绪。</p>
-    </div>
-  </StrictMode>,
-);
+const kernel = new Kernel();
+const shell = new Shell(kernel);
+
+// Deliberately no StrictMode: its double mount would tear down and recreate the
+// window iframes, which reloads every container and loses the process (spec-ui 5.2).
+createRoot(page).render(<Desktop kernel={kernel} shell={shell} />);

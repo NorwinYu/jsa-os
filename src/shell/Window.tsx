@@ -1,0 +1,174 @@
+import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import type { DialogResult } from '../shared/protocol';
+import type { Kernel } from '../kernel/kernel';
+import { LOADER_HTML } from '../kernel/loader';
+import { Dialog } from './dialogs/Dialog';
+import { resizeRect, type ResizeEdge, type Win, type WindowManager } from './window-manager';
+
+export interface WindowProps {
+  win: Win;
+  wm: WindowManager;
+  kernel: Kernel;
+  active: boolean;
+  onDialogResult: (pid: number, result: DialogResult) => void;
+}
+
+const EDGES: ResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+
+type DragState = { startX: number; startY: number; rectX: number; rectY: number };
+type ResizeState = { edge: ResizeEdge; startX: number; startY: number; rect: { x: number; y: number; width: number; height: number } };
+
+export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowProps) {
+  const drag = useRef<DragState | null>(null);
+  const resize = useRef<ResizeState | null>(null);
+
+  const rect = win.state === 'maximized' ? wm.workspace() : win.rect;
+  const hidden = win.state === 'minimized';
+
+  const beginDrag = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) return;
+    if ((event.target as HTMLElement).closest('.wm-light')) return;
+    const current = wm.get(win.pid);
+    if (!current || current.state === 'maximized') return;
+
+    event.preventDefault();
+    wm.focus(win.pid);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { startX: event.clientX, startY: event.clientY, rectX: current.rect.x, rectY: current.rect.y };
+    wm.setDragging(true);
+  };
+
+  const moveDrag = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const state = drag.current;
+    if (!state) return;
+    wm.move(win.pid, state.rectX + (event.clientX - state.startX), state.rectY + (event.clientY - state.startY), false);
+  };
+
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (!drag.current) return;
+    drag.current = null;
+    const current = wm.get(win.pid);
+    if (current) wm.move(win.pid, current.rect.x, current.rect.y, true);
+    wm.setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const beginResize = (event: ReactPointerEvent<HTMLDivElement>, edge: ResizeEdge): void => {
+    if (event.button !== 0) return;
+    const current = wm.get(win.pid);
+    if (!current || current.state === 'maximized') return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    wm.focus(win.pid);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    resize.current = { edge, startX: event.clientX, startY: event.clientY, rect: { ...current.rect } };
+    wm.setDragging(true);
+  };
+
+  const moveResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    const state = resize.current;
+    if (!state) return;
+    const next = resizeRect(
+      state.rect,
+      state.edge,
+      event.clientX - state.startX,
+      event.clientY - state.startY,
+      win.minWidth,
+      win.minHeight,
+    );
+    wm.resize(win.pid, next, false);
+  };
+
+  const endResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (!resize.current) return;
+    resize.current = null;
+    const current = wm.get(win.pid);
+    if (current) wm.resize(win.pid, current.rect, true);
+    wm.setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  return (
+    <div
+      className={`wm-window${active ? ' is-active' : ''}${win.state === 'maximized' ? ' is-maximized' : ''}`}
+      style={{
+        left: rect.x,
+        top: rect.y,
+        width: rect.width,
+        height: rect.height,
+        zIndex: win.z,
+        visibility: hidden ? 'hidden' : 'visible',
+        pointerEvents: hidden ? 'none' : 'auto',
+      }}
+      onPointerDown={() => wm.focus(win.pid)}
+    >
+      <div
+        className="wm-titlebar"
+        onPointerDown={beginDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onDoubleClick={() => wm.toggleMaximize(win.pid)}
+      >
+        <div className="wm-lights">
+          <button
+            type="button"
+            className="wm-light wm-close"
+            aria-label="关闭"
+            onClick={() => kernel.requestClose(win.pid)}
+          />
+          <button
+            type="button"
+            className="wm-light wm-minimize"
+            aria-label="最小化"
+            onClick={() => wm.minimize(win.pid)}
+          />
+          <button
+            type="button"
+            className="wm-light wm-maximize"
+            aria-label="最大化"
+            onClick={() => wm.toggleMaximize(win.pid)}
+          />
+        </div>
+        <div className="wm-title">{win.title}</div>
+      </div>
+
+      <div className="wm-content">
+        <iframe
+          className="wm-iframe"
+          title={win.appId}
+          sandbox="allow-scripts"
+          srcDoc={LOADER_HTML}
+          onLoad={(event) => {
+            const frame = event.currentTarget;
+            if (frame.contentWindow) kernel.containerLoaded(win.pid, frame.contentWindow);
+          }}
+        />
+        {win.dialog ? (
+          <div className="wm-dialog-layer">
+            <Dialog request={win.dialog} onResult={(result) => onDialogResult(win.pid, result)} />
+          </div>
+        ) : null}
+      </div>
+
+      {win.state === 'maximized'
+        ? null
+        : EDGES.map((edge) => (
+            <div
+              key={edge}
+              className={`wm-handle wm-handle-${edge}`}
+              data-edge={edge}
+              onPointerDown={(event) => beginResize(event, edge)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              onPointerCancel={endResize}
+            />
+          ))}
+    </div>
+  );
+}
