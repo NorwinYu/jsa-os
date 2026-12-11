@@ -1,0 +1,85 @@
+.store {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface, #fff);
+  color: var(--text, #1d1d1f);
+  font-size: 13px;
+}
+
+.store-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+
+.store-title {
+  font-weight: 600;
+}
+
+.store-path {
+  margin-left: auto;
+  width: 220px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  background: transparent;
+  color: inherit;
+}
+
+.store-button {
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.store-button:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.store-grid {
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  padding: 12px;
+}
+
+.store-card {
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.store-name {
+  font-weight: 600;
+}
+
+.store-meta {
+  color: var(--muted, #6b6b70);
+  font-size: 11px;
+}
+
+.store-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.store-foot {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  color: var(--muted, #6b6b70);
+  font-size: 11px;
+}

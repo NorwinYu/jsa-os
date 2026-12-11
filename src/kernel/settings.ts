@@ -41,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
     'calculator',
     'calendar',
     'clock',
+    'appstore',
     'settings',
     'trash',
   ],
