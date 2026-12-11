@@ -28,6 +28,7 @@ export interface ShellState {
   inspectorVisible: boolean;
   fullscreen: boolean;
   locked: boolean;
+  pin: string | null;
   wallpaper: string | null;
   prompt: PromptRequest | null;
 }
@@ -67,6 +68,7 @@ export class Shell implements WindowHost {
     inspectorVisible: true,
     fullscreen: false,
     locked: true,
+    pin: null,
     wallpaper: null,
     prompt: null,
   };
@@ -94,6 +96,7 @@ export class Shell implements WindowHost {
         // Re-render so the Dock and other settings-driven UI follow an app's change.
         this.applyTheme();
         this.applyAccent();
+        this.patch({ pin: this.kernel.settings.pin });
         void this.applyWallpaper();
         this.patch({});
       }
@@ -178,7 +181,7 @@ export class Shell implements WindowHost {
 
       const settings = this.kernel.settings;
       for (const [appId, rect] of Object.entries(settings.windows)) this.saved.set(appId, rect);
-      this.patch({ inspectorVisible: settings.inspectorVisible });
+      this.patch({ inspectorVisible: settings.inspectorVisible, pin: settings.pin });
       this.applyTheme();
       this.applyAccent();
       void this.applyWallpaper();

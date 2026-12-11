@@ -146,6 +146,7 @@ export class Kernel {
       theme: this.settingsValue.theme,
       wallpaper: this.settingsValue.wallpaper,
       accent: this.settingsValue.accent,
+      pin: this.settingsValue.pin,
     };
   }
 
@@ -199,6 +200,13 @@ export class Kernel {
         cleaned[extension] = appId;
       }
       next.defaultApps = cleaned;
+    }
+
+    if ('pin' in record) {
+      const pin = record['pin'];
+      if (pin === null) next.pin = null;
+      else if (typeof pin === 'string' && /^\d{4}$/.test(pin)) next.pin = pin;
+      else throw new SysError('EINVAL', 'bad pin');
     }
 
     if ('accent' in record) {

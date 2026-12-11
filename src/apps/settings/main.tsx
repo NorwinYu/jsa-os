@@ -23,6 +23,7 @@ function App() {
   const [disk, setDisk] = useState<StatFs | null>(null);
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [pinDraft, setPinDraft] = useState('');
   const [storage, setStorage] = useState<{ usage: number; quota: number } | 'unavailable' | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +90,7 @@ function App() {
     theme?: 'light' | 'dark' | 'system';
     wallpaper?: string | null;
     accent?: AccentName;
+    pin?: string | null;
   }): Promise<void> => {
     setNotice('');
     try {
@@ -156,6 +158,41 @@ function App() {
         <div className="row"><span>应用</span><span>{sys.appId} · 进程 {sys.pid}</span></div>
         <div className="row"><span>窗口</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
         <div className="row"><span>语言</span><span>{navigator.language}</span></div>
+      </section>
+
+      <section>
+        <h2>安全</h2>
+        <div className="row">
+          <span>锁屏 PIN</span>
+          <span className="theme-group">
+            <span className="wallpaper-name">{settings?.pin ? '已设置（4 位数字）' : '未设置'}</span>
+            <input
+              className="pin-input"
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="4 位数字"
+              value={pinDraft}
+              onChange={(event) => setPinDraft(event.target.value.replace(/\D/g, '').slice(0, 4))}
+            />
+            <button
+              type="button"
+              className="theme-button"
+              disabled={!/^\d{4}$/.test(pinDraft)}
+              onClick={() => {
+                void applySettings({ pin: pinDraft }).then(() => setPinDraft(''));
+              }}
+            >
+              {settings?.pin ? '修改' : '设置'}
+            </button>
+            {settings?.pin ? (
+              <button type="button" className="theme-button" onClick={() => void applySettings({ pin: null })}>
+                清除
+              </button>
+            ) : null}
+          </span>
+        </div>
+        <div className="row-hint">设置后锁屏需要输入这 4 位数字才能解锁（演示用，明文存在设置文件里）。</div>
       </section>
 
       <section>

@@ -22,6 +22,7 @@ export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
   wallpaper: string | null;
   accent: AccentName;
+  pin: string | null;
 }
 
 interface ContainerState {
@@ -139,6 +140,7 @@ export const sys = {
       theme?: 'light' | 'dark' | 'system';
       wallpaper?: string | null;
       accent?: AccentName;
+      pin?: string | null;
     }): Promise<void> =>
       call<void>('settings.set', [patch]),
   },

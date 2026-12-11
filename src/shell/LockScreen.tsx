@@ -4,15 +4,24 @@ import type { Shell } from './shell';
 interface LockScreenProps {
   shell: Shell;
   wallpaper: string | null;
+  pin: string | null;
 }
 
 /** The login screen: no password, click or press Enter to unlock. */
-export function LockScreen({ shell, wallpaper }: LockScreenProps) {
+export function LockScreen({ shell, wallpaper, pin }: LockScreenProps) {
   const [now, setNow] = useState(() => new Date());
   const [leaving, setLeaving] = useState(false);
+  const [entry, setEntry] = useState('');
+  const [error, setError] = useState(false);
 
   const unlock = (): void => {
     if (leaving) return;
+    if (pin !== null && entry !== pin) {
+      setError(true);
+      setEntry('');
+      window.setTimeout(() => setError(false), 900);
+      return;
+    }
     setLeaving(true);
     window.setTimeout(() => shell.unlock(), 280);
   };
@@ -55,7 +64,7 @@ export function LockScreen({ shell, wallpaper }: LockScreenProps) {
           : undefined
       }
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget) unlock();
+        if (event.target === event.currentTarget && pin === null) unlock();
       }}
     >
       <div className="lock-clock">{time}</div>
@@ -64,10 +73,37 @@ export function LockScreen({ shell, wallpaper }: LockScreenProps) {
         <div className="lock-avatar">JS</div>
         <div className="lock-name">JS Anything</div>
       </div>
-      <button type="button" className="lock-unlock" autoFocus onClick={() => unlock()}>
-        解锁
-      </button>
-      <div className="lock-hint">无需密码 · 点击空白处或按回车</div>
+      {pin !== null ? (
+        <div className={`lock-pin${error ? ' is-error' : ''}`}>
+          <input
+            className="lock-pin-input"
+            type="password"
+            inputMode="numeric"
+            autoFocus
+            maxLength={4}
+            placeholder="4 位 PIN"
+            value={entry}
+            onChange={(event) => setEntry(event.target.value.replace(/\D/g, '').slice(0, 4))}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                unlock();
+              }
+            }}
+          />
+          <button type="button" className="lock-unlock" onClick={() => unlock()}>
+            解锁
+          </button>
+          <div className="lock-hint">{error ? 'PIN 不正确' : '输入 4 位 PIN 后按回车'}</div>
+        </div>
+      ) : (
+        <>
+          <button type="button" className="lock-unlock" autoFocus onClick={() => unlock()}>
+            解锁
+          </button>
+          <div className="lock-hint">无需密码 · 点击空白处或按回车</div>
+        </>
+      )}
     </div>
   );
 }

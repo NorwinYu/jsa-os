@@ -20,6 +20,8 @@ export interface Settings {
   wallpaper: string | null;
   /** Accent colour name, see shared/accent. */
   accent: AccentName;
+  /** Optional 4-digit lock screen PIN; null means no password. */
+  pin: string | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'light',
   wallpaper: null,
   accent: 'blue',
+  pin: null,
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -80,6 +83,7 @@ export function parseSettings(text: string | null): Settings {
     const wallpaper =
       typeof raw['wallpaper'] === 'string' && raw['wallpaper'].startsWith('/') ? raw['wallpaper'] : null;
     const accent = isAccentName(raw['accent']) ? raw['accent'] : 'blue';
+    const pin = typeof raw['pin'] === 'string' && /^\d{4}$/.test(raw['pin']) ? raw['pin'] : null;
 
     return {
       version: 1,
@@ -90,6 +94,7 @@ export function parseSettings(text: string | null): Settings {
       theme,
       wallpaper,
       accent,
+      pin,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, dock: [...DEFAULT_SETTINGS.dock], windows: {} };
