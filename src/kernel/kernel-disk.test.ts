@@ -273,14 +273,22 @@ describe('Kernel with a disk', () => {
     });
     await expect(kernel.updateAppSettings(pid, { dock: 'hello' })).rejects.toMatchObject({ code: 'EINVAL' });
 
-    await kernel.updateAppSettings(pid, { dock: ['hello', 'hello'], defaultApps: { '.txt': 'hello' } });
+    await expect(kernel.updateAppSettings(pid, { theme: 'blue' })).rejects.toMatchObject({ code: 'EINVAL' });
+
+    await kernel.updateAppSettings(pid, {
+      dock: ['hello', 'hello'],
+      defaultApps: { '.txt': 'hello' },
+      theme: 'dark',
+    });
     expect(kernel.settings.dock).toEqual(['hello']);
     expect(kernel.settings.defaultApps).toEqual({ '.txt': 'hello' });
+    expect(kernel.settings.theme).toBe('dark');
 
-    await kernel.saveSettings();
+    // updateAppSettings flushes immediately, without waiting for the debounce.
     const text = new TextDecoder().decode(await kernel.vfs.readFile('/system/settings.json'));
     expect(text).toContain('"hello"');
     expect(text).toContain('.txt');
+    expect(text).toContain('"theme": "dark"');
   });
 
   it('persists settings through /system/settings.json', async () => {

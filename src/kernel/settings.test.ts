@@ -22,6 +22,13 @@ describe('parseSettings', () => {
     expect(settings.dock).toEqual(['files', 'paint']);
     expect(settings.windows.paint).toEqual({ x: 10, y: 20, width: 860, height: 640 });
     expect(settings.inspectorVisible).toBe(false);
+    expect(settings.theme).toBe('light');
+  });
+
+  it('accepts a dark theme and rejects anything else', () => {
+    expect(parseSettings(JSON.stringify({ version: 1, theme: 'dark' })).theme).toBe('dark');
+    expect(parseSettings(JSON.stringify({ version: 1, theme: 'blue' })).theme).toBe('light');
+    expect(parseSettings(JSON.stringify({ version: 1, theme: 42 })).theme).toBe('light');
   });
 
   it('falls back per field and drops bad window entries', () => {

@@ -121,6 +121,7 @@ export class Kernel {
       windows: {},
       inspectorVisible: this.settingsValue.inspectorVisible,
       defaultApps: { ...this.settingsValue.defaultApps },
+      theme: this.settingsValue.theme,
     };
   }
 
@@ -151,6 +152,12 @@ export class Kernel {
       next.dock = [...new Set(dock as string[])];
     }
 
+    if ('theme' in record) {
+      const theme = record['theme'];
+      if (theme !== 'light' && theme !== 'dark') throw new SysError('EINVAL', 'bad theme');
+      next.theme = theme;
+    }
+
     if ('defaultApps' in record) {
       const map = record['defaultApps'];
       if (typeof map !== 'object' || map === null || Array.isArray(map)) {
@@ -171,6 +178,16 @@ export class Kernel {
     }
 
     this.updateSettings(next);
+    await this.flushSettings();
+  }
+
+  /** Write pending settings right away (app-initiated changes should not wait for the debounce). */
+  async flushSettings(): Promise<void> {
+    if (this.settingsTimer !== null) {
+      clearTimeout(this.settingsTimer);
+      this.settingsTimer = null;
+    }
+    await this.saveSettings();
   }
 
   /** spec-kernel 9. Without a disk only the device and shell steps run. */

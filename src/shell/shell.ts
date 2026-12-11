@@ -84,6 +84,7 @@ export class Shell implements WindowHost {
         this.patch({ step });
       } else if (event.type === 'settings.change') {
         // Re-render so the Dock and other settings-driven UI follow an app's change.
+        this.applyTheme();
         this.patch({});
       }
     });
@@ -98,6 +99,17 @@ export class Shell implements WindowHost {
         this.patch({ fullscreen, inspectorVisible: this.inspectorBeforeFullscreen });
       }
     });
+  }
+
+  /** Paint the shell with the saved theme (the CSS lives under html[data-theme]). */
+  applyTheme = (): void => {
+    document.documentElement.dataset['theme'] = this.kernel.settings.theme;
+  };
+
+  setTheme(theme: 'light' | 'dark'): void {
+    this.kernel.updateSettings({ theme });
+    this.applyTheme();
+    void this.kernel.flushSettings();
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -147,6 +159,7 @@ export class Shell implements WindowHost {
       const settings = this.kernel.settings;
       for (const [appId, rect] of Object.entries(settings.windows)) this.saved.set(appId, rect);
       this.patch({ inspectorVisible: settings.inspectorVisible });
+      this.applyTheme();
 
       const remaining = 600 - (performance.now() - started);
       if (remaining > 0) await sleep(remaining);

@@ -71,7 +71,11 @@ function App() {
 
   const extensions = [...new Set(apps.flatMap((app) => app.opens))].sort();
 
-  const applySettings = async (patch: { dock?: string[]; defaultApps?: Record<string, string> }): Promise<void> => {
+  const applySettings = async (patch: {
+    dock?: string[];
+    defaultApps?: Record<string, string>;
+    theme?: 'light' | 'dark';
+  }): Promise<void> => {
     setNotice('');
     try {
       await sys.settings.set(patch);
@@ -147,6 +151,29 @@ function App() {
             </div>
           ))
         )}
+      </section>
+
+      <section>
+        <h2>外观</h2>
+        <div className="row">
+          <span>主题</span>
+          <span className="theme-group">
+            <button
+              type="button"
+              className={`theme-button${settings?.theme === 'light' ? ' is-active' : ''}`}
+              onClick={() => void applySettings({ theme: 'light' })}
+            >
+              浅色
+            </button>
+            <button
+              type="button"
+              className={`theme-button${settings?.theme === 'dark' ? ' is-active' : ''}`}
+              onClick={() => void applySettings({ theme: 'dark' })}
+            >
+              深色
+            </button>
+          </span>
+        </div>
       </section>
 
       <section>
