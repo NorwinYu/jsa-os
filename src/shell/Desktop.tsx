@@ -77,6 +77,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [deskMenu, setDeskMenu] = useState<{ x: number; y: number } | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
   const [toastIds, setToastIds] = useState<number[]>([]);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [switcher, setSwitcher] = useState<{ open: boolean; index: number; pids: number[] }>({
     open: false,
     index: 0,
@@ -668,27 +669,47 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                   {notes.length === 0 ? (
                     <div className="notify-empty">{tr(state.language, 'notify.empty')}</div>
                   ) : (
-                    notes.map((note) => {
-                      const app = state.apps.find((item) => item.id === note.appId);
+                    Array.from(new Set(notes.map((note) => note.appId))).map((appId) => {
+                      const group = notes.filter((note) => note.appId === appId);
+                      const app = state.apps.find((item) => item.id === appId);
+                      const label = app ? (state.language === 'en' && app.nameEn ? app.nameEn : app.name) : appId;
+                      const collapsed = collapsedGroups[appId] === true && group.length > 1;
                       return (
-                        <button
-                          type="button"
-                          key={note.id}
-                          className="notify-item"
-                          onClick={() => {
-                            if (app) shell.launch(app.id);
-                            setCenterOpen(false);
-                          }}
-                        >
-                          <div className="notify-item-title">{note.title}</div>
-                          {note.body ? <div className="notify-body">{note.body}</div> : null}
-                          <div className="notify-time">
-                            {app ? (state.language === 'en' && app.nameEn ? app.nameEn : app.name) : note.appId} ·{' '}
-                            {new Date(note.at).toLocaleTimeString(state.language === 'en' ? 'en-US' : 'zh-CN', {
-                              hour12: false,
-                            })}
-                          </div>
-                        </button>
+                        <div key={appId} className="notify-group">
+                          <button
+                            type="button"
+                            className="notify-group-head"
+                            onClick={() =>
+                              setCollapsedGroups((previous) => ({ ...previous, [appId]: !previous[appId] }))
+                            }
+                          >
+                            <span className="notify-group-name">{label}</span>
+                            <span className="notify-group-count">{group.length}</span>
+                            <span className="notify-group-caret">{collapsed ? '▸' : '▾'}</span>
+                          </button>
+                          {collapsed
+                            ? null
+                            : group.map((note) => (
+                                <button
+                                  type="button"
+                                  key={note.id}
+                                  className="notify-item"
+                                  onClick={() => {
+                                    if (app) shell.launch(app.id);
+                                    setCenterOpen(false);
+                                  }}
+                                >
+                                  <div className="notify-item-title">{note.title}</div>
+                                  {note.body ? <div className="notify-body">{note.body}</div> : null}
+                                  <div className="notify-time">
+                                    {new Date(note.at).toLocaleTimeString(
+                                      state.language === 'en' ? 'en-US' : 'zh-CN',
+                                      { hour12: false },
+                                    )}
+                                  </div>
+                                </button>
+                              ))}
+                        </div>
                       );
                     })
                   )}

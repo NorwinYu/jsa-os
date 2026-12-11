@@ -1938,3 +1938,33 @@ html[data-theme='dark'] .fd-replace {
   pointer-events: none;
   transition: left 0.12s ease, top 0.12s ease, width 0.12s ease, height 0.12s ease;
 }
+
+.notify-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.notify-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.notify-group-count {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.notify-group-caret {
+  margin-left: auto;
+  font-size: 10px;
+  opacity: 0.7;
+}
