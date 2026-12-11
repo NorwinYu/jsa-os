@@ -64,6 +64,32 @@ function parseAnsi(text: string): { segments: Segment[]; clear: boolean } {
 
 const EN = (): boolean => documentLanguage() === 'en';
 
+const TERM_EN: Record<string, string> = {
+  '用法：cp <源> <目标>': 'usage: cp <src> <dst>',
+  '用法：grep [-i] [-v] [-n] <模式> [文件]': 'usage: grep [-i] [-v] [-n] <pattern> [file]',
+  '用法：mkdir <目录>': 'usage: mkdir <dir>',
+  '用法：mv <源> <目标>': 'usage: mv <src> <dst>',
+  '用法：open <路径>': 'usage: open <path>',
+  '用法：rm [-r] <路径>': 'usage: rm [-r] <path>',
+  '用法：run <应用 id>': 'usage: run <app id>',
+  '用法：touch <文件>': 'usage: touch <file>',
+  '用法：unalias 名': 'usage: unalias <name>',
+  '用法：unset NAME': 'usage: unset NAME',
+  '不是目录': 'not a directory',
+  '不能删除根目录': 'cannot remove the root directory',
+  '没有上一个目录': 'no previous directory',
+  '没有可以重复的命令': 'no command to repeat',
+  '（历史为空）': '(history is empty)',
+  '（没有别名）': '(no aliases)',
+  '（没有匹配）': '(no matches)',
+  '（空）': '(empty)',
+  '未找到': 'not found',
+  '控制台程序已结束': 'console program finished',
+  '^C 已中断控制台程序': '^C console program interrupted'
+};
+
+const tf = (zh: string): string => (EN() ? TERM_EN[zh] ?? zh : zh);
+
 const ERROR_TEXT_EN: Record<string, string> = {
   ENOENT: 'No such file or directory',
   EEXIST: 'Already exists',
@@ -81,7 +107,7 @@ const ERROR_TEXT_EN: Record<string, string> = {
 const ERROR_TEXT: Record<string, string> = {
   ENOENT: '没有这个文件或目录',
   EEXIST: '已经存在',
-  ENOTDIR: '不是目录',
+  ENOTDIR: tf('不是目录'),
   EISDIR: '是目录',
   ENOTEMPTY: '目录不为空',
   EACCES: '没有权限',
@@ -494,7 +520,7 @@ function App() {
       }
       case 'run': {
         const target = args[0];
-        if (!target) throw new Error('用法：run <应用 id>');
+        if (!target) throw new Error(tf('用法：run <应用 id>'));
         const { cols, rows } = measureScreen();
         screenRef.current = new Screen(cols, rows);
         setLines([]);
@@ -522,7 +548,7 @@ function App() {
         const argument = args[0];
         let target: string;
         if (argument === '-') {
-          if (!previousDir.current) throw new Error('没有上一个目录');
+          if (!previousDir.current) throw new Error(tf('没有上一个目录'));
           target = previousDir.current;
         } else if (!argument) {
           target = envRef.current['HOME'] ?? '/home';
@@ -544,7 +570,7 @@ function App() {
           if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
           return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
         });
-        if (entries.length === 0) return '（空）';
+        if (entries.length === 0) return tf('（空）');
         return entries
           .map((entry) => {
             const size = entry.type === 'dir' ? '-' : `${entry.size} B`;
@@ -556,11 +582,11 @@ function App() {
       case 'cat':
         return readStdinOrFile(args[0], stdin);
       case 'mkdir':
-        if (!args[0]) throw new Error('用法：mkdir <目录>');
+        if (!args[0]) throw new Error(tf('用法：mkdir <目录>'));
         await sys.fs.mkdir(absolute(args[0]));
         return '';
       case 'touch': {
-        if (!args[0]) throw new Error('用法：touch <文件>');
+        if (!args[0]) throw new Error(tf('用法：touch <文件>'));
         const fd = await sys.fs.open(absolute(args[0]), 'a');
         await sys.fs.close(fd);
         return '';
@@ -568,9 +594,9 @@ function App() {
       case 'rm': {
         const recursive = args[0] === '-r' || args[0] === '-rf';
         const targetArg = recursive ? args[1] : args[0];
-        if (!targetArg) throw new Error('用法：rm [-r] <路径>');
+        if (!targetArg) throw new Error(tf('用法：rm [-r] <路径>'));
         const target = absolute(targetArg);
-        if (target === '/') throw new Error('不能删除根目录');
+        if (target === '/') throw new Error(tf('不能删除根目录'));
         const stat = await sys.fs.stat(target);
         if (stat.type === 'dir' && !recursive) throw new Error(`${target} 是目录，使用 rm -r`);
         if (stat.type === 'dir') await removeTree(target);
@@ -578,11 +604,11 @@ function App() {
         return '';
       }
       case 'mv':
-        if (args.length < 2) throw new Error('用法：mv <源> <目标>');
+        if (args.length < 2) throw new Error(tf('用法：mv <源> <目标>'));
         await sys.fs.rename(absolute(args[0] as string), absolute(args[1] as string));
         return '';
       case 'cp': {
-        if (args.length < 2) throw new Error('用法：cp <源> <目标>');
+        if (args.length < 2) throw new Error(tf('用法：cp <源> <目标>'));
         const data = await sys.fs.readFile(absolute(args[0] as string));
         await sys.fs.writeFile(absolute(args[1] as string), data);
         return '';
@@ -608,7 +634,7 @@ function App() {
         return text;
       }
       case 'open': {
-        if (!args[0]) throw new Error('用法：open <路径>');
+        if (!args[0]) throw new Error(tf('用法：open <路径>'));
         const pid = await sys.proc.open(absolute(args[0]));
         return `已启动进程 ${pid}`;
       }
@@ -625,7 +651,7 @@ function App() {
           else rest.push(arg);
         }
         const pattern = rest[0];
-        if (!pattern) throw new Error('用法：grep [-i] [-v] [-n] <模式> [文件]');
+        if (!pattern) throw new Error(tf('用法：grep [-i] [-v] [-n] <模式> [文件]'));
         const input = await readStdinOrFile(rest[1], stdin);
         const needle = ignoreCase ? pattern.toLowerCase() : pattern;
         const output: string[] = [];
@@ -765,7 +791,7 @@ function App() {
           }
         };
         await walk(base, 0);
-        return found.length === 0 ? '（没有匹配）' : found.join('\n');
+        return found.length === 0 ? tf('（没有匹配）') : found.join('\n');
       }
       case 'export':
       case 'env': {
@@ -789,7 +815,7 @@ function App() {
         return '';
       }
       case 'unset': {
-        if (args.length === 0) throw new Error('用法：unset NAME');
+        if (args.length === 0) throw new Error(tf('用法：unset NAME'));
         const next = { ...envRef.current };
         for (const name of args) delete next[name];
         setEnv(next);
@@ -802,7 +828,7 @@ function App() {
           historyAt.current = -1;
           return '';
         }
-        if (history.current.length === 0) return '（历史为空）';
+        if (history.current.length === 0) return tf('（历史为空）');
         return history.current.map((command, index) => `${String(index + 1).padStart(3)}  ${command}`).join('\n');
       }
       case 'source': {
@@ -813,7 +839,7 @@ function App() {
       case 'alias': {
         if (args.length === 0) {
           const entries = Object.entries(aliasesRef.current).sort(([a], [b]) => a.localeCompare(b));
-          return entries.length === 0 ? '（没有别名）' : entries.map(([name, value]) => `${name}='${value}'`).join('\n');
+          return entries.length === 0 ? tf('（没有别名）') : entries.map(([name, value]) => `${name}='${value}'`).join('\n');
         }
         const next = { ...aliasesRef.current };
         for (const argument of args) {
@@ -830,7 +856,7 @@ function App() {
         return '';
       }
       case 'unalias': {
-        if (args.length === 0) throw new Error('用法：unalias 名');
+        if (args.length === 0) throw new Error(tf('用法：unalias 名'));
         const next = { ...aliasesRef.current };
         for (const name of args) delete next[name];
         setAliases(next);
@@ -858,7 +884,7 @@ function App() {
       const previous = history.current[history.current.length - 1];
       if (!previous) {
         print(`${cwdRef.current} $ ${line}`, 'cmd');
-        print('没有可以重复的命令', 'err');
+        print(tf('没有可以重复的命令'), 'err');
         return;
       }
       line = previous;
@@ -941,7 +967,7 @@ function App() {
         await sys.tty.free(session.ttyId).catch(() => undefined);
         setConsoleSession(null);
         screenRef.current = null;
-        print('控制台程序已结束');
+        print(tf('控制台程序已结束'));
       } else if (value.trim() !== '') {
         await sys.tty.input(session.ttyId, `${value}\n`);
       }
@@ -976,7 +1002,7 @@ function App() {
           (reverse-i-search)`{input}':{' '}
           {history.current.filter((item) => item.toLowerCase().includes(input.toLowerCase()))[search.index] ??
             history.current.filter((item) => item.toLowerCase().includes(input.toLowerCase()))[0] ??
-            '未找到'}
+            tf('未找到')}
         </div>
       ) : null}
       <div className="term-input-row">
@@ -1042,7 +1068,7 @@ function App() {
                 await sys.tty.free(session.ttyId).catch(() => undefined);
                 setConsoleSession(null);
                 screenRef.current = null;
-                print('^C 已中断控制台程序');
+                print(tf('^C 已中断控制台程序'));
               })();
               return;
             }
