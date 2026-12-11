@@ -2,6 +2,7 @@
 
 export type BusEventType =
   | 'boot.step'
+  | 'settings.change'
   | 'irq.key'
   | 'irq.pointer'
   | 'irq.clock'

@@ -12,6 +12,14 @@ import type {
 } from '../shared/protocol';
 import * as pathTools from '../shared/path';
 
+/** The settings an app may read and write through `sys.settings`. */
+export interface AppSettings {
+  version: 1;
+  dock: string[];
+  inspectorVisible: boolean;
+  defaultApps: Record<string, string>;
+}
+
 interface ContainerState {
   pid: number;
   appId: string;
@@ -117,6 +125,12 @@ export const sys = {
     open: (target: string): Promise<number> => call<number>('proc.open', [target]),
     exit: (code?: number): Promise<never> =>
       call<never>('proc.exit', code === undefined ? [] : [code]),
+  },
+
+  settings: {
+    get: (): Promise<AppSettings> => call<AppSettings>('settings.get'),
+    set: (patch: { dock?: string[]; defaultApps?: Record<string, string> }): Promise<void> =>
+      call<void>('settings.set', [patch]),
   },
 
   fs: {

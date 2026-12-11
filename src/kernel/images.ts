@@ -55,15 +55,20 @@ export function validateManifest(raw: unknown): Manifest {
     if (!isRecord(permissions)) throw new SysError('EINVAL', 'bad manifest.permissions');
     const fs = permissions['fs'];
     const spawn = permissions['spawn'];
+    const settings = permissions['settings'];
     if (fs !== undefined && (!Array.isArray(fs) || fs.some((p) => typeof p !== 'string' || !p.startsWith('/')))) {
       throw new SysError('EINVAL', 'bad manifest.permissions.fs');
     }
     if (spawn !== undefined && typeof spawn !== 'boolean') {
       throw new SysError('EINVAL', 'bad manifest.permissions.spawn');
     }
+    if (settings !== undefined && typeof settings !== 'boolean') {
+      throw new SysError('EINVAL', 'bad manifest.permissions.settings');
+    }
     perms = {
       fs: fs as string[] | undefined,
       spawn: spawn as boolean | undefined,
+      settings: settings as boolean | undefined,
     };
   }
 
@@ -78,7 +83,7 @@ export function validateManifest(raw: unknown): Manifest {
       ...(minHeight === undefined ? {} : { minHeight }),
     },
     opens: openList ?? [],
-    permissions: { fs: perms?.fs ?? [], spawn: perms?.spawn ?? false },
+    permissions: { fs: perms?.fs ?? [], spawn: perms?.spawn ?? false, settings: perms?.settings ?? false },
   };
 }
 

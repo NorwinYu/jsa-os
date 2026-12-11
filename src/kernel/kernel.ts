@@ -113,6 +113,66 @@ export class Kernel {
     return this.settingsValue;
   }
 
+  /** The subset of settings an app may read (spec extension: sys.settings). */
+  getAppSettings(): Settings {
+    return {
+      version: 1,
+      dock: [...this.settingsValue.dock],
+      windows: {},
+      inspectorVisible: this.settingsValue.inspectorVisible,
+      defaultApps: { ...this.settingsValue.defaultApps },
+    };
+  }
+
+  /** Validate and apply a settings patch requested by an app. */
+  async updateAppSettings(pid: number, patch: unknown): Promise<void> {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    if (proc.manifest.permissions?.settings !== true) {
+      throw new SysError('EACCES', 'this app may not change settings');
+    }
+    if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) {
+      throw new SysError('EINVAL', 'settings patch must be an object');
+    }
+
+    const record = patch as Record<string, unknown>;
+    const next: Partial<Settings> = {};
+    const manifests = await this.imageSource.list();
+    const ids = new Set(manifests.map((manifest) => manifest.id));
+
+    if ('dock' in record) {
+      const dock = record['dock'];
+      if (!Array.isArray(dock) || dock.length > 24 || dock.some((id) => typeof id !== 'string')) {
+        throw new SysError('EINVAL', 'bad dock');
+      }
+      for (const id of dock as string[]) {
+        if (!ids.has(id)) throw new SysError('EINVAL', `unknown app ${id}`);
+      }
+      next.dock = [...new Set(dock as string[])];
+    }
+
+    if ('defaultApps' in record) {
+      const map = record['defaultApps'];
+      if (typeof map !== 'object' || map === null || Array.isArray(map)) {
+        throw new SysError('EINVAL', 'bad defaultApps');
+      }
+      const cleaned: Record<string, string> = {};
+      for (const [extension, appId] of Object.entries(map as Record<string, unknown>)) {
+        if (!extension.startsWith('.') || typeof appId !== 'string') {
+          throw new SysError('EINVAL', 'bad defaultApps entry');
+        }
+        const manifest = manifests.find((item) => item.id === appId);
+        if (!manifest || !(manifest.opens ?? []).includes(extension)) {
+          throw new SysError('EINVAL', `${appId} does not open ${extension}`);
+        }
+        cleaned[extension] = appId;
+      }
+      next.defaultApps = cleaned;
+    }
+
+    this.updateSettings(next);
+  }
+
   /** spec-kernel 9. Without a disk only the device and shell steps run. */
   async boot(host: WindowHost): Promise<void> {
     this.hostImpl = host;
@@ -217,7 +277,8 @@ export class Kernel {
     const candidates = manifests
       .filter((manifest) => (manifest.opens ?? []).includes(extension))
       .sort((a, b) => a.id.localeCompare(b.id));
-    const chosen = candidates[0];
+    const preferred = this.settingsValue.defaultApps[extension];
+    const chosen = candidates.find((manifest) => manifest.id === preferred) ?? candidates[0];
     if (!chosen) throw new SysError('ENOAPP', `no app opens ${extension}`);
     return this.spawn(chosen.id, [normalized], pid);
   }
@@ -472,6 +533,7 @@ export class Kernel {
   /** Settings changes are merged and written after a short delay (spec-storage 10). */
   updateSettings(patch: Partial<Settings>): void {
     this.settingsValue = { ...this.settingsValue, ...patch };
+    this.bus.emit('settings.change', 0, { keys: Object.keys(patch) });
     if (!this.vfsImpl) return;
     if (this.settingsTimer !== null) clearTimeout(this.settingsTimer);
     this.settingsTimer = setTimeout(() => {

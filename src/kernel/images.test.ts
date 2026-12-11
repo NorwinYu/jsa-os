@@ -7,14 +7,14 @@ const valid = {
   version: '0.1.0',
   window: { width: 640, height: 480, minWidth: 320, minHeight: 200 },
   opens: ['.txt', '.md'],
-  permissions: { fs: ['/home'], spawn: false },
+  permissions: { fs: ['/home'], spawn: false, settings: true },
 };
 
 describe('validateManifest', () => {
   it('accepts a valid manifest and fills in defaults', () => {
     const manifest = validateManifest({ id: 'hello', name: 'Hello', version: '1', window: { width: 400, height: 300 } });
     expect(manifest.opens).toEqual([]);
-    expect(manifest.permissions).toEqual({ fs: [], spawn: false });
+    expect(manifest.permissions).toEqual({ fs: [], spawn: false, settings: false });
     expect(manifest.window).toEqual({ width: 400, height: 300 });
   });
 
@@ -44,6 +44,7 @@ describe('validateManifest', () => {
     expect(() => validateManifest({ ...valid, opens: ['txt'] })).toThrowError(/opens/);
     expect(() => validateManifest({ ...valid, permissions: { fs: ['home'] } })).toThrowError(/permissions/);
     expect(() => validateManifest({ ...valid, permissions: { spawn: 'yes' } })).toThrowError(/permissions/);
+    expect(() => validateManifest({ ...valid, permissions: { settings: 'yes' } })).toThrowError(/permissions/);
   });
 });
 

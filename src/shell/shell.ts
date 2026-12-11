@@ -82,6 +82,9 @@ export class Shell implements WindowHost {
       if (event.type === 'boot.step') {
         const step = (event.data as { step?: string } | undefined)?.step ?? '';
         this.patch({ step });
+      } else if (event.type === 'settings.change') {
+        // Re-render so the Dock and other settings-driven UI follow an app's change.
+        this.patch({});
       }
     });
     document.addEventListener('fullscreenchange', () => {

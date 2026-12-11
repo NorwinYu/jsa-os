@@ -256,6 +256,33 @@ describe('Kernel with a disk', () => {
     expect(await kernel.vfs.exists('/home/locked.txt')).toBe(false);
   });
 
+  it('guards app settings changes with the settings permission', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    attach(kernel, pid).port.postMessage({ type: 'ready' });
+    await sleep(20);
+
+    await expect(kernel.updateAppSettings(pid, { dock: ['hello'] })).rejects.toMatchObject({ code: 'EACCES' });
+
+    const proc = kernel.procs.get(pid);
+    if (!proc) throw new Error('process vanished');
+    proc.manifest.permissions = { ...proc.manifest.permissions, settings: true };
+
+    await expect(kernel.updateAppSettings(pid, { dock: ['nope'] })).rejects.toMatchObject({ code: 'EINVAL' });
+    await expect(kernel.updateAppSettings(pid, { defaultApps: { '.png': 'hello' } })).rejects.toMatchObject({
+      code: 'EINVAL',
+    });
+    await expect(kernel.updateAppSettings(pid, { dock: 'hello' })).rejects.toMatchObject({ code: 'EINVAL' });
+
+    await kernel.updateAppSettings(pid, { dock: ['hello', 'hello'], defaultApps: { '.txt': 'hello' } });
+    expect(kernel.settings.dock).toEqual(['hello']);
+    expect(kernel.settings.defaultApps).toEqual({ '.txt': 'hello' });
+
+    await kernel.saveSettings();
+    const text = new TextDecoder().decode(await kernel.vfs.readFile('/system/settings.json'));
+    expect(text).toContain('"hello"');
+    expect(text).toContain('.txt');
+  });
+
   it('persists settings through /system/settings.json', async () => {
     expect(kernel.settings.dock).toEqual(DEFAULT_SETTINGS.dock);
     kernel.updateSettings({ inspectorVisible: false });

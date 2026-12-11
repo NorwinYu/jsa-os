@@ -81,6 +81,28 @@ body,
   background: #0a84ff;
 }
 
+.toggle-row {
+  cursor: default;
+}
+
+.picker {
+  padding: 2px 6px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 5px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.notice {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #e8f5e9;
+  color: #1b5e20;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
 .error {
   padding: 8px 12px;
   border-radius: 8px;

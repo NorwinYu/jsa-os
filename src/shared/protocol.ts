@@ -7,7 +7,7 @@ export interface Manifest {
   version: string;
   window: { width: number; height: number; minWidth?: number; minHeight?: number };
   opens?: string[];
-  permissions?: { fs?: string[]; spawn?: boolean };
+  permissions?: { fs?: string[]; spawn?: boolean; settings?: boolean };
 }
 
 export interface Rect {

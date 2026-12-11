@@ -43,12 +43,23 @@ describe('parseSettings', () => {
     expect(settings.inspectorVisible).toBe(true);
   });
 
+  it('reads and drops malformed default app entries', () => {
+    const settings = parseSettings(
+      JSON.stringify({
+        version: 1,
+        defaultApps: { '.png': 'imageviewer', '.txt': 42, bad: 'paint' },
+      }),
+    );
+    expect(settings.defaultApps).toEqual({ '.png': 'imageviewer' });
+  });
+
   it('round-trips through serializeSettings', () => {
     const settings = {
       ...DEFAULT_SETTINGS,
       dock: ['paint'],
       inspectorVisible: false,
       windows: { paint: { x: 1, y: 2, width: 3, height: 4 } },
+      defaultApps: { '.png': 'imageviewer' },
     };
     const text = new TextDecoder().decode(serializeSettings(settings));
     expect(parseSettings(text)).toEqual(settings);

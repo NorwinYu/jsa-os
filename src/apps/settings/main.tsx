@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
-import type { StatFs } from '@js-anything/sdk';
+import type { AppSettings, StatFs } from '@js-anything/sdk';
 import './style.css';
 
 interface AppInfo {
@@ -9,6 +9,7 @@ interface AppInfo {
   name: string;
   version: string;
   bytes: number;
+  opens: string[];
 }
 
 function formatBytes(bytes: number): string {
@@ -20,6 +21,8 @@ function formatBytes(bytes: number): string {
 function App() {
   const [disk, setDisk] = useState<StatFs | null>(null);
   const [apps, setApps] = useState<AppInfo[]>([]);
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,6 +31,11 @@ function App() {
         setDisk(await sys.fs.statfs());
       } catch {
         setError('无法读取磁盘信息');
+      }
+      try {
+        setSettings(await sys.settings.get());
+      } catch {
+        setError('无法读取系统设置');
       }
 
       try {
@@ -39,6 +47,7 @@ function App() {
             const manifest = JSON.parse(await sys.fs.readText(`/apps/${entry.name}/manifest.json`)) as {
               name?: string;
               version?: string;
+              opens?: string[];
             };
             const files = await sys.fs.readdir(`/apps/${entry.name}`);
             list.push({
@@ -46,6 +55,7 @@ function App() {
               name: manifest.name ?? entry.name,
               version: manifest.version ?? '',
               bytes: files.reduce((total, file) => total + file.size, 0),
+              opens: manifest.opens ?? [],
             });
           } catch {
             // A broken image must not break this page.
@@ -58,6 +68,33 @@ function App() {
       }
     })();
   }, []);
+
+  const extensions = [...new Set(apps.flatMap((app) => app.opens))].sort();
+
+  const applySettings = async (patch: { dock?: string[]; defaultApps?: Record<string, string> }): Promise<void> => {
+    setNotice('');
+    try {
+      await sys.settings.set(patch);
+      setSettings(await sys.settings.get());
+      setNotice('已保存');
+    } catch {
+      setError('修改设置失败');
+    }
+  };
+
+  const toggleDock = (id: string, visible: boolean): void => {
+    if (!settings) return;
+    const dock = visible ? [...settings.dock, id] : settings.dock.filter((item) => item !== id);
+    void applySettings({ dock });
+  };
+
+  const changeDefault = (extension: string, appId: string): void => {
+    if (!settings) return;
+    const defaultApps = { ...settings.defaultApps };
+    if (appId === '') delete defaultApps[extension];
+    else defaultApps[extension] = appId;
+    void applySettings({ defaultApps });
+  };
 
   const totalMb = disk ? (disk.totalBlocks * disk.blockSize) / (1024 * 1024) : 0;
   const freeMb = disk ? (disk.freeBlocks * disk.blockSize) / (1024 * 1024) : 0;
@@ -113,6 +150,52 @@ function App() {
       </section>
 
       <section>
+        <h2>Dock 显示</h2>
+        {settings ? (
+          apps.map((app) => (
+            <label key={app.id} className="row toggle-row">
+              <span>{app.name}</span>
+              <input
+                type="checkbox"
+                checked={settings.dock.includes(app.id)}
+                onChange={(event) => toggleDock(app.id, event.target.checked)}
+              />
+            </label>
+          ))
+        ) : (
+          <div className="muted">读取中…</div>
+        )}
+      </section>
+
+      <section>
+        <h2>默认打开方式</h2>
+        {extensions.length === 0 ? (
+          <div className="muted">没有可配置的文件类型</div>
+        ) : (
+          extensions.map((extension) => {
+            const candidates = apps.filter((app) => app.opens.includes(extension));
+            return (
+              <div key={extension} className="row">
+                <span>{extension}</span>
+                <select
+                  className="picker"
+                  value={settings?.defaultApps[extension] ?? ''}
+                  onChange={(event) => changeDefault(extension, event.target.value)}
+                >
+                  <option value="">自动（按 id 排序）</option>
+                  {candidates.map((app) => (
+                    <option key={app.id} value={app.id}>
+                      {app.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          })
+        )}
+      </section>
+
+      <section>
         <h2>快捷键</h2>
         <div className="row"><span>显示或隐藏监视面板</span><span>Ctrl + Alt + M</span></div>
         <div className="row"><span>进入或退出全屏</span><span>Ctrl + Alt + F</span></div>
@@ -121,6 +204,7 @@ function App() {
         <div className="row"><span>撤销 / 重做</span><span>Ctrl + Z / Ctrl + Shift + Z</span></div>
       </section>
 
+      {notice ? <div className="notice">{notice}</div> : null}
       {error ? <div className="error">{error}</div> : null}
     </div>
   );

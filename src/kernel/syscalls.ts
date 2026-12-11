@@ -229,6 +229,18 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     }
   });
 
+  table.set('settings.get', (proc) => {
+    if (proc.manifest.permissions?.settings !== true) {
+      throw new SysError('EACCES', 'this app may not read settings');
+    }
+    return kernel.getAppSettings();
+  });
+
+  table.set('settings.set', async (proc, args) => {
+    await kernel.updateAppSettings(proc.pid, args[0]);
+    return null;
+  });
+
   table.set('fs.statfs', () => kernel.vfs.statfs());
 
   table.set('fs.sync', () => kernel.vfs.sync());

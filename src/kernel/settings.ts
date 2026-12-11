@@ -12,6 +12,8 @@ export interface Settings {
   dock: string[];
   windows: Record<string, SavedWindow>;
   inspectorVisible: boolean;
+  /** Extension to app id, e.g. `{ ".png": "imageviewer" }`. */
+  defaultApps: Record<string, string>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   windows: {},
   inspectorVisible: true,
+  defaultApps: {},
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -57,11 +60,19 @@ export function parseSettings(text: string | null): Settings {
       }
     }
 
+    const defaultApps: Record<string, string> = {};
+    if (isRecord(raw['defaultApps'])) {
+      for (const [extension, appId] of Object.entries(raw['defaultApps'])) {
+        if (extension.startsWith('.') && typeof appId === 'string') defaultApps[extension] = appId;
+      }
+    }
+
     return {
       version: 1,
       dock,
       windows,
       inspectorVisible: raw['inspectorVisible'] !== false,
+      defaultApps,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, dock: [...DEFAULT_SETTINGS.dock], windows: {} };
