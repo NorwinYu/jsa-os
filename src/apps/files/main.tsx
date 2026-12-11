@@ -79,7 +79,12 @@ function App() {
   const [historyIndex, setHistoryIndex] = useState(0);
   const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; name: string | null } | null>(null);
-  const [openWith, setOpenWith] = useState<{ name: string; apps: { id: string; name: string }[] } | null>(null);
+  const [openWith, setOpenWith] = useState<{
+    name: string;
+    extension: string;
+    defaultId: string | null;
+    apps: { id: string; name: string }[];
+  } | null>(null);
   const [dragNames, setDragNames] = useState<string[]>([]);
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [free, setFree] = useState(0);
@@ -111,7 +116,28 @@ function App() {
       // Without /apps the picker is simply empty.
     }
     apps.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
-    setOpenWith({ name, apps });
+    let defaultId: string | null = null;
+    try {
+      defaultId = (await sys.settings.get()).defaultApps[extension] ?? null;
+    } catch {
+      // Without the settings permission, the picker still opens files.
+    }
+    setOpenWith({ name, extension, defaultId, apps });
+  };
+
+  const setDefaultApp = async (appId: string | null): Promise<void> => {
+    if (!openWith) return;
+    try {
+      const settings = await sys.settings.get();
+      const defaultApps = { ...settings.defaultApps };
+      if (appId === null) delete defaultApps[openWith.extension];
+      else defaultApps[openWith.extension] = appId;
+      await sys.settings.set({ defaultApps });
+      setOpenWith({ ...openWith, defaultId: appId });
+      setNotice(appId === null ? '已恢复自动选择' : '已设为默认打开方式');
+    } catch (err) {
+      showError(err);
+    }
   };
 
   const launchWith = async (appId: string, name: string): Promise<void> => {
@@ -709,17 +735,31 @@ function App() {
               <div className="fm-picker-empty">没有应用声明可以打开这种文件</div>
             ) : (
               openWith.apps.map((app) => (
-                <button
-                  key={app.id}
-                  type="button"
-                  className="fm-picker-item"
-                  onClick={() => void launchWith(app.id, openWith.name)}
-                >
-                  <span>{app.name}</span>
-                  <span className="fm-picker-id">{app.id}</span>
-                </button>
+                <div key={app.id} className="fm-picker-row">
+                  <button
+                    type="button"
+                    className="fm-picker-item"
+                    onClick={() => void launchWith(app.id, openWith.name)}
+                  >
+                    <span>
+                      {app.name}
+                      {openWith.defaultId === app.id ? <span className="fm-picker-default">默认</span> : null}
+                    </span>
+                    <span className="fm-picker-id">{app.id}</span>
+                  </button>
+                  {openWith.defaultId === app.id ? null : (
+                    <button type="button" className="fm-picker-set" onClick={() => void setDefaultApp(app.id)}>
+                      设为默认
+                    </button>
+                  )}
+                </div>
               ))
             )}
+            {openWith.defaultId ? (
+              <button type="button" className="fm-picker-set fm-picker-reset" onClick={() => void setDefaultApp(null)}>
+                恢复自动选择
+              </button>
+            ) : null}
             <button type="button" className="fm-picker-cancel" onClick={() => setOpenWith(null)}>
               取消
             </button>
