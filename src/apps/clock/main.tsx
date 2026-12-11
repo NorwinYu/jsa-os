@@ -52,7 +52,30 @@ const ZONES = [
   { label: '悉尼', labelEn: 'Sydney', zone: 'Australia/Sydney' },
 ];
 
-type Tab = 'clock' | 'stopwatch' | 'timer' | 'world';
+type Tab = 'clock' | 'stopwatch' | 'timer' | 'world' | 'alarm';
+
+interface Alarm {
+  id: number;
+  label: string;
+  time: string;
+  enabled: boolean;
+  lastFired: string;
+}
+
+const ALARMS = '/home/.alarms.json';
+
+const readAlarms = async (): Promise<Alarm[]> => {
+  try {
+    const parsed = JSON.parse(await sys.fs.readText(ALARMS)) as Alarm[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeAlarms = (list: Alarm[]): void => {
+  void sys.fs.writeText(ALARMS, JSON.stringify(list)).catch(() => undefined);
+};
 
 function App() {
   const [tab, setTab] = useState<Tab>('clock');
@@ -72,6 +95,9 @@ function App() {
   const timerRef = useRef<number | null>(null);
   const notifiedRef = useRef(false);
   const [finished, setFinished] = useState(false);
+  const [alarms, setAlarms] = useState<Alarm[]>([]);
+  const [alarmTime, setAlarmTime] = useState('07:30');
+  const [alarmLabel, setAlarmLabel] = useState('');
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 250);
@@ -87,6 +113,12 @@ function App() {
     }, 50);
     return () => window.clearInterval(timer);
   }, [running]);
+
+  useEffect(() => {
+    void (async () => {
+      setAlarms(await readAlarms());
+    })();
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -160,7 +192,7 @@ function App() {
   return (
     <div className="clock">
       <div className="clock-tabs">
-        {(['clock', 'stopwatch', 'timer', 'world'] as const).map((item) => (
+        {(['clock', 'stopwatch', 'timer', 'world', 'alarm'] as const).map((item) => (
           <button
             key={item}
             type="button"
@@ -238,6 +270,65 @@ function App() {
             <button type="button" onClick={stopTimer} disabled={!timing && remaining === 0}>
               {t('clock.reset')}
             </button>
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'alarm' ? (
+        <div className="clock-face clock-alarm">
+          <div className="clock-buttons clock-alarm-form">
+            <input className="clock-number" type="time" value={alarmTime} onChange={(event) => setAlarmTime(event.target.value)} />
+            <input
+              className="clock-alarm-label"
+              value={alarmLabel}
+              placeholder={t('clock.alarmLabel')}
+              onChange={(event) => setAlarmLabel(event.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const next = [
+                  ...alarms,
+                  { id: Date.now(), label: alarmLabel.trim() || t('clock.alarm'), time: alarmTime, enabled: true, lastFired: '' },
+                ].sort((a, b) => a.time.localeCompare(b.time));
+                setAlarms(next);
+                writeAlarms(next);
+                setAlarmLabel('');
+              }}
+            >
+              {t('clock.addAlarm')}
+            </button>
+          </div>
+          <div className="clock-alarms">
+            {alarms.length === 0 ? <div className="clock-alarm-empty">{t('clock.noAlarms')}</div> : null}
+            {alarms.map((alarm) => (
+              <div key={alarm.id} className={`clock-alarm-row${alarm.enabled ? '' : ' is-off'}`}>
+                <span className="clock-alarm-time">{alarm.time}</span>
+                <span className="clock-alarm-name">{alarm.label}</span>
+                <button
+                  type="button"
+                  className="clock-alarm-toggle"
+                  onClick={() => {
+                    const next = alarms.map((item) => (item.id === alarm.id ? { ...item, enabled: !item.enabled } : item));
+                    setAlarms(next);
+                    writeAlarms(next);
+                  }}
+                >
+                  {alarm.enabled ? t('clock.on') : t('clock.off')}
+                </button>
+                <button
+                  type="button"
+                  className="clock-alarm-remove"
+                  onClick={() => {
+                    const next = alarms.filter((item) => item.id !== alarm.id);
+                    setAlarms(next);
+                    writeAlarms(next);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       ) : null}

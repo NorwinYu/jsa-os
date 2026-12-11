@@ -165,3 +165,87 @@ body,
   font-size: 11px;
   opacity: 0.55;
 }
+
+.clock-alarm {
+  padding: 12px 16px;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.clock-alarm-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.clock-alarm-label {
+  flex: 1;
+  height: 30px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.18));
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.clock-alarms {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.clock-alarm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+}
+
+.clock-alarm-row.is-off {
+  opacity: 0.45;
+}
+
+.clock-alarm-time {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-alarm-name {
+  flex: 1;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.clock-alarm-toggle {
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.2));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.clock-alarm-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.5;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.clock-alarm-empty {
+  padding: 20px 0;
+  text-align: center;
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.clock-alarm-form .clock-number {
+  width: 104px;
+}

@@ -12,6 +12,7 @@ import { WindowManager, type SavedRect, type ScreenSize } from './window-manager
 import { runDueAutomations } from './automations';
 import { fireDueTimers } from './timers';
 import { fireDueReminders } from './reminder-scheduler';
+import { fireDueAlarms } from './alarms';
 
 export type BootPhase = 'booting' | 'ready' | 'error';
 
@@ -268,6 +269,9 @@ export class Shell implements WindowHost {
       window.setInterval(() => {
         void fireDueReminders(this.kernel).catch(() => undefined);
       }, 5000);
+      window.setInterval(() => {
+        void fireDueAlarms(this.kernel).catch(() => undefined);
+      }, 20_000);
       window.setInterval(() => {
         const minutes = this.kernel.settings.lockAfterMinutes;
         if (minutes <= 0 || this.state.locked) return;
