@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { Kernel } from '../kernel/kernel';
+import type { Layout } from '../fs/jsfs';
 
 const GRID = 128;
 const MAP_SIZE = 256;
@@ -11,9 +12,35 @@ interface Tip {
   top: number;
 }
 
-/** The 128x128 block map (spec-ui 12.3). Every render repaints it; the inspector runs at ~8fps. */
+interface BaseLayer {
+  canvas: HTMLCanvasElement;
+  bitmap: Uint8Array;
+  layoutKey: string;
+}
+
+function paintBase(context: CanvasRenderingContext2D, layout: Layout, bitmap: Uint8Array): void {
+  for (let block = 0; block < layout.blockCount; block += 1) {
+    const used = ((bitmap[block >> 3] ?? 0) & (1 << (block & 7))) !== 0;
+    let color = used ? '#636366' : '#2c2c2e';
+    if (block === 0) color = '#bf5af2';
+    else if (block >= layout.bitmapStart && block < layout.bitmapStart + layout.bitmapBlocks) color = '#0a84ff';
+    else if (block >= layout.dataStart) color = used ? '#636366' : '#2c2c2e';
+    else color = '#64d2ff';
+
+    context.fillStyle = color;
+    context.fillRect((block & (GRID - 1)) * CELL, (block >> 7) * CELL, CELL, CELL);
+  }
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array, length: number): boolean {
+  for (let i = 0; i < length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/** The 128x128 block map (spec-ui 12.3). The static layer is cached; only events repaint per frame. */
 export function DiskMap({ kernel }: { kernel: Kernel }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const baseRef = useRef<BaseLayer | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
 
   const showTip = (event: ReactMouseEvent<HTMLCanvasElement>): void => {
@@ -76,26 +103,36 @@ export function DiskMap({ kernel }: { kernel: Kernel }) {
 
     const layout = fs.layout();
     const bitmap = fs.bitmapSnapshot();
+    const layoutKey = `${layout.blockCount}:${layout.bitmapStart}:${layout.bitmapBlocks}:${layout.inodeTableStart}:${layout.inodeTableBlocks}:${layout.dataStart}`;
+    const bytes = Math.ceil(layout.blockCount / 8);
+
+    const cached = baseRef.current;
+    if (
+      !cached ||
+      cached.layoutKey !== layoutKey ||
+      cached.bitmap.length !== bytes ||
+      !sameBytes(cached.bitmap, bitmap, bytes)
+    ) {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = MAP_SIZE;
+      offscreen.height = MAP_SIZE;
+      const offscreenContext = offscreen.getContext('2d');
+      if (!offscreenContext) return;
+      paintBase(offscreenContext, layout, bitmap);
+      baseRef.current = { canvas: offscreen, bitmap: bitmap.slice(0, bytes), layoutKey };
+    }
+
     const ratio = window.devicePixelRatio || 1;
-    const size = 256;
-    if (canvas.width !== size * ratio) {
-      canvas.width = size * ratio;
-      canvas.height = size * ratio;
+    if (canvas.width !== MAP_SIZE * ratio) {
+      canvas.width = MAP_SIZE * ratio;
+      canvas.height = MAP_SIZE * ratio;
     }
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.clearRect(0, 0, size, size);
-
-    for (let block = 0; block < layout.blockCount; block += 1) {
-      const used = ((bitmap[block >> 3] ?? 0) & (1 << (block & 7))) !== 0;
-      let color = used ? '#636366' : '#2c2c2e';
-      if (block === 0) color = '#bf5af2';
-      else if (block >= layout.bitmapStart && block < layout.bitmapStart + layout.bitmapBlocks) color = '#0a84ff';
-      else if (block >= layout.dataStart) color = used ? '#636366' : '#2c2c2e';
-      else color = '#64d2ff';
-
-      context.fillStyle = color;
-      context.fillRect((block & 127) * 2, (block >> 7) * 2, 2, 2);
-    }
+    context.imageSmoothingEnabled = false;
+    context.clearRect(0, 0, MAP_SIZE, MAP_SIZE);
+    const base = baseRef.current;
+    if (!base) return;
+    context.drawImage(base.canvas, 0, 0);
 
     const now = performance.now();
     for (const event of kernel.bus.history()) {
@@ -110,7 +147,7 @@ export function DiskMap({ kernel }: { kernel: Kernel }) {
       if (!color) continue;
 
       context.fillStyle = color;
-      context.fillRect((data.block & 127) * 2, (data.block >> 7) * 2, 2, 2);
+      context.fillRect((data.block & (GRID - 1)) * CELL, (data.block >> 7) * CELL, CELL, CELL);
     }
   });
 

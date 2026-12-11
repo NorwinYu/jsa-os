@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, parseSettings, serializeSettings } from './settings';
+
+describe('parseSettings', () => {
+  it('returns the defaults for missing or broken content', () => {
+    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('')).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('{not json')).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('[]')).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings(JSON.stringify({ version: 2, dock: ['files'] }))).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('reads a valid file', () => {
+    const settings = parseSettings(
+      JSON.stringify({
+        version: 1,
+        dock: ['files', 'paint'],
+        windows: { paint: { x: 10, y: 20, width: 860, height: 640 } },
+        inspectorVisible: false,
+      }),
+    );
+    expect(settings.dock).toEqual(['files', 'paint']);
+    expect(settings.windows.paint).toEqual({ x: 10, y: 20, width: 860, height: 640 });
+    expect(settings.inspectorVisible).toBe(false);
+  });
+
+  it('falls back per field and drops bad window entries', () => {
+    const settings = parseSettings(
+      JSON.stringify({
+        version: 1,
+        dock: ['files', 42],
+        windows: {
+          paint: { x: 1, y: 2, width: 3 },
+          files: { x: 1, y: 2, width: 3, height: 4 },
+          textedit: 'nope',
+        },
+        inspectorVisible: 'yes',
+      }),
+    );
+
+    expect(settings.dock).toEqual(DEFAULT_SETTINGS.dock);
+    expect(Object.keys(settings.windows)).toEqual(['files']);
+    expect(settings.inspectorVisible).toBe(true);
+  });
+
+  it('round-trips through serializeSettings', () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      dock: ['paint'],
+      inspectorVisible: false,
+      windows: { paint: { x: 1, y: 2, width: 3, height: 4 } },
+    };
+    const text = new TextDecoder().decode(serializeSettings(settings));
+    expect(parseSettings(text)).toEqual(settings);
+  });
+});
