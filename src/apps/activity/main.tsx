@@ -53,6 +53,22 @@ function App(): React.ReactElement {
 
   const totalCalls = rows.reduce((sum, row) => sum + row.calls, 0);
 
+  const kill = async (row: ProcRow): Promise<void> => {
+    const choice = await sys.dialog.message({
+      title: t('act.killTitle').replace('{app}', row.appId).replace('{pid}', String(row.pid)),
+      message: t('act.killHint'),
+      buttons: [t('fm.cancel'), t('act.kill')],
+      kind: 'warning',
+    });
+    if (choice !== 1) return;
+    try {
+      await sys.proc.kill(row.pid);
+      setRows(await sys.proc.list());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   return (
     <div className="act">
       <header className="act-head">
@@ -74,6 +90,7 @@ function App(): React.ReactElement {
           <span>{t('act.calls')}</span>
           <span>{t('act.files')}</span>
           <span>{t('act.uptime')}</span>
+          <span />
         </div>
         {rows.length === 0 ? (
           <div className="act-empty">{t('act.empty')}</div>
@@ -86,6 +103,9 @@ function App(): React.ReactElement {
               <span>{row.calls}</span>
               <span>{row.files}</span>
               <span>{formatUptime(row.startedAt)}</span>
+              <button type="button" className="act-kill" onClick={() => void kill(row)} title={t('act.kill')}>
+                ×
+              </button>
             </div>
           ))
         )}

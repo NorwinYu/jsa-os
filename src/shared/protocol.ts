@@ -11,7 +11,15 @@ export interface Manifest {
   version: string;
   window: { width: number; height: number; minWidth?: number; minHeight?: number };
   opens?: string[];
-  permissions?: { fs?: string[]; spawn?: boolean; settings?: boolean; net?: string[]; install?: boolean };
+  permissions?: {
+    fs?: string[];
+    spawn?: boolean;
+    settings?: boolean;
+    net?: string[];
+    install?: boolean;
+    /** Trusted system app: may inspect and stop other processes. */
+    system?: boolean;
+  };
 }
 
 export interface Rect {

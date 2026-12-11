@@ -231,7 +231,8 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
   });
 
   table.set('proc.kill', (proc, args) => {
-    if (proc.manifest.permissions?.spawn !== true) throw new SysError('EACCES', 'spawn is not permitted');
+    const system = proc.manifest.permissions?.system === true;
+    if (!system && proc.manifest.permissions?.spawn !== true) throw new SysError('EACCES', 'spawn is not permitted');
     const pid = argInt(args, 0, 'pid');
     kernel.kill(pid, 'killed');
     return undefined;

@@ -162,6 +162,7 @@ function App(): React.ReactElement {
     if (permissions.spawn === true) lines.push(t('set.permSpawn'));
     if ((permissions.net ?? []).length > 0) lines.push(`${t('set.permNet')}: ${(permissions.net ?? []).join(', ')}`);
     if (permissions.settings === true) lines.push(t('set.permSettings'));
+    if ((permissions as { system?: boolean }).system === true) lines.push(t('set.permSystem'));
     if (lines.length === 0) return true;
     const choice = await sys.dialog.message({
       title: t('store.permissionsTitle').replace('{name}', label),

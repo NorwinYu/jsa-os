@@ -61,6 +61,7 @@ export function validateManifest(raw: unknown): Manifest {
     const settings = permissions['settings'];
     const net = permissions['net'];
     const install = permissions['install'];
+    const system = permissions['system'];
     if (fs !== undefined && (!Array.isArray(fs) || fs.some((p) => typeof p !== 'string' || !p.startsWith('/')))) {
       throw new SysError('EINVAL', 'bad manifest.permissions.fs');
     }
@@ -76,7 +77,11 @@ export function validateManifest(raw: unknown): Manifest {
     if (install !== undefined && typeof install !== 'boolean') {
       throw new SysError('EINVAL', 'bad manifest.permissions.install');
     }
+    if (system !== undefined && typeof system !== 'boolean') {
+      throw new SysError('EINVAL', 'bad manifest.permissions.system');
+    }
     perms = {
+      system: system as boolean | undefined,
       fs: fs as string[] | undefined,
       spawn: spawn as boolean | undefined,
       settings: settings as boolean | undefined,
@@ -104,6 +109,7 @@ export function validateManifest(raw: unknown): Manifest {
       settings: perms?.settings ?? false,
       net: perms?.net ?? [],
       install: perms?.install ?? false,
+      system: perms?.system ?? false,
     },
   };
 }

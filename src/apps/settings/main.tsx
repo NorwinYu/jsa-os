@@ -13,7 +13,7 @@ interface AppInfo {
   version: string;
   bytes: number;
   opens: string[];
-  permissions?: { fs?: string[]; spawn?: boolean; net?: string[]; settings?: boolean };
+  permissions?: { fs?: string[]; spawn?: boolean; net?: string[]; settings?: boolean; system?: boolean };
 }
 
 function formatBytes(bytes: number): string {
@@ -632,6 +632,9 @@ function App() {
                 </span>
                 <span>
                   {t('set.permSettings')}: {app.permissions?.settings === true ? '✓' : '—'}
+                </span>
+                <span>
+                  {t('set.permSystem')}: {app.permissions?.system === true ? '✓' : '—'}
                 </span>
               </span>
             </div>
