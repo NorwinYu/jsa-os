@@ -10,6 +10,7 @@ import { createPiProvider } from './lib/pi-provider';
 import { createPiOpenAiProvider } from './lib/pi-openai';
 import { runTool, TOOL_SPECS } from './lib/tools';
 import type { ChatMessage } from './lib/types';
+import { documentLanguage, tr, type Language } from '../../shared/i18n';
 import './style.css';
 
 const CONFIG_FILE = '/home/.agent.json';
@@ -42,12 +43,19 @@ function App() {
   const [status, setStatus] = useState('');
   const [streamText, setStreamText] = useState('');
   const [mode, setMode] = useState<'tui' | 'chat'>('tui');
+  const [language, setLanguage] = useState<Language>(() => documentLanguage());
   const [sessionId, setSessionId] = useState(() => newSessionId());
   const [restoring, setRestoring] = useState(true);
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     installFetchBridge(sys.net);
+    const refresh = (): void => setLanguage(documentLanguage());
+    refresh();
+    const off = sys.on('theme.change', refresh);
+    return () => {
+      off();
+    };
   }, []);
 
   useEffect(() => {
@@ -178,35 +186,22 @@ function App() {
     const argument = rest.join(' ').trim();
     switch (command) {
       case 'help':
-        append({
-          role: 'system',
-          content: [
-            '/help            显示命令',
-            '/model <名字>     切换模型',
-            '/provider <名字>  切换模型来源（mock|pi|pi-deepseek|pi-openai|openai）',
-            '/tools           列出工具',
-            '/clear           清空对话',
-            '/new             新会话',
-            '/sessions        列出会话',
-            '/resume [id]     恢复最近（或指定）会话',
-            '/chat            切回图形界面',
-          ].join('\n'),
-        });
+        append({ role: 'system', content: tr(language, 'agent.help') });
         return true;
       case 'model':
         if (!argument) {
-          append({ role: 'system', content: `当前模型：${config.model}` });
+          append({ role: 'system', content: `${tr(language, 'agent.currentModel')}: ${config.model}` });
         } else {
           setConfig((previous) => ({ ...previous, model: argument }));
-          append({ role: 'system', content: `模型已切换为 ${argument}` });
+          append({ role: 'system', content: `${tr(language, 'agent.switchedModel')} ${argument}` });
         }
         return true;
       case 'provider':
         if (!argument) {
-          append({ role: 'system', content: `当前来源：${config.provider}` });
+          append({ role: 'system', content: `${tr(language, 'agent.currentProvider')}: ${config.provider}` });
         } else {
           setConfig((previous) => ({ ...previous, provider: argument as AgentConfig['provider'] }));
-          append({ role: 'system', content: `模型来源已切换为 ${argument}` });
+          append({ role: 'system', content: `${tr(language, 'agent.switchedProvider')} ${argument}` });
         }
         return true;
       case 'tools':
@@ -220,7 +215,7 @@ function App() {
         setMessages([]);
         setStreamText('');
         setSessionId(newSessionId());
-        append({ role: 'system', content: '已开始新会话' });
+        append({ role: 'system', content: tr(language, 'agent.newSession') });
         return true;
       case 'sessions': {
         const sessions = await listSessions();
@@ -228,7 +223,7 @@ function App() {
           role: 'system',
           content:
             sessions.length === 0
-              ? '还没有保存的会话'
+              ? tr(language, 'agent.noSessions')
               : sessions
                   .slice(0, 10)
                   .map(
@@ -245,18 +240,18 @@ function App() {
         );
         const target = sessions.find((session) => session.id === argument) ?? sessions[0];
         if (!target) {
-          append({ role: 'system', content: '没有可恢复的会话' });
+          append({ role: 'system', content: tr(language, 'agent.noSessionsToResume') });
           return true;
         }
         setSessionId(target.id);
-        setMessages([{ role: 'system', content: `已恢复会话 ${target.id}` }, ...target.messages]);
+        setMessages([{ role: 'system', content: `${tr(language, 'agent.resumed')} ${target.id}` }, ...target.messages]);
         return true;
       }
       case 'chat':
         setMode('chat');
         return true;
       default:
-        append({ role: 'system', content: `未知命令 /${command}，试试 /help` });
+        append({ role: 'system', content: `${tr(language, 'agent.unknownCommand')} /${command} — ${tr(language, 'agent.tryHelp')}` });
         return true;
     }
   };
@@ -309,20 +304,20 @@ function App() {
   return (
     <div className="ag">
       <header className="ag-head">
-        <span className="ag-title">智能体</span>
+        <span className="ag-title">{tr(language, 'agent.title')}</span>
         <span className="ag-status">{status}</span>
         <button type="button" className="ag-button" onClick={() => setMode(mode === 'tui' ? 'chat' : 'tui')}>
-          {mode === 'tui' ? '图形界面' : 'TUI'}
+          {mode === 'tui' ? tr(language, 'agent.showChat') : tr(language, 'agent.showTui')}
         </button>
         <button type="button" className="ag-button" onClick={() => setShowConfig((value) => !value)}>
-          {showConfig ? '收起设置' : '模型设置'}
+          {showConfig ? tr(language, 'agent.hideSettings') : tr(language, 'agent.settings')}
         </button>
       </header>
 
       {showConfig ? (
         <section className="ag-config">
           <label>
-            模型来源
+            {tr(language, 'agent.model')}来源
             <select
               className="ag-select"
               value={config.provider}
@@ -336,7 +331,7 @@ function App() {
             </select>
           </label>
           <label>
-            端点
+            {tr(language, 'agent.endpoint')}
             <input
               value={config.baseUrl}
               disabled={config.provider === 'mock' || config.provider === 'pi'}
@@ -344,7 +339,7 @@ function App() {
             />
           </label>
           <label>
-            模型
+            {tr(language, 'agent.model')}
             <input
               value={config.model}
               disabled={config.provider === 'mock' || config.provider === 'pi'}
@@ -352,7 +347,7 @@ function App() {
             />
           </label>
           <label>
-            密钥
+            {tr(language, 'agent.apiKey')}
             <input
               type="password"
               value={config.apiKey}
@@ -362,15 +357,15 @@ function App() {
           </label>
           <div className="ag-config-actions">
             <button type="button" className="ag-button is-primary" onClick={() => void saveConfig()}>
-              保存
+              {tr(language, 'agent.save')}
             </button>
             <button type="button" className="ag-button" onClick={() => void networkTest()}>
-              网络自检
+              {tr(language, 'agent.test')}
             </button>
             <button type="button" className="ag-button" onClick={() => void bridgeTest()}>
-              网络桥自检
+              {tr(language, 'agent.bridgeTest')}
             </button>
-            <span className="ag-warning">密钥明文保存，仅适合本机演示</span>
+            <span className="ag-warning">{tr(language, 'agent.keyWarning')}</span>
           </div>
         </section>
       ) : null}
@@ -380,8 +375,9 @@ function App() {
           <div className="tui-lines">
             {messages.length === 0 && streamText === '' ? (
               <div className="tui-dim">
-                Pi agent TUI · 输入任务，/help 查看命令
-                {'\n'}当前来源：{config.provider} · 模型：{config.model}
+                {tr(language, 'agent.tuiHint')}
+                {'\n'}
+                {tr(language, 'agent.currentProvider')}: {config.provider} · {tr(language, 'agent.statusModel')}: {config.model}
               </div>
             ) : null}
             {messages.map((bubble, index) => (
@@ -408,7 +404,7 @@ function App() {
               className="tui-input"
               value={input}
               rows={1}
-              placeholder="任务或 /命令"
+              placeholder={tr(language, 'agent.tuiPlaceholder')}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) return;
@@ -420,11 +416,13 @@ function App() {
             />
           </div>
           <div className="tui-status">
-            <span>{busy ? '● 运行中' : '○ 空闲'}</span>
+            <span>{busy ? `● ${tr(language, 'agent.running')}` : `○ ${tr(language, 'agent.idle')}`}</span>
             <span>{config.provider}</span>
             <span>{config.model}</span>
-            <span className="tui-dim">会话 {sessionId.slice(-8)}</span>
-            <span className="tui-dim">Ctrl+L 清屏 · /help 命令</span>
+            <span className="tui-dim">
+              {tr(language, 'agent.session')} {sessionId.slice(-8)}
+            </span>
+            <span className="tui-dim">{tr(language, 'agent.ctrlL')}</span>
           </div>
         </div>
       ) : (
@@ -432,7 +430,7 @@ function App() {
       <div className="ag-log" ref={logRef}>
         {messages.length === 0 && streamText === '' ? (
           <div className="ag-empty">
-            默认是“本地演示模型”，输入“写个文件”“读 欢迎.txt”“列目录”即可看到真实的系统调用。切换到 OpenAI 兼容并保存密钥后就是真模型驱动。
+            {tr(language, 'agent.empty')}
           </div>
         ) : (
           messages.map((bubble, index) => (
@@ -453,7 +451,7 @@ function App() {
       <footer className="ag-composer">
         <textarea
           value={input}
-          placeholder="给智能体一个任务，Enter 发送，Shift+Enter 换行"
+          placeholder={tr(language, 'agent.placeholder')}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
@@ -465,10 +463,10 @@ function App() {
         />
         <div className="ag-actions">
           <button type="button" className="ag-button" disabled={busy} onClick={() => void selfTest()}>
-            工具自检
+            {tr(language, 'agent.selfTest')}
           </button>
           <button type="button" className="ag-button is-primary" disabled={busy} onClick={() => void send()}>
-            发送
+            {tr(language, 'agent.send')}
           </button>
         </div>
       </footer>
