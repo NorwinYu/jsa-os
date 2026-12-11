@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import type { Manifest } from '../../shared/protocol';
 import { documentLanguage, tr } from '../../shared/i18n';
+import pinnedKey from '../../shared/store-public-key.json';
 import './style.css';
 
 const t = (key: string): string => tr(documentLanguage(), key);
@@ -250,8 +251,15 @@ function App(): React.ReactElement {
                 const response = await sys.net.fetch({ url: `${base}/index.json`, timeoutMs: 8000 });
                 if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
                 const parsed = JSON.parse(response.body) as { apps?: CatalogEntry[]; publicKey?: JsonWebKey };
+                const trusted = parsed.publicKey?.x === pinnedKey.x && parsed.publicKey?.kty === pinnedKey.kty;
+                if (!trusted) {
+                  setRemote([]);
+                  setRemotePublicKey(null);
+                  setNotice(t('store.untrustedKey'));
+                  return;
+                }
                 setRemote(Array.isArray(parsed.apps) ? parsed.apps : []);
-                setRemotePublicKey(parsed.publicKey ?? null);
+                setRemotePublicKey(pinnedKey as JsonWebKey);
                 setNotice(`${t('store.synced')}: ${parsed.apps?.length ?? 0}`);
               } catch (err) {
                 setNotice(`${t('store.syncFailed')}: ${err instanceof Error ? err.message : String(err)}`);

@@ -494,6 +494,7 @@ const DICT: Record<string, [string, string]> = {
   'pomo.breakHint': ['休息 5 分钟吧。', 'Take a 5 minute break.'],
   'pomo.breakDone': ['休息结束', 'Break finished'],
   'pomo.focusHint': ['开始下一个番茄。', 'Start the next pomodoro.'],
+  'store.untrustedKey': ['目录公钥与内置公钥不一致', 'Catalog public key does not match the pinned key'],
   'store.badSignature': ['签名校验失败，已取消安装', 'Signature check failed, install cancelled'],
   'store.hashMismatch': ['校验失败，已取消安装', 'Hash check failed, install cancelled'],
   'store.online': ['在线目录', 'Online catalog'],

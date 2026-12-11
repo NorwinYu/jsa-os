@@ -39,6 +39,20 @@ try {
   publicJwk = pair.publicKey.export({ format: 'jwk' });
 }
 
+// Pin the public key in the client: a catalog signed by another key is rejected
+// even if it carries a matching signature.
+const pinnedPath = path.join(root, 'src/shared/store-public-key.json');
+try {
+  const pinned = JSON.parse(await readFile(pinnedPath, 'utf8'));
+  if (pinned.x !== publicJwk.x) throw new Error('pinned store key does not match the signing key');
+} catch (err) {
+  if (err instanceof SyntaxError || err?.code === 'ENOENT') {
+    await writeFile(pinnedPath, JSON.stringify({ kty: publicJwk.kty, crv: publicJwk.crv, x: publicJwk.x }, null, 2) + '\n');
+  } else {
+    throw err;
+  }
+}
+
 for (const id of ids) {
   const src = path.join(appsDir, id);
   const out = path.join(outDir, id);
