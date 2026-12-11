@@ -65,6 +65,22 @@ const runTask = async (task: string): Promise<void> => {
   history.push({ role: 'user', content: task });
   const events: string[] = [];
   await drawHeader();
+  let pending = '';
+  let pumping = false;
+  let streamed = false;
+  const pump = (): void => {
+    if (pumping) return;
+    pumping = true;
+    void (async () => {
+      while (pending !== '') {
+        const chunk = pending;
+        pending = '';
+        streamed = true;
+        await sys.tty.write(ttyId, chunk);
+      }
+      pumping = false;
+    })();
+  };
   await runAgent(
     agent.provider,
     history,
@@ -72,9 +88,18 @@ const runTask = async (task: string): Promise<void> => {
     {
       onAssistant: (text) => events.push(text),
       onTool: (name, result) => events.push(cyan(`\u25cf ${name} \u2192 ${result.split('\n')[0]}`)),
+      onUpdate: (delta) => {
+        pending += delta;
+        pump();
+      },
     },
     runTool,
   );
+  if (pending !== '') {
+    await sys.tty.write(ttyId, pending);
+    pending = '';
+  }
+  if (streamed) await sys.tty.write(ttyId, '\n');
   for (const line of events) {
     await write(line);
     history.push({ role: 'assistant', content: line });
