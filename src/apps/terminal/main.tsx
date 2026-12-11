@@ -374,7 +374,7 @@ function App() {
   const history = useRef<string[]>([]);
   const historyAt = useRef(-1);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const promptRef = useRef<HTMLSpanElement>(null);
   const [caretX, setCaretX] = useState(0);
   const [caretIndex, setCaretIndex] = useState(0);
@@ -954,6 +954,7 @@ function App() {
     if (busy) return;
     const value = input;
     setInput('');
+    if (inputRef.current) inputRef.current.style.height = 'auto';
     const session = consoleRef.current;
     if (session) {
       if (value.trim() === 'exit') {
@@ -1009,17 +1010,23 @@ function App() {
         <span className="term-prompt" ref={promptRef}>
           {consoleSession ? 'console >' : `${cwd} $`}
         </span>
-        <span className="term-caret-block" style={{ left: caretX }} aria-hidden="true">
-          {input[caretIndex] ?? ' '}
-        </span>
-        <input
+        {input.includes('\n') ? null : (
+          <span className="term-caret-block" style={{ left: caretX }} aria-hidden="true">
+            {input[caretIndex] ?? ' '}
+          </span>
+        )}
+        <textarea
           ref={inputRef}
-          className="term-input"
+          className={`term-input${input.includes('\n') ? ' is-multiline' : ''}`}
           value={input}
+          rows={1}
           autoFocus
           spellCheck={false}
           onChange={(event) => {
             setInput(event.target.value);
+            const el = event.currentTarget;
+            el.style.height = 'auto';
+            el.style.height = `${Math.min(84, el.scrollHeight)}px`;
             requestAnimationFrame(updateCaret);
           }}
           onKeyUp={updateCaret}
@@ -1073,6 +1080,9 @@ function App() {
               return;
             }
             if (event.key === 'Enter') {
+              if (consoleRef.current && event.shiftKey) {
+                return;
+              }
               event.preventDefault();
               void submit();
               return;

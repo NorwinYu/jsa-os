@@ -51,7 +51,7 @@ body,
   position: relative;
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: flex-start;
   padding-top: 6px;
   border-top: 1px solid #2c2c2e;
 }
@@ -62,13 +62,20 @@ body,
 }
 
 .term-input {
-  caret-color: transparent;
   flex: 1;
   border: none;
   outline: none;
   background: transparent;
   color: #e5e5ea;
   font: inherit;
+  line-height: 1.45;
+  resize: none;
+  overflow: hidden;
+  caret-color: transparent;
+  padding: 0;
+}
+
+.term-input.is-multiline {
   caret-color: #30d158;
 }
 
