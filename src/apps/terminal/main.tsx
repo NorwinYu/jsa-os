@@ -294,6 +294,20 @@ const linesOf = (text: string): string[] => (text === '' ? [] : text.replace(/\n
 
 function App() {
   const [cwd, setCwd] = useState('/home');
+
+  // `open in terminal` passes the directory to start in.
+  useEffect(() => {
+    const start = sys.args[0];
+    if (typeof start !== 'string' || start === '') return;
+    void (async () => {
+      try {
+        const stat = await sys.fs.stat(start);
+        if (stat.type === 'dir') setCwd(start);
+      } catch {
+        // Ignore a missing directory.
+      }
+    })();
+  }, []);
   const [lines, setLines] = useState<Line[]>([
     {
       kind: 'out',

@@ -638,6 +638,10 @@ function App() {
   };
 
   // Keyboard: arrows, Enter, Ctrl+O, Delete/Backspace.
+  const openTerminalAt = (target: string): void => {
+    void sys.proc.spawn('terminal', [target]).catch(() => undefined);
+  };
+
   const openPreview = async (name: string): Promise<void> => {
     const path = join(cwd, name);
     const entry = sorted.find((item) => item.name === name);
@@ -1189,6 +1193,19 @@ function App() {
               >
                 {t('fm.openWith')}
               </button>
+              {menu.name && sorted.some((item) => item.name === menu.name && item.type === 'dir') ? (
+                <button
+                  type="button"
+                  className="menu-item"
+                  onClick={() => {
+                    const name = menu.name;
+                    setMenu(null);
+                    if (name) openTerminalAt(join(cwd, name));
+                  }}
+                >
+                  {t('fm.openTerminal')}
+                </button>
+              ) : null}
               {menu.name && selected.length === 1 && sorted.some((item) => item.name === menu.name && item.type === 'dir') ? (
                 <button type="button" className="menu-item" onClick={() => void installApp(menu.name as string)}>
                   {t('fm.installAsApp')}
@@ -1223,6 +1240,9 @@ function App() {
               </button>
               <button type="button" className="menu-item" onClick={() => void createNew('file')}>
                 {t('fm.newTextFile')}
+              </button>
+              <button type="button" className="menu-item" onClick={() => openTerminalAt(cwd)}>
+                {t('fm.openTerminal')}
               </button>
               <button type="button" className="menu-item" onClick={() => void pasteClipboard()}>
                 {t('fm.paste')}

@@ -383,6 +383,7 @@ const DICT: Record<string, [string, string]> = {
   'fm.restoreAuto': ['恢复自动选择', 'Restore automatic'],
   'fm.open': ['打开', 'Open'],
   'fm.rename': ['重命名', 'Rename'],
+  'fm.openTerminal': ['在终端中打开', 'Open in Terminal'],
   'fm.openWith': ['打开方式…', 'Open with…'],
   'fm.installAsApp': ['安装为应用', 'Install as app'],
   'fm.newTextFile': ['新建文本文件', 'New text file'],
