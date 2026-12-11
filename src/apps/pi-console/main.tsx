@@ -98,6 +98,7 @@ const runMain = async (): Promise<void> => {
   const loaded = await loadProvider();
   agent.provider = loaded.provider;
   agent.label = loaded.label;
+  await write('\u001b[2J\u001b[H');
   await write(green('pi (console)') + dim(` · ${agent.label} · 输入任务，exit 退出`));
   if (history.length > 0) await write(dim(`已恢复 ${history.length} 条历史消息`));
   for (;;) {

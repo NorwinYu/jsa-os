@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Screen } from './ansi';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import './style.css';
@@ -217,6 +218,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [consoleSession, setConsoleSession] = useState<{ pid: number; ttyId: number } | null>(null);
   const consoleRef = useRef<{ pid: number; ttyId: number } | null>(null);
+  const screenRef = useRef<Screen | null>(null);
 
   const cwdRef = useRef(cwd);
   cwdRef.current = cwd;
@@ -301,19 +303,15 @@ function App() {
           const text = await sys.tty.read(consoleSession.ttyId);
           if (stopped || !text) return;
           const parts = text.split('\n');
-          const clear = text.includes('\u001b[2J');
-          const next: Line[] = parts
-            .map((part) => part.replace(/\r$/, ''))
-            .filter((part) => part !== '')
-            .map((part) => {
-              const parsed = parseAnsi(part);
-              const plain = parsed.segments.map((segment) => segment.text).join('');
-              return { kind: 'out' as const, text: plain, segments: parsed.segments };
-            });
-          setLines((previous) => {
-            const base = clear ? [] : previous;
-            return next.length > 0 ? [...base, ...next] : base;
-          });
+          const screen = screenRef.current;
+          if (!screen) return;
+          screen.write(text);
+          const rows = screen.lines();
+          let last = rows.length - 1;
+          while (last > 0 && rows[last]?.text === '') last -= 1;
+          setLines(
+            rows.slice(0, last + 1).map((row) => ({ kind: 'out' as const, text: row.text, segments: row.segments })),
+          );
         } catch {
           setConsoleSession(null);
         }
@@ -407,6 +405,8 @@ function App() {
       case 'run': {
         const target = args[0];
         if (!target) throw new Error('用法：run <应用 id>');
+        screenRef.current = new Screen(110, 30);
+        setLines([]);
         const ttyId = await sys.tty.alloc();
         const pid = await sys.proc.spawn(target, [String(ttyId)]);
         setConsoleSession({ pid, ttyId });
@@ -414,6 +414,8 @@ function App() {
         return '';
       }
       case 'pi': {
+        screenRef.current = new Screen(110, 30);
+        setLines([]);
         const ttyId = await sys.tty.alloc();
         const pid = await sys.proc.spawn('pi-console', [String(ttyId)]);
         setConsoleSession({ pid, ttyId });
@@ -837,6 +839,7 @@ function App() {
         }
         await sys.tty.free(session.ttyId).catch(() => undefined);
         setConsoleSession(null);
+        screenRef.current = null;
         print('控制台程序已结束');
       } else if (value.trim() !== '') {
         await sys.tty.input(session.ttyId, `${value}\n`);
@@ -889,6 +892,7 @@ function App() {
                 }
                 await sys.tty.free(session.ttyId).catch(() => undefined);
                 setConsoleSession(null);
+                screenRef.current = null;
                 print('^C 已中断控制台程序');
               })();
               return;
