@@ -106,7 +106,30 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
                     shell.launch(app.id);
                   }}
                 >
-                  新建窗口
+                  {tr(language, 'dock.newWindow')}
+                </button>
+                {pids.length > 1 ? (
+                  <button
+                    type="button"
+                    className="menu-item"
+                    onClick={() => {
+                      setMenu(null);
+                      for (const pid of pids) shell.focusWindow(pid);
+                    }}
+                  >
+                    {tr(language, 'dock.showAll')}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="menu-item"
+                  onClick={() => {
+                    setMenu(null);
+                    kernel.updateSettings({ dock: kernel.settings.dock.filter((id) => id !== app.id) });
+                    void kernel.flushSettings();
+                  }}
+                >
+                  {tr(language, 'dock.remove')}
                 </button>
                 {pids.length > 0 ? (
                   <>
@@ -118,7 +141,7 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
                         for (const pid of pids) kernel.requestClose(pid);
                       }}
                     >
-                      退出
+                      {tr(language, 'dock.quit')}
                     </button>
                     <button
                       type="button"
@@ -128,7 +151,7 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
                         for (const pid of pids) kernel.kill(pid, 'killed');
                       }}
                     >
-                      强制退出
+                      {tr(language, 'dock.forceQuit')}
                     </button>
                   </>
                 ) : null}
