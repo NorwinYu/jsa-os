@@ -56,6 +56,8 @@ class FakeHost implements WindowHost {
   showCrash(): void {}
   toggleInspector(): void {}
   toggleFullscreen(): void {}
+
+  openSpotlight(): void {}
 }
 
 function attach(kernel: Kernel, pid: number): { port: MessagePort; next: () => Promise<ToContainer> } {

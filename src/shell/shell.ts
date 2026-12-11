@@ -30,6 +30,7 @@ export interface ShellState {
   inspectorVisible: boolean;
   fullscreen: boolean;
   locked: boolean;
+  spotlightOpen: boolean;
   language: Language;
   pin: string | null;
   wallpaper: string | null;
@@ -82,6 +83,7 @@ export class Shell implements WindowHost {
     inspectorVisible: true,
     fullscreen: false,
     locked: true,
+    spotlightOpen: false,
     language: 'zh',
     pin: null,
     wallpaper: null,
@@ -381,6 +383,10 @@ export class Shell implements WindowHost {
     const inspectorVisible = !this.state.inspectorVisible;
     this.patch({ inspectorVisible });
     this.kernel.updateSettings({ inspectorVisible });
+  }
+
+  openSpotlight(): void {
+    this.patch({ spotlightOpen: !this.state.spotlightOpen });
   }
 
   async toggleFullscreen(): Promise<void> {

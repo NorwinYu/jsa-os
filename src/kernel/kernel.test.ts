@@ -84,6 +84,8 @@ class FakeHost implements WindowHost {
     this.inspectorToggles += 1;
   }
 
+  openSpotlight(): void {}
+
   toggleFullscreen(): void {
     this.fullscreenToggles += 1;
   }

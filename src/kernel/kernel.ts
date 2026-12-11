@@ -1,6 +1,6 @@
 import { EventBus, type Bus } from '../shared/bus';
 import { SysError } from '../shared/errors';
-import { extname } from '../shared/path';
+import { extname, normalize } from '../shared/path';
 import { isAccentName } from '../shared/accent';
 import { isLanguage } from '../shared/i18n';
 import { isAllowedUrl, type NetRequest } from '../shared/net';
@@ -89,6 +89,7 @@ export class Kernel {
       focusWindow: (pid) => this.host.focusWindow(pid),
       toggleInspector: () => this.host.toggleInspector(),
       toggleFullscreen: () => this.host.toggleFullscreen(),
+      openSpotlight: () => this.host.openSpotlight(),
     });
 
     this.clock = new Clock(this.bus, () => {
@@ -492,6 +493,22 @@ export class Kernel {
     }
     this.bus.emit('images.change', pid, { id: manifest.id });
     return manifest;
+  }
+
+  /** The trusted shell opens a path without an app's permission checks (Spotlight). */
+  async openPathAsShell(path: string, parentPid = 0): Promise<number> {
+    const normalized = normalize(path);
+    const stat = await this.vfs.stat(null, normalized);
+    if (stat.type === 'dir') return this.spawn('files', [normalized], parentPid);
+
+    const extension = extname(normalized);
+    const manifests = await this.imageSource.list();
+    const candidates = manifests
+      .filter((manifest) => (manifest.opens ?? []).includes(extension))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    const chosen = candidates[0];
+    if (!chosen) throw new SysError('ENOAPP', `no app opens ${extension}`);
+    return this.spawn(chosen.id, [normalized], parentPid);
   }
 
   /** `proc.open`: pick an installed app for the path and start it (spec-kernel 7.1). */

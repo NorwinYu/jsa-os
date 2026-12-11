@@ -23,10 +23,21 @@ export interface MenubarProps {
   fullscreen: boolean;
   language: Language;
   unread: number;
+  onSearch: () => void;
   onOpenNotifications: () => void;
 }
 
-export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen, language, unread, onOpenNotifications }: MenubarProps) {
+export function Menubar({
+  bus,
+  shell,
+  appName,
+  inspectorVisible,
+  fullscreen,
+  language,
+  unread,
+  onSearch,
+  onOpenNotifications,
+}: MenubarProps) {
   const [now, setNow] = useState(() => new Date());
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -72,6 +83,15 @@ export function Menubar({ bus, shell, appName, inspectorVisible, fullscreen, lan
           onClick={() => void shell.toggleFullscreen()}
         >
           {fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
+        </button>
+        <button
+          type="button"
+          className="menubar-search"
+          onClick={onSearch}
+          title={`${tr(language, 'spot.search')} (Ctrl+Shift+Space)`}
+          aria-label={tr(language, 'spot.search')}
+        >
+          ⌕
         </button>
         <button
           type="button"

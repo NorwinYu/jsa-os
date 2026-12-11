@@ -7,12 +7,14 @@ export interface InputHooks {
   focusWindow(pid: number): void;
   toggleInspector(): void;
   toggleFullscreen(): void;
+  openSpotlight(): void;
 }
 
 /** Shortcuts the loader must swallow before the app sees them (spec-kernel 3.3). */
 export const GLOBAL_SHORTCUTS: readonly Shortcut[] = [
   { code: 'KeyM', ctrl: true, alt: true, shift: false, meta: false },
   { code: 'KeyF', ctrl: true, alt: true, shift: false, meta: false },
+  { code: 'Space', ctrl: true, alt: false, shift: true, meta: false },
 ];
 
 function matches(report: KeyReport, code: string): boolean {
@@ -43,6 +45,9 @@ export class InputDevice {
     if (!report.down) return;
     if (matches(report, 'KeyM')) this.hooks.toggleInspector();
     else if (matches(report, 'KeyF')) this.hooks.toggleFullscreen();
+    else if (report.code === 'Space' && report.ctrl && report.shift && !report.alt && !report.meta) {
+      this.hooks.openSpotlight();
+    }
   }
 
   pointer(report: PointerReport, source: 'shell' | 'container', pid: number): void {

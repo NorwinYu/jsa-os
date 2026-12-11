@@ -4,6 +4,7 @@ import { Boot } from './Boot';
 import { Dock } from './Dock';
 import { Inspector } from './Inspector';
 import { LockScreen } from './LockScreen';
+import { Spotlight } from './Spotlight';
 import { tr } from '../shared/i18n';
 import { Menubar } from './Menubar';
 import { MessageBox } from './dialogs/MessageBox';
@@ -33,6 +34,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [notes, setNotes] = useState<{ id: number; appId: string; title: string; body: string; at: number }[]>([]);
   const [unread, setUnread] = useState(0);
   const [centerOpen, setCenterOpen] = useState(false);
+
 
   useEffect(() => {
     const off = kernel.bus.subscribe((event) => {
@@ -193,6 +195,15 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 </div>
               ))}
             </div>
+            {state.spotlightOpen ? (
+              <Spotlight
+                kernel={kernel}
+                shell={shell}
+                apps={[...state.apps]}
+                language={state.language}
+                onClose={() => shell.openSpotlight()}
+              />
+            ) : null}
             {centerOpen ? (
               <div className="notify-center">
                 <div className="notify-center-head">
@@ -230,6 +241,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               language={state.language}
               appName={appName ?? tr(state.language, 'app.desktop')}
               unread={unread}
+              onSearch={() => shell.openSpotlight()}
               onOpenNotifications={() => {
                 setUnread(0);
                 setCenterOpen((value) => !value);

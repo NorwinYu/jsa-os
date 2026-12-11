@@ -16,4 +16,6 @@ export interface WindowHost {
   showCrash(appName: string, message: string): void;
   toggleInspector(): void;
   toggleFullscreen(): void;
+  /** Global search (Ctrl+Shift+Space), available whatever window has focus. */
+  openSpotlight(): void;
 }
