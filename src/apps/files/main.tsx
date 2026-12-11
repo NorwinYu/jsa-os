@@ -702,6 +702,34 @@ function App() {
         }
         return;
       }
+      if (event.altKey && !event.metaKey && !event.ctrlKey && event.code === 'KeyT') {
+        event.preventDefault();
+        const key = Date.now();
+        setTabs((previous) => [...previous, { key, cwd, history: [cwd], index: 0 }]);
+        setActiveTab(key);
+        setSelected([]);
+        return;
+      }
+      if (event.altKey && !event.metaKey && !event.ctrlKey && event.code === 'KeyW') {
+        event.preventDefault();
+        if (tabs.length > 1) {
+          const remaining = tabs.filter((item) => item.key !== active.key);
+          setTabs(remaining);
+          setActiveTab(remaining[0]?.key ?? 1);
+          setSelected([]);
+        }
+        return;
+      }
+      if (event.altKey && !event.metaKey && !event.ctrlKey && /^Digit[1-9]$/.test(event.code)) {
+        const index = Number(event.code.slice(5)) - 1;
+        const target = tabs[index];
+        if (target) {
+          event.preventDefault();
+          setActiveTab(target.key);
+          setSelected([]);
+        }
+        return;
+      }
       if (event.key === 'Delete' || event.key === 'Backspace') {
         if (selected.length > 0) {
           event.preventDefault();
