@@ -17,6 +17,8 @@ function App() {
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState('');
   const [query, setQuery] = useState('');
+  const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
+  const renameRef = useRef<HTMLInputElement>(null);
   const [matches, setMatches] = useState<Set<string>>(new Set());
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -128,6 +130,33 @@ function App() {
     }
   };
 
+  const startRename = (): void => {
+    const name = currentRef.current;
+    if (!name) return;
+    setRenaming({ original: name, value: name });
+    requestAnimationFrame(() => {
+      renameRef.current?.focus();
+      renameRef.current?.select();
+    });
+  };
+
+  const commitRename = async (): Promise<void> => {
+    const editor = renaming;
+    setRenaming(null);
+    if (!editor) return;
+    const name = editor.value.trim();
+    if (name === '' || name.includes('/') || name === editor.original) return;
+    try {
+      await sys.fs.rename(path.join(DIR, editor.original), path.join(DIR, name));
+      setCurrent(name);
+      currentRef.current = name;
+      await refresh();
+      void sys.win.setTitle(name);
+    } catch {
+      setStatus('重命名失败（可能已存在同名备忘录）');
+    }
+  };
+
   const create = async (): Promise<void> => {
     let index = 1;
     let name = '新建备忘录.txt';
@@ -212,6 +241,9 @@ function App() {
           <button type="button" onClick={() => void create()}>
             新建
           </button>
+          <button type="button" onClick={startRename} disabled={!current}>
+            重命名
+          </button>
           <button type="button" onClick={() => void remove()} disabled={!current}>
             删除
           </button>
@@ -244,7 +276,28 @@ function App() {
                 className={`notes-item${note.name === current ? ' is-active' : ''}`}
                 onClick={() => void open(note.name)}
               >
-                <span className="notes-name">{note.name}</span>
+                {renaming?.original === note.name ? (
+                  <input
+                    ref={renameRef}
+                    className="notes-rename"
+                    value={renaming.value}
+                    onChange={(event) => setRenaming({ ...renaming, value: event.target.value })}
+                    onClick={(event) => event.stopPropagation()}
+                    onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing) return;
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void commitRename();
+                      } else if (event.key === 'Escape') {
+                        event.preventDefault();
+                        setRenaming(null);
+                      }
+                    }}
+                    onBlur={() => void commitRename()}
+                  />
+                ) : (
+                  <span className="notes-name">{note.name}</span>
+                )}
                 <span className="notes-size">{note.size} B</span>
               </button>
             ))

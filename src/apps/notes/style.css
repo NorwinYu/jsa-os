@@ -108,6 +108,17 @@ body,
   color: #fff;
 }
 
+.notes-rename {
+  width: 100%;
+  padding: 1px 4px;
+  border: 1px solid #0a84ff;
+  border-radius: 4px;
+  background: #fff;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 12px;
+}
+
 .notes-name {
   font-size: 12.5px;
   overflow: hidden;
