@@ -83,6 +83,7 @@ function App() {
   const [showHidden, setShowHidden] = useState(false);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [bulk, setBulk] = useState<string | null>(null);
+  const [clipboard, setClipboard] = useState<{ mode: 'copy' | 'cut'; paths: string[] } | null>(null);
   const thumbCache = useRef<Map<string, string>>(new Map());
   const [history, setHistory] = useState<string[]>(['/home']);
   const [historyIndex, setHistoryIndex] = useState(0);
@@ -361,6 +362,51 @@ function App() {
     return base;
   };
 
+  const copyRecursive = async (src: string, dest: string): Promise<void> => {
+    const stat = await sys.fs.stat(src);
+    if (stat.type === 'dir') {
+      await sys.fs.mkdir(dest);
+      for (const entry of await sys.fs.readdir(src)) {
+        await copyRecursive(join(src, entry.name), join(dest, entry.name));
+      }
+      return;
+    }
+    await sys.fs.writeFile(dest, await sys.fs.readFile(src));
+  };
+
+  const markClipboard = (mode: 'copy' | 'cut'): void => {
+    if (selected.length === 0) return;
+    setClipboard({ mode, paths: selected.map((name) => join(cwd, name)) });
+    setNotice(mode === 'copy' ? `${t('fm.copied')} ${selected.length}` : `${t('fm.cutPending')} (${selected.length})`);
+  };
+
+  const pasteClipboard = async (): Promise<void> => {
+    if (!clipboard || clipboard.paths.length === 0) {
+      setNotice(t('fm.nothingToPaste'));
+      return;
+    }
+    try {
+      for (const src of clipboard.paths) {
+        const base = path.basename(src);
+        const target = join(cwd, base);
+        let dest = target;
+        try {
+          await sys.fs.stat(target);
+          dest = join(cwd, await uniqueName(base, (await sys.fs.stat(src)).type === 'dir'));
+        } catch {
+          // Target name is free.
+        }
+        if (clipboard.mode === 'cut') await sys.fs.rename(src, dest);
+        else await copyRecursive(src, dest);
+      }
+      setNotice(`${t('fm.pasted')} ${clipboard.paths.length}`);
+      if (clipboard.mode === 'cut') setClipboard(null);
+      void refresh();
+    } catch (err) {
+      setNotice(describe(err));
+    }
+  };
+
   const createNew = async (kind: 'dir' | 'file'): Promise<void> => {
     setMenu(null);
     try {
@@ -582,6 +628,21 @@ function App() {
       if (modifier && event.shiftKey && event.code === 'KeyH') {
         event.preventDefault();
         setShowHidden((value) => !value);
+        return;
+      }
+      if (modifier && event.code === 'KeyC') {
+        event.preventDefault();
+        markClipboard('copy');
+        return;
+      }
+      if (modifier && event.code === 'KeyX') {
+        event.preventDefault();
+        markClipboard('cut');
+        return;
+      }
+      if (modifier && event.code === 'KeyV') {
+        event.preventDefault();
+        void pasteClipboard();
         return;
       }
       if (modifier && event.code === 'KeyA') {
@@ -966,6 +1027,15 @@ function App() {
                   {t('fm.installAsApp')}
                 </button>
               ) : null}
+              <button type="button" className="menu-item" onClick={() => markClipboard('copy')}>
+                {t('fm.copy')}
+              </button>
+              <button type="button" className="menu-item" onClick={() => markClipboard('cut')}>
+                {t('fm.cut')}
+              </button>
+              <button type="button" className="menu-item" onClick={() => void pasteClipboard()}>
+                {t('fm.paste')}
+              </button>
               <button
                 type="button"
                 className="menu-item"
@@ -986,6 +1056,9 @@ function App() {
               </button>
               <button type="button" className="menu-item" onClick={() => void createNew('file')}>
                 {t('fm.newTextFile')}
+              </button>
+              <button type="button" className="menu-item" onClick={() => void pasteClipboard()}>
+                {t('fm.paste')}
               </button>
             </>
           )}
