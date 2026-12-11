@@ -10,6 +10,7 @@ function App() {
   const [zoom, setZoom] = useState(1);
   const [fit, setFit] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [siblings, setSiblings] = useState<string[]>([]);
 
   const areaRef = useRef<HTMLDivElement>(null);
   const urlRef = useRef<string | null>(null);
@@ -38,6 +39,32 @@ function App() {
     };
   }, []);
 
+  const index = current ? siblings.indexOf(current) : -1;
+
+  const refreshSiblings = async (target: string): Promise<void> => {
+    try {
+      const dir = path.dirname(target);
+      const entries = await sys.fs.readdir(dir);
+      setSiblings(
+        entries
+          .filter((entry) => entry.type === 'file' && /\.png$/i.test(entry.name))
+          .map((entry) => path.join(dir, entry.name))
+          .sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true })),
+      );
+    } catch {
+      setSiblings([]);
+    }
+  };
+
+  const navigate = (delta: number): void => {
+    if (siblings.length < 2) {
+      return;
+    }
+    const at = siblings.indexOf(current ?? '');
+    const next = siblings[(at + delta + siblings.length) % siblings.length];
+    if (next) void load(next);
+  };
+
   const load = async (target: string): Promise<void> => {
     try {
       const bytes = await sys.fs.readFile(target);
@@ -50,6 +77,7 @@ function App() {
       setFit(true);
       setError(null);
       void sys.win.setTitle(path.basename(target));
+      await refreshSiblings(target);
     } catch {
       setError('无法打开这个文件');
     }
@@ -97,6 +125,12 @@ function App() {
       } else if (event.key === '-') {
         event.preventDefault();
         zoomBy(0.8);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        navigate(-1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        navigate(1);
       } else if (event.key === '0') {
         event.preventDefault();
         showFit();
@@ -115,6 +149,13 @@ function App() {
       <div className="pv-toolbar">
         <button type="button" onClick={() => void open()}>
           打开
+        </button>
+        <span className="pv-sep" />
+        <button type="button" onClick={() => navigate(-1)} disabled={siblings.length < 2} aria-label="上一张">
+          ‹
+        </button>
+        <button type="button" onClick={() => navigate(1)} disabled={siblings.length < 2} aria-label="下一张">
+          ›
         </button>
         <span className="pv-sep" />
         <button type="button" onClick={showFit}>
@@ -159,7 +200,7 @@ function App() {
 
       <div className="pv-status">
         <span>{current ?? '未打开文件'}</span>
-        <span>{size.width > 0 ? `${size.width} × ${size.height}` : ''}</span>
+        <span>{index >= 0 ? `${index + 1}/${siblings.length} · ` : ''}{size.width > 0 ? `${size.width} × ${size.height}` : ''}</span>
         <span>{Math.round(zoom * 100)}%</span>
       </div>
     </div>
