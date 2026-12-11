@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { path, sys } from '@js-anything/sdk';
+import { sys } from '@js-anything/sdk';
+import { runAgent } from './lib/loop';
+import { createMockProvider } from './lib/mock';
+import { createOpenAiProvider } from './lib/openai';
+import { runTool, TOOL_SPECS } from './lib/tools';
+import type { ChatMessage } from './lib/types';
 import './style.css';
 
 const CONFIG_FILE = '/home/.agent.json';
@@ -9,106 +14,29 @@ interface AgentConfig {
   baseUrl: string;
   model: string;
   apiKey: string;
+  provider: 'mock' | 'openai';
 }
 
-const EMPTY_CONFIG: AgentConfig = { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: '' };
+const EMPTY_CONFIG: AgentConfig = {
+  baseUrl: 'https://api.openai.com/v1',
+  model: 'gpt-4o-mini',
+  apiKey: '',
+  provider: 'mock',
+};
 
-interface ChatMessage {
-  role: 'user' | 'assistant' | 'tool' | 'system';
+interface Bubble {
+  role: ChatMessage['role'];
   content: string;
 }
-
-interface ToolCall {
-  id: string;
-  function: { name: string; arguments: string };
-}
-
-const TOOL_SPECS = [
-  {
-    type: 'function',
-    function: {
-      name: 'read_file',
-      description: '读取一个文本文件',
-      parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'write_file',
-      description: '写入一个文本文件（覆盖）',
-      parameters: {
-        type: 'object',
-        properties: { path: { type: 'string' }, content: { type: 'string' } },
-        required: ['path', 'content'],
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'edit_file',
-      description: '把文件里的 old 文本替换成 new',
-      parameters: {
-        type: 'object',
-        properties: { path: { type: 'string' }, old: { type: 'string' }, new: { type: 'string' } },
-        required: ['path', 'old', 'new'],
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'install_app',
-      description: '把一个包含 manifest.json 和 main.js 的目录安装为应用',
-      parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'list_dir',
-      description: '列出目录内容',
-      parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
-    },
-  },
-];
-
-const runTool = async (name: string, args: Record<string, unknown>): Promise<string> => {
-  const target = typeof args['path'] === 'string' ? path.normalize(args['path']) : '';
-  switch (name) {
-    case 'read_file':
-      return await sys.fs.readText(target);
-    case 'write_file':
-      await sys.fs.writeText(target, String(args['content'] ?? ''));
-      return `已写入 ${target}`;
-    case 'edit_file': {
-      const before = await sys.fs.readText(target);
-      const old = String(args['old'] ?? '');
-      if (!old || !before.includes(old)) return '没有找到要替换的文本';
-      await sys.fs.writeText(target, before.replace(old, String(args['new'] ?? '')));
-      return `已修改 ${target}`;
-    }
-    case 'install_app': {
-      const manifest = await sys.images.install(target);
-      return `已安装应用 ${manifest.name}（${manifest.id}）`;
-    }
-    case 'list_dir': {
-      const entries = await sys.fs.readdir(target || '/home');
-      return entries.map((entry) => `${entry.type === 'dir' ? 'd' : '-'} ${entry.name}`).join('\n');
-    }
-    default:
-      return `未知工具 ${name}`;
-  }
-};
 
 function App() {
   const [config, setConfig] = useState<AgentConfig>(EMPTY_CONFIG);
   const [showConfig, setShowConfig] = useState(true);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<Bubble[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  const [streamText, setStreamText] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -116,8 +44,10 @@ function App() {
       try {
         const text = await sys.fs.readText(CONFIG_FILE);
         const parsed = JSON.parse(text) as Partial<AgentConfig>;
-        setConfig({ ...EMPTY_CONFIG, ...parsed });
-        if (parsed.apiKey) setShowConfig(false);
+        const parsedKey = (parsed as { apiKey?: unknown }).apiKey;
+        const safe = typeof parsedKey === 'string' && !parsedKey.includes('\\u0000') ? parsedKey : '';
+        setConfig({ ...EMPTY_CONFIG, ...parsed, apiKey: safe });
+        if (safe) setShowConfig(false);
       } catch {
         setConfig(EMPTY_CONFIG);
       }
@@ -126,9 +56,9 @@ function App() {
 
   useEffect(() => {
     logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
-  }, [messages]);
+  }, [messages, streamText]);
 
-  const append = (message: ChatMessage): void => setMessages((previous) => [...previous, message]);
+  const append = (bubble: Bubble): void => setMessages((previous) => [...previous, bubble]);
 
   const saveConfig = async (): Promise<void> => {
     try {
@@ -174,65 +104,51 @@ function App() {
     }
   };
 
+  const buildProvider = () => {
+    if (config.provider === 'openai') {
+      if (!config.apiKey) return null;
+      return createOpenAiProvider({ baseUrl: config.baseUrl, model: config.model, apiKey: config.apiKey });
+    }
+    return createMockProvider();
+  };
+
   const send = async (): Promise<void> => {
     const text = input.trim();
     if (text === '' || busy) return;
-    setInput('');
-    append({ role: 'user', content: text });
-    if (!config.apiKey) {
-      append({ role: 'assistant', content: '还没有配置模型密钥。可以先运“工具自检”验证文件工具，或在上方填写 OpenAI 兼容端点与密钥。' });
+    const provider = buildProvider();
+    if (!provider) {
+      append({ role: 'assistant', content: '还没有配置模型密钥。可以先用“本地演示模型”，或填写 OpenAI 兼容端点与密钥后保存。' });
       return;
     }
+    setInput('');
+    append({ role: 'user', content: text });
     setBusy(true);
-    setStatus('请求模型…');
+    setStatus(`请求 ${provider.label}…`);
+    setStreamText('');
     try {
-      const conversation: unknown[] = [
-        { role: 'system', content: '你是运行在 JS Anything 中的编程智能体，可以读写 /home 下的文件。' },
-        ...messages.map((message) => ({ role: message.role, content: message.content })),
+      const history: ChatMessage[] = [
+        ...messages
+          .filter((bubble) => bubble.role !== 'system')
+          .map((bubble) => ({ role: bubble.role, content: bubble.content })),
         { role: 'user', content: text },
       ];
-      for (let step = 0; step < 4; step += 1) {
-        const response = await sys.net.fetch({
-          url: `${config.baseUrl.replace(/\/$/, '')}/chat/completions`,
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
-          body: JSON.stringify({ model: config.model, messages: conversation, tools: TOOL_SPECS }),
-          timeoutMs: 60000,
-        });
-        if (response.status >= 400) {
-          append({ role: 'assistant', content: `模型返回 HTTP ${response.status}\n${response.body.slice(0, 400)}` });
-          break;
-        }
-        const data = JSON.parse(response.body) as {
-          choices?: { message?: { content?: string | null; tool_calls?: ToolCall[] } }[];
-        };
-        const message = data.choices?.[0]?.message;
-        if (!message) {
-          append({ role: 'assistant', content: '模型没有返回内容' });
-          break;
-        }
-        if (message.content) append({ role: 'assistant', content: message.content });
-        if (!message.tool_calls || message.tool_calls.length === 0) break;
-        conversation.push({ role: 'assistant', content: message.content ?? '', tool_calls: message.tool_calls });
-        for (const call of message.tool_calls) {
-          let args: Record<string, unknown> = {};
-          try {
-            args = JSON.parse(call.function.arguments || '{}') as Record<string, unknown>;
-          } catch {
-            args = {};
-          }
-          const result = await runTool(call.function.name, args).catch((err: unknown) =>
-            `错误：${err instanceof Error ? err.message : String(err)}`,
-          );
-          append({ role: 'tool', content: `${call.function.name} → ${result.slice(0, 2000)}` });
-          conversation.push({ role: 'tool', content: result.slice(0, 4000), tool_call_id: call.id });
-        }
-      }
-      setStatus('完成');
+      await runAgent(
+        provider,
+        history,
+        TOOL_SPECS,
+        {
+          onAssistant: (reply) => append({ role: 'assistant', content: reply }),
+          onTool: (name, result) => append({ role: 'tool', content: `${name} → ${result.slice(0, 2000)}` }),
+          onUpdate: (delta) => setStreamText((previous) => previous + delta),
+        },
+        runTool,
+      );
+      setStatus(`完成（${provider.label}）`);
     } catch (err) {
       append({ role: 'assistant', content: `请求失败：${err instanceof Error ? err.message : String(err)}` });
       setStatus('请求失败');
     } finally {
+      setStreamText('');
       setBusy(false);
     }
   };
@@ -250,18 +166,38 @@ function App() {
       {showConfig ? (
         <section className="ag-config">
           <label>
+            模型来源
+            <select
+              className="ag-select"
+              value={config.provider}
+              onChange={(event) => setConfig({ ...config, provider: event.target.value as AgentConfig['provider'] })}
+            >
+              <option value="mock">本地演示模型</option>
+              <option value="openai">OpenAI 兼容</option>
+            </select>
+          </label>
+          <label>
             端点
-            <input value={config.baseUrl} onChange={(event) => setConfig({ ...config, baseUrl: event.target.value })} />
+            <input
+              value={config.baseUrl}
+              disabled={config.provider === 'mock'}
+              onChange={(event) => setConfig({ ...config, baseUrl: event.target.value })}
+            />
           </label>
           <label>
             模型
-            <input value={config.model} onChange={(event) => setConfig({ ...config, model: event.target.value })} />
+            <input
+              value={config.model}
+              disabled={config.provider === 'mock'}
+              onChange={(event) => setConfig({ ...config, model: event.target.value })}
+            />
           </label>
           <label>
             密钥
             <input
               type="password"
               value={config.apiKey}
+              disabled={config.provider === 'mock'}
               onChange={(event) => setConfig({ ...config, apiKey: event.target.value })}
             />
           </label>
@@ -278,18 +214,24 @@ function App() {
       ) : null}
 
       <div className="ag-log" ref={logRef}>
-        {messages.length === 0 ? (
+        {messages.length === 0 && streamText === '' ? (
           <div className="ag-empty">
-            点“工具自检”验证文件工具，或填写模型后直接对话。文件读写都经过系统调用，监视面板里能看到。
+            默认是“本地演示模型”，输入“写个文件”“读 欢迎.txt”“列目录”即可看到真实的系统调用。切换到 OpenAI 兼容并保存密钥后就是真模型驱动。
           </div>
         ) : (
-          messages.map((message, index) => (
-            <div key={index} className={`ag-message is-${message.role}`}>
-              <span className="ag-role">{message.role}</span>
-              <pre className="ag-text">{message.content}</pre>
+          messages.map((bubble, index) => (
+            <div key={index} className={`ag-message is-${bubble.role}`}>
+              <span className="ag-role">{bubble.role}</span>
+              <pre className="ag-text">{bubble.content}</pre>
             </div>
           ))
         )}
+        {streamText !== '' ? (
+          <div className="ag-message is-assistant">
+            <span className="ag-role">assistant（流式）</span>
+            <pre className="ag-text">{streamText}</pre>
+          </div>
+        ) : null}
       </div>
 
       <footer className="ag-composer">
