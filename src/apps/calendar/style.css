@@ -121,3 +121,17 @@ body,
   font-size: 12px;
   text-align: center;
 }
+
+/* ---- dark theme ------------------------------------------------------- */
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='dark'] html, :root[data-theme='dark'] body, :root[data-theme='dark'] #root { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .cal { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .cal-nav { background: #3a3a3c; color: #f5f5f7; }
+:root[data-theme='dark'] .cal-nav:hover { background: #48484a; }
+:root[data-theme='dark'] .cal-today { background: #2c2c2e; color: #f5f5f7; border-color: #48484a; }
+:root[data-theme='dark'] .cal-day { color: #f5f5f7; }
+:root[data-theme='dark'] .cal-day:hover { background: #3a3a3c; }
+:root[data-theme='dark'] .cal-day.is-other { color: #636366; }
+:root[data-theme='dark'] .cal-day.is-today { color: #0a84ff; }
+:root[data-theme='dark'] .cal-weekdays { color: #8e8e93; }
+:root[data-theme='dark'] .cal-footer { color: #8e8e93; border-top-color: rgba(255, 255, 255, 0.08); }

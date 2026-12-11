@@ -3,7 +3,7 @@ import { MemoryDisk } from '../devices/disk';
 import { Kernel } from './kernel';
 import { DEFAULT_SETTINGS } from './settings';
 import type { WindowHost } from './window-host';
-import type { Manifest, ToContainer } from '../shared/protocol';
+import type { BootMessage, Manifest, ToContainer } from '../shared/protocol';
 
 const HELLO: Manifest = {
   id: 'hello',
@@ -289,6 +289,34 @@ describe('Kernel with a disk', () => {
     expect(text).toContain('"hello"');
     expect(text).toContain('.txt');
     expect(text).toContain('"theme": "dark"');
+  });
+
+  it('sends the current theme on boot and broadcasts changes', async () => {
+    kernel.updateSettings({ theme: 'dark' });
+    const pid = await kernel.spawn('hello', [], 0);
+
+    let port: MessagePort | undefined;
+    let boot: BootMessage | undefined;
+    kernel.containerLoaded(pid, {
+      postMessage: (message: unknown, _origin: string, transfer: MessagePort[]) => {
+        boot = message as BootMessage;
+        port = transfer[0];
+      },
+    } as unknown as Window);
+    expect(boot?.theme).toBe('dark');
+
+    const received: ToContainer[] = [];
+    (port as unknown as MessagePort).addEventListener('message', (event) => {
+      received.push((event as MessageEvent).data as ToContainer);
+    });
+    (port as unknown as MessagePort).postMessage({ type: 'ready' });
+    await sleep(20);
+
+    kernel.updateSettings({ theme: 'light' });
+    await sleep(20);
+    expect(received).toContainEqual(
+      expect.objectContaining({ type: 'event', event: 'theme.change', data: { theme: 'light' } }),
+    );
   });
 
   it('persists settings through /system/settings.json', async () => {

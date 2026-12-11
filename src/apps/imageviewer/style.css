@@ -116,3 +116,13 @@ body,
 .pv-status span:nth-child(2) {
   margin-left: auto;
 }
+
+/* ---- dark theme ------------------------------------------------------- */
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='dark'] html, :root[data-theme='dark'] body, :root[data-theme='dark'] #root { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .pv { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .pv-toolbar { background: #2c2c2e; border-bottom-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .pv-toolbar button { background: #3a3a3c; color: #f5f5f7; border-color: #48484a; }
+:root[data-theme='dark'] .pv-viewport { background: #141416; }
+:root[data-theme='dark'] .pv-status { background: #2c2c2e; color: #8e8e93; border-top-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .pv-zoom { color: #8e8e93; }

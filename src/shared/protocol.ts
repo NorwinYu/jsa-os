@@ -86,6 +86,7 @@ export interface BootMessage {
   js: string;
   css: string;
   shortcuts: Shortcut[];
+  theme: 'light' | 'dark';
 }
 
 export interface KeyReport {
@@ -116,7 +117,7 @@ export type ToKernel =
   | { type: 'syscall'; id: number; call: string; args: unknown[] }
   | { type: 'input'; input: ContainerInput };
 
-export type AppEventName = 'win.closeRequest' | 'win.focus' | 'win.blur' | 'fs.change';
+export type AppEventName = 'win.closeRequest' | 'win.focus' | 'win.blur' | 'fs.change' | 'theme.change';
 
 /** Kernel -> container. */
 export type ToContainer =

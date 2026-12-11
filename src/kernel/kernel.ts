@@ -326,6 +326,7 @@ export class Kernel {
       js: image.js,
       css: image.css,
       shortcuts: GLOBAL_SHORTCUTS.map((s) => ({ ...s })),
+      theme: this.settingsValue.theme,
     };
     // The container origin is null, so the target origin can only be '*'.
     target.postMessage(boot, '*', [channel.port2]);
@@ -496,7 +497,11 @@ export class Kernel {
     }
   }
 
-  private sendEvent(proc: Process, event: 'win.closeRequest' | 'win.focus' | 'win.blur' | 'fs.change', data: unknown): void {
+  private sendEvent(
+    proc: Process,
+    event: 'win.closeRequest' | 'win.focus' | 'win.blur' | 'fs.change' | 'theme.change',
+    data: unknown,
+  ): void {
     this.post(proc, { type: 'event', event, data });
   }
 
@@ -551,6 +556,11 @@ export class Kernel {
   updateSettings(patch: Partial<Settings>): void {
     this.settingsValue = { ...this.settingsValue, ...patch };
     this.bus.emit('settings.change', 0, { keys: Object.keys(patch) });
+    if (patch.theme) {
+      for (const proc of this.procs.list()) {
+        if (proc.state === 'running') this.sendEvent(proc, 'theme.change', { theme: patch.theme });
+      }
+    }
     if (!this.vfsImpl) return;
     if (this.settingsTimer !== null) clearTimeout(this.settingsTimer);
     this.settingsTimer = setTimeout(() => {

@@ -86,3 +86,14 @@ body {
 .te-status span:last-child {
   margin-left: auto;
 }
+
+/* ---- dark theme ------------------------------------------------------- */
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='dark'] html, :root[data-theme='dark'] body, :root[data-theme='dark'] #root { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .te { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .te-toolbar { background: #2c2c2e; border-bottom-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .te-button { background: #3a3a3c; color: #f5f5f7; }
+:root[data-theme='dark'] .te-button:disabled { color: #636366; }
+:root[data-theme='dark'] .te-path { color: #aeaeb2; }
+:root[data-theme='dark'] .te-area { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .te-status { background: #2c2c2e; color: #8e8e93; border-top-color: rgba(255, 255, 255, 0.08); }

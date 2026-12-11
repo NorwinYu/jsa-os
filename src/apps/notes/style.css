@@ -186,3 +186,19 @@ body,
   font-size: 12px;
   cursor: default;
 }
+
+/* ---- dark theme ------------------------------------------------------- */
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='dark'] html, :root[data-theme='dark'] body, :root[data-theme='dark'] #root { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .notes { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .notes-sidebar { background: #242426; border-right-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .notes-toolbar { border-bottom-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .notes-toolbar button { background: #3a3a3c; color: #f5f5f7; border-color: #48484a; }
+:root[data-theme='dark'] .notes-item { color: #f5f5f7; }
+:root[data-theme='dark'] .notes-item:hover { background: rgba(255, 255, 255, 0.06); }
+:root[data-theme='dark'] .notes-item.is-active { background: #0a84ff; color: #fff; }
+:root[data-theme='dark'] .notes-header { border-bottom-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .notes-status, :root[data-theme='dark'] .notes-empty { color: #8e8e93; }
+:root[data-theme='dark'] .notes-text { background: #1c1c1e; color: #f5f5f7; }
+:root[data-theme='dark'] .notes-placeholder { color: #8e8e93; }
+:root[data-theme='dark'] .notes-save:disabled { background: #3a3a3c; }

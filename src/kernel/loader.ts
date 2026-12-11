@@ -19,6 +19,13 @@ addEventListener('message', async function onBoot(e) {
   const boot = e.data;
   const port = e.ports[0];
   globalThis.__jsa = { pid: boot.pid, appId: boot.appId, args: boot.args, port: port };
+  document.documentElement.dataset.theme = boot.theme || 'light';
+  port.addEventListener('message', (event) => {
+    const data = event.data;
+    if (data && data.type === 'event' && data.event === 'theme.change') {
+      document.documentElement.dataset.theme = (data.data && data.data.theme) || 'light';
+    }
+  });
   installInputReporter(port, boot.shortcuts);
   if (boot.css) {
     const style = document.createElement('style');
