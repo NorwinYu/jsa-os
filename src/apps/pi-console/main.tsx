@@ -41,18 +41,13 @@ const loadProvider = async (): Promise<{ provider: ModelProvider; label: string 
   return { provider: createMockProvider(), label: '本地演示模型' };
 };
 
-let outputRow = 2;
-
 const write = async (text: string): Promise<void> => {
-  for (const part of text.split('\n')) {
-    await sys.tty.write(ttyId, `\u001b[${outputRow};1H\u001b[K${part}`);
-    outputRow += 1;
-  }
+  await sys.tty.write(ttyId, text.endsWith('\n') ? text : `${text}\n`);
 };
 
 const drawHeader = async (): Promise<void> => {
   const status = green('pi') + dim(` · ${agent.label} · 消息 ${history.length} · 输入任务，exit 退出`);
-  await sys.tty.write(ttyId, `\u001b[1;1H\u001b[K${status}`);
+  await sys.tty.write(ttyId, `\u001b[s\u001b[1;1H\u001b[K${status}\u001b[u`);
 };
 
 const saveHistory = async (): Promise<void> => {
@@ -110,7 +105,9 @@ const runMain = async (): Promise<void> => {
   const loaded = await loadProvider();
   agent.provider = loaded.provider;
   agent.label = loaded.label;
+  const size = await sys.tty.size(ttyId);
   await sys.tty.write(ttyId, '\u001b[2J');
+  await sys.tty.write(ttyId, `\u001b[2;${size.rows}r\u001b[2;1H`);
   await drawHeader();
   if (history.length > 0) await write(dim(`已恢复 ${history.length} 条历史消息`));
   for (;;) {

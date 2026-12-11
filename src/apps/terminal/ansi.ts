@@ -31,12 +31,17 @@ export class Screen {
   readonly rows: number;
   private grid: Cell[][];
   private cursor = { row: 0, col: 0 };
+  private saved = { row: 0, col: 0 };
   private color: string | undefined;
+  /** Scroll region, 0-based and inclusive. */
+  private top = 0;
+  private bottom: number;
 
   constructor(cols = 80, rows = 24) {
     this.cols = cols;
     this.rows = rows;
     this.grid = Array.from({ length: rows }, () => this.blankRow());
+    this.bottom = rows - 1;
   }
 
   private blankRow(): Cell[] {
@@ -53,6 +58,8 @@ export class Screen {
     this.grid = next;
     (this as unknown as { cols: number }).cols = cols;
     (this as unknown as { rows: number }).rows = rows;
+    this.top = 0;
+    this.bottom = rows - 1;
     this.cursor = { row: Math.min(this.cursor.row, rows - 1), col: Math.min(this.cursor.col, cols - 1) };
   }
 
@@ -61,13 +68,17 @@ export class Screen {
     this.cursor = { row: 0, col: 0 };
   }
 
+  private scrollUp(): void {
+    this.grid.splice(this.top, 1);
+    this.grid.splice(this.bottom, 0, this.blankRow());
+  }
+
   private newline(): void {
     this.cursor.col = 0;
     this.cursor.row += 1;
-    if (this.cursor.row >= this.rows) {
-      this.grid.shift();
-      this.grid.push(this.blankRow());
-      this.cursor.row = this.rows - 1;
+    if (this.cursor.row > this.bottom) {
+      this.scrollUp();
+      this.cursor.row = this.bottom;
     }
   }
 
@@ -75,10 +86,9 @@ export class Screen {
     if (this.cursor.col >= this.cols) {
       this.cursor.col = 0;
       this.cursor.row += 1;
-      if (this.cursor.row >= this.rows) {
-        this.grid.shift();
-        this.grid.push(this.blankRow());
-        this.cursor.row = this.rows - 1;
+      if (this.cursor.row > this.bottom) {
+        this.scrollUp();
+        this.cursor.row = this.bottom;
       }
     }
     const row = this.grid[this.cursor.row] as Cell[];
@@ -101,6 +111,24 @@ export class Screen {
       const row = Math.max(1, Number(parts[0] ?? '1') || 1) - 1;
       const col = Math.max(1, Number(parts[1] ?? '1') || 1) - 1;
       this.cursor = { row: Math.min(row, this.rows - 1), col: Math.min(col, this.cols - 1) };
+      return;
+    }
+    if (kind === 'r') {
+      const top = Math.max(1, Number(parts[0] ?? '1') || 1) - 1;
+      const bottom = Math.min(this.rows, Number(parts[1] ?? String(this.rows)) || this.rows) - 1;
+      if (top < bottom) {
+        this.top = top;
+        this.bottom = bottom;
+        this.cursor = { row: top, col: 0 };
+      }
+      return;
+    }
+    if (kind === 's') {
+      this.saved = { ...this.cursor };
+      return;
+    }
+    if (kind === 'u') {
+      this.cursor = { ...this.saved };
       return;
     }
     if (kind === 'J') {

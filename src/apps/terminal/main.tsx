@@ -407,20 +407,22 @@ function App() {
       case 'run': {
         const target = args[0];
         if (!target) throw new Error('用法：run <应用 id>');
-        screenRef.current = new Screen(110, 30);
+        const { cols, rows } = measureScreen();
+        screenRef.current = new Screen(cols, rows);
         setLines([]);
         const ttyId = await sys.tty.alloc();
-        await sys.tty.resize(ttyId, 110, 30);
+        await sys.tty.resize(ttyId, cols, rows);
         const pid = await sys.proc.spawn(target, [String(ttyId)]);
         setConsoleSession({ pid, ttyId });
         print(`已启动 ${target}（pid ${pid}，tty ${ttyId}），输入 exit 结束`);
         return '';
       }
       case 'pi': {
-        screenRef.current = new Screen(110, 30);
+        const { cols, rows } = measureScreen();
+        screenRef.current = new Screen(cols, rows);
         setLines([]);
         const ttyId = await sys.tty.alloc();
-        await sys.tty.resize(ttyId, 110, 30);
+        await sys.tty.resize(ttyId, cols, rows);
         const pid = await sys.proc.spawn('pi-console', [String(ttyId)]);
         setConsoleSession({ pid, ttyId });
         print(`pi 已在终端内启动（pid ${pid}，tty ${ttyId}），exit 退出`);
@@ -825,6 +827,13 @@ function App() {
     } catch {
       // A missing directory simply has nothing to complete.
     }
+  };
+
+  const measureScreen = (): { cols: number; rows: number } => {
+    const output = scrollRef.current;
+    const height = output?.clientHeight ?? 400;
+    const width = output?.clientWidth ?? 760;
+    return { cols: Math.max(40, Math.floor(width / 7.2)), rows: Math.max(6, Math.floor(height / 18) - 1) };
   };
 
   const submit = async (): Promise<void> => {

@@ -24,6 +24,25 @@ describe('Screen', () => {
     expect(screen.cursorPosition()).toEqual({ row: 0, col: 0 });
   });
 
+  it('keeps a scroll region fixed while output scrolls inside it', () => {
+    const screen = new Screen(10, 4);
+    screen.write('\u001b[1;1HHEADER');
+    screen.write('\u001b[2;4r');
+    screen.write('a\nb\nc\nd');
+    expect(screen.lines()[0]!.text).toBe('HEADER');
+    expect(screen.lines()[1]!.text).toBe('b');
+    expect(screen.lines()[2]!.text).toBe('c');
+    expect(screen.lines()[3]!.text).toBe('d');
+  });
+
+  it('saves and restores the cursor around a header redraw', () => {
+    const screen = new Screen(8, 3);
+    screen.write('abc\u001b[s');
+    screen.write('\u001b[1;1Hxy');
+    screen.write('\u001b[uZ');
+    expect(screen.lines()[0]!.text).toBe('xycZ');
+  });
+
   it('erases to the end of the line', () => {
     const screen = new Screen(6, 1);
     screen.write('abcdef');
