@@ -1,0 +1,88 @@
+.trash {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface, #fff);
+  color: var(--text, #1d1d1f);
+  font-size: 13px;
+}
+
+.trash-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+
+.trash-title {
+  font-weight: 600;
+}
+
+.trash-count {
+  color: var(--muted, #6b6b70);
+}
+
+.trash-button {
+  margin-left: auto;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.trash-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.trash-body {
+  flex: 1;
+  overflow: auto;
+}
+
+.trash-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
+
+.trash-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.trash-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trash-time {
+  color: var(--muted, #6b6b70);
+  font-size: 11px;
+}
+
+.trash-row .trash-button {
+  margin-left: 0;
+}
+
+.trash-empty {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--muted, #6b6b70);
+}
+
+.trash-foot {
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}

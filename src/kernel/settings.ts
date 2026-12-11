@@ -42,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
     'calendar',
     'clock',
     'settings',
+    'trash',
   ],
   windows: {},
   inspectorVisible: true,
@@ -57,10 +58,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export function parseSettings(text: string | null): Settings {
-  if (!text) return { ...DEFAULT_SETTINGS, dock: [...DEFAULT_SETTINGS.dock], windows: {} };
+  if (!text) return { ...DEFAULT_SETTINGS, windows: {} };
   try {
     const raw = JSON.parse(text) as unknown;
-    if (!isRecord(raw) || raw['version'] !== 1) return { ...DEFAULT_SETTINGS, dock: [...DEFAULT_SETTINGS.dock], windows: {} };
+    if (!isRecord(raw) || raw['version'] !== 1) return { ...DEFAULT_SETTINGS, windows: {} };
 
     const dock = Array.isArray(raw['dock']) && raw['dock'].every((id) => typeof id === 'string')
       ? (raw['dock'] as string[])
@@ -104,7 +105,7 @@ export function parseSettings(text: string | null): Settings {
       language,
     };
   } catch {
-    return { ...DEFAULT_SETTINGS, dock: [...DEFAULT_SETTINGS.dock], windows: {} };
+    return { ...DEFAULT_SETTINGS, windows: {} };
   }
 }
 

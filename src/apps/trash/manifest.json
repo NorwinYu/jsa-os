@@ -1,0 +1,9 @@
+{
+  "id": "trash",
+  "name": "回收站",
+  "nameEn": "Trash",
+  "version": "0.1.0",
+  "window": { "width": 560, "height": 420, "minWidth": 420, "minHeight": 300 },
+  "opens": [],
+  "permissions": { "fs": ["/home"], "spawn": false }
+}

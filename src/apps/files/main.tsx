@@ -558,7 +558,26 @@ function App() {
     if (choice !== 1) return;
 
     try {
-      for (const name of names) await removeTree(join(cwd, name));
+      const trashDir = '/home/.trash';
+      try {
+        await sys.fs.mkdir(trashDir);
+      } catch {
+        // Already there.
+      }
+      const indexPath = join(trashDir, '.index.json');
+      let index: { stored: string; original: string; at: number }[] = [];
+      try {
+        index = JSON.parse(await sys.fs.readText(indexPath)) as typeof index;
+      } catch {
+        index = [];
+      }
+      for (const name of names) {
+        const stored = `${Date.now()}-${index.length}-${name}`;
+        await sys.fs.rename(join(cwd, name), join(trashDir, stored));
+        index.push({ stored, original: join(cwd, name), at: Date.now() });
+      }
+      await sys.fs.writeText(indexPath, JSON.stringify(index, null, 2));
+      setNotice(`${t('trash.moved')} (${names.length})`);
       setSelected([]);
       await refresh();
     } catch (err) {
