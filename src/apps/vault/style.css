@@ -1,0 +1,140 @@
+.vault {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface, #fff);
+  color: var(--text, #1d1d1f);
+  font-size: 12px;
+}
+
+.vault-lock {
+  margin: auto;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.vault-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.vault-sub {
+  color: var(--muted, #6b6b70);
+  font-size: 11px;
+}
+
+.vault-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+
+.vault-head .vault-button {
+  margin-left: auto;
+}
+
+.vault-input {
+  height: 30px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 7px;
+  padding: 0 9px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+}
+
+.vault-button {
+  height: 30px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  padding: 0 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vault-error {
+  min-height: 16px;
+  color: #ff453a;
+  font-size: 11px;
+}
+
+.vault-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.vault-list {
+  width: 200px;
+  border-right: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+  overflow: auto;
+}
+
+.vault-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.06));
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.vault-entry.is-active {
+  background: rgba(10, 132, 255, 0.12);
+}
+
+.vault-entry-title {
+  font-weight: 600;
+}
+
+.vault-entry-user {
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}
+
+.vault-editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.vault-secret-row {
+  display: flex;
+  gap: 6px;
+}
+
+.vault-secret-row .vault-input {
+  flex: 1;
+}
+
+.vault-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.vault-empty {
+  padding: 24px 10px;
+  text-align: center;
+  color: var(--muted, #6b6b70);
+}
+
+.vault-foot {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}

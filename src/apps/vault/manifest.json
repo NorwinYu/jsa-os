@@ -1,0 +1,9 @@
+{
+  "id": "vault",
+  "name": "密码管理",
+  "nameEn": "Passwords",
+  "version": "0.1.0",
+  "window": { "width": 560, "height": 460, "minWidth": 420, "minHeight": 340 },
+  "opens": [],
+  "permissions": { "fs": ["/home"], "spawn": false }
+}

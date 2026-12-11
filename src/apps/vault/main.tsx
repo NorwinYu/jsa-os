@@ -1,0 +1,266 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { sys } from '@js-anything/sdk';
+import { documentLanguage, tr } from '../../shared/i18n';
+import './style.css';
+
+const t = (key: string): string => tr(documentLanguage(), key);
+const FILE = '/home/.vault.json';
+const ITERATIONS = 200_000;
+
+interface Entry {
+  id: string;
+  title: string;
+  username: string;
+  password: string;
+  note: string;
+}
+
+interface VaultFile {
+  version: 1;
+  salt: string;
+  iv: string;
+  data: string;
+}
+
+const toBase64 = (bytes: Uint8Array): string => {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+};
+
+const fromBase64 = (text: string): Uint8Array => {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+};
+
+const deriveKey = async (password: string, salt: Uint8Array): Promise<CryptoKey> => {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, [
+    'deriveKey',
+  ]);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: ITERATIONS, hash: 'SHA-256' },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+};
+
+const readVault = async (): Promise<VaultFile | null> => {
+  try {
+    const parsed = JSON.parse(await sys.fs.readText(FILE)) as VaultFile;
+    return parsed?.version === 1 ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const encryptEntries = async (entries: Entry[], password: string, salt: Uint8Array): Promise<VaultFile> => {
+  const key = await deriveKey(password, salt);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv as unknown as BufferSource },
+    key,
+    new TextEncoder().encode(JSON.stringify(entries)),
+  );
+  return { version: 1, salt: toBase64(salt), iv: toBase64(iv), data: toBase64(new Uint8Array(cipher)) };
+};
+
+const decryptEntries = async (vault: VaultFile, password: string): Promise<Entry[]> => {
+  const key = await deriveKey(password, fromBase64(vault.salt));
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromBase64(vault.iv) as unknown as BufferSource },
+    key,
+    fromBase64(vault.data) as unknown as BufferSource,
+  );
+  return JSON.parse(new TextDecoder().decode(plain)) as Entry[];
+};
+
+function App(): React.ReactElement {
+  const [vault, setVault] = useState<VaultFile | null>(null);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [password, setPassword] = useState('');
+  const [unlocked, setUnlocked] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [selected, setSelected] = useState<Entry | null>(null);
+  const [title, setTitle] = useState('');
+  const [username, setUsername] = useState('');
+  const [secret, setSecret] = useState('');
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    void (async () => {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        try {
+          setVault(await readVault());
+          return;
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
+    })();
+  }, []);
+
+  const persist = async (list: Entry[], master: string, salt: Uint8Array): Promise<void> => {
+    const file = await encryptEntries(list, master, salt);
+    await sys.fs.writeText(FILE, JSON.stringify(file, null, 2));
+    setVault(file);
+  };
+
+  const unlock = async (): Promise<void> => {
+    setError('');
+    if (vault === null) {
+      if (password.length < 6) {
+        setError(t('vault.weak'));
+        return;
+      }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      await persist([], password, salt);
+      setEntries([]);
+      setUnlocked(true);
+      setNotice(t('vault.created'));
+      return;
+    }
+    try {
+      const list = await decryptEntries(vault, password);
+      setEntries(list);
+      setUnlocked(true);
+    } catch {
+      setError(t('vault.wrong'));
+    }
+  };
+
+  const saveEntry = async (): Promise<void> => {
+    if (title.trim() === '') return;
+    const entry: Entry = {
+      id: selected?.id ?? `e${Date.now()}`,
+      title: title.trim(),
+      username: username.trim(),
+      password: secret,
+      note: note.trim(),
+    };
+    const list = selected ? entries.map((item) => (item.id === entry.id ? entry : item)) : [...entries, entry];
+    setEntries(list);
+    await persist(list, password, fromBase64(vault?.salt ?? ''));
+    setSelected(null);
+    setTitle('');
+    setUsername('');
+    setSecret('');
+    setNote('');
+    setNotice(t('vault.saved'));
+  };
+
+  const removeEntry = async (id: string): Promise<void> => {
+    const list = entries.filter((item) => item.id !== id);
+    setEntries(list);
+    await persist(list, password, fromBase64(vault?.salt ?? ''));
+    if (selected?.id === id) setSelected(null);
+  };
+
+  const lock = (): void => {
+    setUnlocked(false);
+    setEntries([]);
+    setPassword('');
+    setSelected(null);
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="vault">
+        <div className="vault-lock">
+          <div className="vault-title">{t('vault.title')}</div>
+          <div className="vault-sub">
+            {vault ? t('vault.enterMaster') : t('vault.setMaster')}
+          </div>
+          <input
+            className="vault-input"
+            type="password"
+            value={password}
+            autoFocus
+            placeholder={t('vault.password')}
+            onChange={(event) => setPassword(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void unlock();
+            }}
+          />
+          <button type="button" className="vault-button" onClick={() => void unlock()}>
+            {vault ? t('vault.unlock') : t('vault.create')}
+          </button>
+          <div className="vault-error">{error || (vault ? '' : t('vault.hint'))}</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="vault">
+      <header className="vault-head">
+        <span className="vault-title">{t('vault.title')}</span>
+        <button type="button" className="vault-button" onClick={lock}>
+          {t('vault.lock')}
+        </button>
+      </header>
+
+      <div className="vault-body">
+        <div className="vault-list">
+          {entries.length === 0 ? <div className="vault-empty">{t('vault.empty')}</div> : null}
+          {entries.map((entry) => (
+            <button
+              type="button"
+              key={entry.id}
+              className={`vault-entry${selected?.id === entry.id ? ' is-active' : ''}`}
+              onClick={() => {
+                setSelected(entry);
+                setTitle(entry.title);
+                setUsername(entry.username);
+                setSecret(entry.password);
+                setNote(entry.note);
+              }}
+            >
+              <span className="vault-entry-title">{entry.title}</span>
+              <span className="vault-entry-user">{entry.username}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="vault-editor">
+          <input className="vault-input" value={title} placeholder={t('vault.site')} onChange={(event) => setTitle(event.target.value)} />
+          <input className="vault-input" value={username} placeholder={t('vault.username')} onChange={(event) => setUsername(event.target.value)} />
+          <div className="vault-secret-row">
+            <input className="vault-input" value={secret} placeholder={t('vault.secret')} onChange={(event) => setSecret(event.target.value)} />
+            <button
+              type="button"
+              className="vault-button"
+              onClick={() => {
+                void sys.clipboard.write(secret).then(() => setNotice(t('vault.copied'))).catch(() => undefined);
+              }}
+            >
+              {t('vault.copy')}
+            </button>
+          </div>
+          <input className="vault-input" value={note} placeholder={t('vault.note')} onChange={(event) => setNote(event.target.value)} />
+          <div className="vault-actions">
+            <button type="button" className="vault-button" onClick={() => void saveEntry()}>
+              {selected ? t('vault.update') : t('vault.add')}
+            </button>
+            {selected ? (
+              <button type="button" className="vault-button" onClick={() => void removeEntry(selected.id)}>
+                {t('vault.delete')}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <footer className="vault-foot">{notice || t('vault.foot')}</footer>
+    </div>
+  );
+}
+
+const root = document.getElementById('root');
+if (!root) throw new Error('#root is missing');
+createRoot(root).render(<App />);
