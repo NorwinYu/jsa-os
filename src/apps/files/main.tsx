@@ -74,7 +74,13 @@ function clampMenu(x: number, y: number, name: string | null): { x: number; y: n
 }
 
 function App() {
-  const [cwd, setCwd] = useState('/home');
+  const [tabs, setTabs] = useState<{ key: number; cwd: string }[]>([{ key: 1, cwd: '/home' }]);
+  const [activeTab, setActiveTab] = useState(1);
+  const active = tabs.find((tab) => tab.key === activeTab) ?? tabs[0] ?? { key: 1, cwd: '/home' };
+  const cwd = active.cwd;
+  const setCwd = (next: string): void => {
+    setTabs((previous) => previous.map((tab) => (tab.key === active.key ? { ...tab, cwd: next } : tab)));
+  };
   const [entries, setEntries] = useState<DirEntry[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -727,6 +733,45 @@ function App() {
 
   return (
     <div className="fm" onContextMenu={(event) => event.preventDefault()}>
+      <div className="fm-tabs">
+        {tabs.map((tab) => (
+          <div key={tab.key} className={`fm-tab${tab.key === active.key ? ' is-active' : ''}`}>
+            <button type="button" className="fm-tab-label" onClick={() => {
+              setActiveTab(tab.key);
+              setSelected([]);
+            }}>
+              {tab.cwd === '/' ? t('fm.disk') : (tab.cwd.split('/').filter(Boolean).pop() ?? t('fm.disk'))}
+            </button>
+            {tabs.length > 1 ? (
+              <button
+                type="button"
+                className="fm-tab-close"
+                aria-label={t('fm.closeTab')}
+                onClick={() => {
+                  const remaining = tabs.filter((item) => item.key !== tab.key);
+                  setTabs(remaining);
+                  if (active.key === tab.key) setActiveTab(remaining[0]?.key ?? 1);
+                }}
+              >
+                ×
+              </button>
+            ) : null}
+          </div>
+        ))}
+        <button
+          type="button"
+          className="fm-tab-add"
+          aria-label={t('fm.newTab')}
+          onClick={() => {
+            const key = Date.now();
+            setTabs((previous) => [...previous, { key, cwd }]);
+            setActiveTab(key);
+            setSelected([]);
+          }}
+        >
+          +
+        </button>
+      </div>
       <div className="fm-toolbar">
         <button type="button" className="fm-nav" disabled={historyIndex <= 0} onClick={back} title={t('fm.back')}>
           ‹

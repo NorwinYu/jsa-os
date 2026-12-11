@@ -9382,6 +9382,8 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"trash.emptyConfirm": ["要清空回收站吗？", "Empty the trash?"],
 	"trash.emptyHint": ["里面的项目将无法恢复。", "Items inside cannot be recovered."],
 	"trash.moved": ["已移到回收站", "Moved to Trash"],
+	"fm.newTab": ["新建标签页", "New tab"],
+	"fm.closeTab": ["关闭标签页", "Close tab"],
 	"fm.copy": ["复制", "Copy"],
 	"fm.cut": ["剪切", "Cut"],
 	"fm.paste": ["粘贴", "Paste"],
