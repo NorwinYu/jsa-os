@@ -1083,6 +1083,14 @@ function App() {
                 setInput(value.slice(0, cursor));
                 return;
               }
+              if (event.altKey && event.key === 'Backspace') {
+                event.preventDefault();
+                const head = value.slice(0, cursor).replace(/\s*\S*$/, '');
+                const next = head + value.slice(cursor);
+                setInput(next);
+                requestAnimationFrame(() => target.setSelectionRange(head.length, head.length));
+                return;
+              }
             }
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
               event.preventDefault();
