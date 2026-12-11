@@ -38,6 +38,9 @@ function App(): React.ReactElement {
   const [notice, setNotice] = useState('');
   const [installPath, setInstallPath] = useState('/home/demo-app');
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
+  const [remoteUrl, setRemoteUrl] = useState('');
+  const [remote, setRemote] = useState<CatalogEntry[]>([]);
+  const [remoteBusy, setRemoteBusy] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
   const language = documentLanguage();
 
@@ -218,6 +221,37 @@ function App(): React.ReactElement {
       <header className="store-head">
         <span className="store-title">{t('store.title')}</span>
         <input
+          className="store-url"
+          value={remoteUrl}
+          spellCheck={false}
+          onChange={(event) => setRemoteUrl(event.target.value)}
+          placeholder={t('store.catalogUrl')}
+        />
+        <button
+          type="button"
+          className="store-button"
+          disabled={remoteBusy || remoteUrl.trim() === ''}
+          onClick={() => {
+            void (async () => {
+              setRemoteBusy(true);
+              try {
+                const base = remoteUrl.trim().replace(/\/+$/, '');
+                const response = await sys.net.fetch({ url: `${base}/index.json`, timeoutMs: 8000 });
+                if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
+                const parsed = JSON.parse(response.body) as { apps?: CatalogEntry[] };
+                setRemote(Array.isArray(parsed.apps) ? parsed.apps : []);
+                setNotice(`${t('store.synced')}: ${parsed.apps?.length ?? 0}`);
+              } catch (err) {
+                setNotice(`${t('store.syncFailed')}: ${err instanceof Error ? err.message : String(err)}`);
+              } finally {
+                setRemoteBusy(false);
+              }
+            })();
+          }}
+        >
+          {t('store.sync')}
+        </button>
+        <input
           className="store-path"
           value={installPath}
           spellCheck={false}
@@ -246,6 +280,74 @@ function App(): React.ReactElement {
                   </div>
                 </div>
               ))}
+          </div>
+        </div>
+      ) : null}
+      {remote.length > 0 ? (
+        <div className="store-recommended">
+          <div className="store-section">{t('store.online')}</div>
+          <div className="store-recommended-row">
+            {remote.map((entry) => {
+              const installed = !missing.includes(entry.id);
+              return (
+                <div key={`remote-${entry.id}`} className="store-card store-card-rec">
+                  <div className="store-name">{language === 'en' ? entry.nameEn : entry.name}</div>
+                  <div className="store-meta">{language === 'en' ? entry.descriptionEn : entry.description}</div>
+                  <div className="store-actions">
+                    <button
+                      type="button"
+                      className="store-button"
+                      disabled={installed}
+                      onClick={() => {
+                        void (async () => {
+                          setRemoteBusy(true);
+                          try {
+                            const base = remoteUrl.trim().replace(/\/+$/, '');
+                            const dir = `/system/store/${entry.id}`;
+                            try {
+                              await sys.fs.mkdir('/system/store');
+                            } catch {
+                              // Already there.
+                            }
+                            try {
+                              await sys.fs.mkdir(dir);
+                            } catch {
+                              // Already there.
+                            }
+                            for (const file of ['manifest.json', 'main.js', 'style.css', 'icon.svg']) {
+                              const response = await sys.net.fetch({ url: `${base}/${entry.id}/${file}`, timeoutMs: 15000 });
+                              if (response.status !== 200) continue;
+                              await sys.fs.writeText(`${dir}/${file}`, response.body);
+                            }
+                            if (!(await confirmPermissions(dir, language === 'en' ? entry.nameEn : entry.name))) {
+                              setNotice(`${t('store.cancelled')}: ${entry.id}`);
+                              return;
+                            }
+                            await sys.images.install(dir);
+                            try {
+                              const list = JSON.parse(await sys.fs.readText('/system/disabled.json')) as string[];
+                              if (Array.isArray(list) && list.includes(entry.id)) {
+                                await sys.fs.writeText('/system/disabled.json', JSON.stringify(list.filter((id) => id !== entry.id), null, 2));
+                              }
+                            } catch {
+                              // Nothing disabled.
+                            }
+                            setNotice(`${t('store.installed')}: ${entry.id}`);
+                            await refresh();
+                          } catch (err) {
+                            setNotice(`${t('store.installFailed')}: ${err instanceof Error ? err.message : String(err)}`);
+                          } finally {
+                            setRemoteBusy(false);
+                          }
+                        })();
+                      }}
+                    >
+                      {installed ? t('store.installedBadge') : t('store.install')}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : null}

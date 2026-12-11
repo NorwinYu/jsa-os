@@ -105,3 +105,13 @@
   min-width: 240px;
   border-style: dashed;
 }
+
+.store-url {
+  width: 240px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  background: transparent;
+  color: inherit;
+}

@@ -18,6 +18,10 @@
     ],
     "spawn": true,
     "settings": true,
-    "install": true
+    "install": true,
+    "net": [
+      "localhost",
+      "127.0.0.1"
+    ]
   }
 }
