@@ -1,4 +1,5 @@
 import { sys } from '@js-anything/sdk';
+import { documentLanguage, tr } from '../../shared/i18n';
 import type { ChatMessage } from '../agent/lib/types';
 import { createMockProvider } from '../agent/lib/mock';
 import { createOpenAiProvider } from '../agent/lib/openai';
@@ -14,6 +15,7 @@ const HISTORY_FILE = '/home/.pi-console-history.json';
 const cyan = (text: string): string => `\u001b[36m${text}\u001b[0m`;
 const green = (text: string): string => `\u001b[32m${text}\u001b[0m`;
 const dim = (text: string): string => `\u001b[90m${text}\u001b[0m`;
+const t = (key: string): string => tr(documentLanguage(), key);
 
 interface AgentConfig {
   provider?: string;
@@ -38,7 +40,7 @@ const loadProvider = async (): Promise<{ provider: ModelProvider; label: string 
     const message = err instanceof Error ? err.message : String(err);
     if (!message.includes('ENOENT')) await write(dim(`[config] 读取失败：${message}`));
   }
-  return { provider: createMockProvider(), label: '本地演示模型' };
+  return { provider: createMockProvider(), label: t('agent.mockHint') };
 };
 
 const write = async (text: string): Promise<void> => {
@@ -46,7 +48,8 @@ const write = async (text: string): Promise<void> => {
 };
 
 const drawHeader = async (): Promise<void> => {
-  const status = green('pi') + dim(` · ${agent.label} · 消息 ${history.length} · 输入任务，exit 退出`);
+  const status =
+    green('pi') + dim(` · ${agent.label} · ${t('console.messages')} ${history.length} · ${t('console.hint')}`);
   await sys.tty.write(ttyId, `\u001b[s\u001b[1;1H\u001b[K${status}\u001b[u`);
 };
 
@@ -80,7 +83,92 @@ const runTask = async (task: string): Promise<void> => {
   await saveHistory();
 };
 
-const agent = { provider: createMockProvider() as ModelProvider, label: '本地演示模型' };
+const agent = {
+  provider: createMockProvider() as ModelProvider,
+  label: '本地演示模型',
+  kind: 'mock' as 'mock' | 'openai',
+  model: '',
+  config: null as AgentConfig | null,
+};
+
+const makeRealProvider = (config: AgentConfig): ModelProvider =>
+  createOpenAiProvider({
+    baseUrl: config.baseUrl || 'https://api.deepseek.com',
+    model: config.model || 'deepseek-flash',
+    apiKey: config.apiKey ?? '',
+  });
+
+const switchProvider = async (kind: 'mock' | 'openai', model?: string): Promise<string> => {
+  if (kind === 'mock') {
+    agent.provider = createMockProvider();
+    agent.kind = 'mock';
+    agent.label = t('agent.mockHint');
+    return `${t('agent.currentProvider')}: mock`;
+  }
+  const config = agent.config;
+  if (!config?.apiKey) return 'No API key saved: open Settings → Agent first.';
+  const next = { ...config, model: model ?? config.model ?? 'deepseek-flash' };
+  agent.config = next;
+  agent.provider = makeRealProvider(next);
+  agent.kind = 'openai';
+  agent.model = next.model;
+  agent.label = `openai · ${next.model}`;
+  return `${t('agent.currentProvider')}: openai · ${next.model}`;
+};
+
+const handleCommand = async (line: string): Promise<boolean> => {
+  const [raw, ...rest] = line.slice(1).split(' ');
+  const argument = rest.join(' ').trim();
+  switch (raw) {
+    case 'help':
+      await write(
+        [
+          '/help            show commands',
+          '/model <name>    switch model (real provider)',
+          '/provider <kind> mock | openai',
+          '/clear           clear the transcript',
+          '/status          show provider and history size',
+        ].join('\n'),
+      );
+      return true;
+    case 'clear':
+      history.length = 0;
+      await sys.tty.write(ttyId, '\u001b[2J');
+      await drawHeader();
+      return true;
+    case 'model': {
+      if (!argument) {
+        await write(`${t('agent.currentModel')}: ${agent.model || '(mock)'}`);
+        return true;
+      }
+      const message = await switchProvider('openai', argument);
+      await write(message);
+      await drawHeader();
+      return true;
+    }
+    case 'provider': {
+      if (!argument) {
+        await write(`${t('agent.currentProvider')}: ${agent.kind}`);
+        return true;
+      }
+      if (argument !== 'mock' && argument !== 'openai') {
+        await write('provider must be mock or openai');
+        return true;
+      }
+      const message = await switchProvider(argument);
+      await write(message);
+      await drawHeader();
+      return true;
+    }
+    case 'status':
+      await write(`${t('agent.currentProvider')}: ${agent.kind} · ${agent.label} · ${history.length} messages`);
+      return true;
+    default:
+      await write(`${t('agent.unknownCommand')} /${raw} — ${t('agent.tryHelp')}`);
+      return true;
+  }
+};
+
 
 const main = async (): Promise<void> => {
   try {
@@ -109,13 +197,17 @@ const runMain = async (): Promise<void> => {
   await sys.tty.write(ttyId, '\u001b[2J');
   await sys.tty.write(ttyId, `\u001b[2;${size.rows}r\u001b[2;1H`);
   await drawHeader();
-  if (history.length > 0) await write(dim(`已恢复 ${history.length} 条历史消息`));
+  if (history.length > 0) await write(dim(`${t('console.restored')} ${history.length} ${t('console.messages')}`));
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 120));
     const input = await sys.tty.readInput(ttyId);
     for (const raw of input.split('\n')) {
       const line = raw.replace(/\r$/, '');
       if (line === '') continue;
+      if (line.startsWith('/')) {
+        await handleCommand(line);
+        continue;
+      }
       if (line === 'exit') {
         await write('bye');
         await sys.proc.exit(0);
