@@ -106,6 +106,8 @@ const runTask = async (task: string): Promise<void> => {
   }
   await drawHeader();
   await saveHistory();
+  const summary = events[events.length - 1] ?? '';
+  void sys.notify(t('notify.taskDone'), (summary.split('\n')[0] ?? '').slice(0, 80)).catch(() => undefined);
 };
 
 const agent = {

@@ -502,6 +502,7 @@ function App() {
     try {
       const manifest = await sys.images.install(join(cwd, name));
       setNotice(`${t('fm.installed')}「${manifest.name}」`);
+      void sys.notify(t('notify.appInstalled'), manifest.name).catch(() => undefined);
       await load(cwd);
     } catch (err) {
       setNotice(err instanceof Error ? `${t('fm.installFailed')}：${err.message}` : t('fm.installFailed'));
