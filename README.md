@@ -22,6 +22,7 @@ npm run dev
 | `npm run build:apps` | 只重新构建 `src/apps` 下的应用镜像 |
 | `npm run typecheck` | TypeScript 类型检查 |
 | `npm test` | 单元测试（Vitest） |
+| `node scripts/smoke-apps.mjs` | 应用冒烟测试：需要先启动 `vite preview` 和带 CDP 的 Chrome（见脚本注释） |
 
 修改 `src/apps` 里的应用后需要重新运行 `npm run build:apps` 并刷新页面，系统发现镜像哈希变化后会重新安装。
 
