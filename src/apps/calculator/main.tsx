@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { sys } from '@js-anything/sdk';
 import './style.css';
 
 interface Key {
@@ -7,6 +8,14 @@ interface Key {
   kind: 'num' | 'op' | 'fn' | 'eq';
   span?: number;
   action: string;
+}
+
+const HISTORY_FILE = '/home/计算器历史.json';
+const HISTORY_LIMIT = 50;
+
+interface HistoryEntry {
+  expression: string;
+  result: string;
 }
 
 const KEYS: Key[] = [
@@ -114,10 +123,44 @@ function App() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
-  const [history, setHistory] = useState<{ expression: string; result: string }[]>([]);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
 
   const stateRef = useRef({ expression, result, settled });
   stateRef.current = { expression, result, settled };
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const text = await sys.fs.readText(HISTORY_FILE);
+        const parsed = JSON.parse(text) as unknown;
+        if (Array.isArray(parsed)) {
+          const entries = parsed
+            .filter(
+              (item): item is HistoryEntry =>
+                typeof item === 'object' &&
+                item !== null &&
+                typeof (item as HistoryEntry).expression === 'string' &&
+                typeof (item as HistoryEntry).result === 'string',
+            )
+            .slice(0, HISTORY_LIMIT);
+          setHistory(entries);
+        }
+      } catch {
+        // A missing history file is normal on first run.
+      }
+    })();
+  }, []);
+
+  const persist = (entries: HistoryEntry[]): void => {
+    void sys.fs.writeText(HISTORY_FILE, JSON.stringify(entries, null, 2)).catch(() => {
+      // The history is a convenience; failing to save it must not break the calculator.
+    });
+  };
+
+  const clearHistory = (): void => {
+    setHistory([]);
+    persist([]);
+  };
 
   const press = (action: string): void => {
     const { expression, settled } = stateRef.current;
@@ -150,7 +193,11 @@ function App() {
         setResult(text);
         setError(null);
         setSettled(true);
-        setHistory((previous) => [{ expression, result: text }, ...previous].slice(0, 6));
+        setHistory((previous) => {
+          const next = [{ expression, result: text }, ...previous].slice(0, HISTORY_LIMIT);
+          persist(next);
+          return next;
+        });
       } catch (err) {
         setError(err instanceof Error ? err.message : '无法计算');
         setSettled(false);
@@ -219,7 +266,14 @@ function App() {
         {history.length === 0 ? (
           <span className="calc-history-empty">支持括号和优先级，例如 (1+2)×3</span>
         ) : (
-          history.map((item, index) => (
+          <>
+            <div className="calc-history-head">
+              <span>历史</span>
+              <button type="button" onClick={clearHistory}>
+                清空
+              </button>
+            </div>
+            {history.slice(0, 6).map((item, index) => (
             <button
               key={`${item.expression}-${index}`}
               type="button"
@@ -234,7 +288,8 @@ function App() {
               <span>{item.expression}</span>
               <span>= {item.result}</span>
             </button>
-          ))
+            ))}
+          </>
         )}
       </div>
 

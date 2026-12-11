@@ -71,6 +71,26 @@ body,
   gap: 1px;
 }
 
+.calc-history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 6px 2px;
+  color: #8e8e93;
+  font-size: 11px;
+}
+
+.calc-history-head button {
+  padding: 1px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: none;
+  color: #d1d1d6;
+  font: inherit;
+  font-size: 11px;
+  cursor: default;
+}
+
 .calc-history-row {
   display: flex;
   justify-content: space-between;
