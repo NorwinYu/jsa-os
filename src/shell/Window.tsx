@@ -1,11 +1,11 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { DialogResult } from '../shared/protocol';
 import type { Kernel } from '../kernel/kernel';
 import { LOADER_HTML } from '../kernel/loader';
 import { Dialog } from './dialogs/Dialog';
 import { registerFrame } from './frame-registry';
 import { tr, type Language } from '../shared/i18n';
-import { resizeRect, type ResizeEdge, type Win, type WindowManager } from './window-manager';
+import { resizeRect, type ResizeEdge, type SnapZone, type Win, type WindowManager } from './window-manager';
 
 export interface WindowProps {
   win: Win;
@@ -25,6 +25,7 @@ type ResizeState = { edge: ResizeEdge; startX: number; startY: number; rect: { x
 
 export function WindowView({ win, title, language, wm, kernel, active, onDialogResult, offDesktop = false }: WindowProps) {
   const drag = useRef<DragState | null>(null);
+  const [snapZone, setSnapZone] = useState<SnapZone | null>(null);
   const resize = useRef<ResizeState | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
@@ -54,15 +55,36 @@ export function WindowView({ win, title, language, wm, kernel, active, onDialogR
     wm.setDragging(true);
   };
 
+  const zoneAt = (clientX: number, clientY: number): SnapZone | null => {
+    const screen = document.getElementById('screen')?.getBoundingClientRect();
+    if (!screen) return null;
+    const x = clientX - screen.left;
+    const y = clientY - screen.top;
+    const nearLeft = x <= 8;
+    const nearRight = x >= screen.width - 8;
+    const nearBottom = y >= screen.height - 8;
+    const nearTop = y <= 8;
+    if (y <= 3) return 'max';
+    if (nearLeft && nearBottom) return 'bottom-left';
+    if (nearRight && nearBottom) return 'bottom-right';
+    if (nearLeft && nearTop) return 'top-left';
+    if (nearRight && nearTop) return 'top-right';
+    if (nearLeft) return 'left';
+    if (nearRight) return 'right';
+    return null;
+  };
+
   const moveDrag = (event: ReactPointerEvent<HTMLDivElement>): void => {
     const state = drag.current;
     if (!state) return;
     wm.move(win.pid, state.rectX + (event.clientX - state.startX), state.rectY + (event.clientY - state.startY), false);
+    setSnapZone(zoneAt(event.clientX, event.clientY));
   };
 
   const endDrag = (event: ReactPointerEvent<HTMLDivElement>): void => {
     if (!drag.current) return;
     drag.current = null;
+    setSnapZone(null);
     const screen = document.getElementById('screen')?.getBoundingClientRect();
     const pointerX = screen ? event.clientX - screen.left : -1;
     const pointerY = screen ? event.clientY - screen.top : -1;
@@ -128,7 +150,44 @@ export function WindowView({ win, title, language, wm, kernel, active, onDialogR
     }
   };
 
+  const previewRect = ((): { x: number; y: number; width: number; height: number } | null => {
+    if (!snapZone) return null;
+    const workspace = wm.workspace();
+    const gap = 8;
+    if (snapZone === 'max') return { x: workspace.x, y: workspace.y, width: workspace.width, height: workspace.height };
+    const halfWidth = Math.max(win.minWidth, Math.floor((workspace.width - gap * 3) / 2));
+    const halfHeight = Math.max(win.minHeight, Math.floor((workspace.height - gap * 3) / 2));
+    if (snapZone === 'left' || snapZone === 'right') {
+      return {
+        x: snapZone === 'left' ? gap : workspace.width - halfWidth - gap,
+        y: workspace.y + gap,
+        width: halfWidth,
+        height: workspace.height - gap * 2,
+      };
+    }
+    const right = snapZone === 'top-right' || snapZone === 'bottom-right';
+    const bottom = snapZone === 'bottom-left' || snapZone === 'bottom-right';
+    return {
+      x: right ? workspace.width - halfWidth - gap : gap,
+      y: workspace.y + (bottom ? workspace.height - halfHeight - gap : gap),
+      width: halfWidth,
+      height: halfHeight,
+    };
+  })();
+
   return (
+    <>
+    {previewRect ? (
+      <div
+        className="snap-preview"
+        style={{
+          left: previewRect.x,
+          top: previewRect.y,
+          width: previewRect.width,
+          height: previewRect.height,
+        }}
+      />
+    ) : null}
     <div
       className={`wm-window${active ? ' is-active' : ''}${win.state === 'maximized' ? ' is-maximized' : ''}`}
       style={{
@@ -217,5 +276,6 @@ export function WindowView({ win, title, language, wm, kernel, active, onDialogR
             />
           ))}
     </div>
+    </>
   );
 }

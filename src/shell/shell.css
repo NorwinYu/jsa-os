@@ -1928,3 +1928,13 @@ html[data-theme='dark'] .fd-replace {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.snap-preview {
+  position: absolute;
+  z-index: 5;
+  border-radius: 10px;
+  background: rgba(10, 132, 255, 0.18);
+  border: 1px solid rgba(10, 132, 255, 0.45);
+  pointer-events: none;
+  transition: left 0.12s ease, top 0.12s ease, width 0.12s ease, height 0.12s ease;
+}
