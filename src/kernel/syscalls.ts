@@ -169,6 +169,8 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     return undefined;
   });
 
+  table.set('tty.size', async (proc, args) => kernel.ttys.get(ownedTty(proc, args[0])).size());
+
   table.set('tty.resize', async (proc, args) => {
     const id = ownedTty(proc, args[0]);
     const cols = typeof args[1] === 'number' ? args[1] : 0;

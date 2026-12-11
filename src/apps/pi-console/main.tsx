@@ -41,8 +41,18 @@ const loadProvider = async (): Promise<{ provider: ModelProvider; label: string 
   return { provider: createMockProvider(), label: '本地演示模型' };
 };
 
+let outputRow = 2;
+
 const write = async (text: string): Promise<void> => {
-  await sys.tty.write(ttyId, text.endsWith('\n') ? text : `${text}\n`);
+  for (const part of text.split('\n')) {
+    await sys.tty.write(ttyId, `\u001b[${outputRow};1H\u001b[K${part}`);
+    outputRow += 1;
+  }
+};
+
+const drawHeader = async (): Promise<void> => {
+  const status = green('pi') + dim(` · ${agent.label} · 消息 ${history.length} · 输入任务，exit 退出`);
+  await sys.tty.write(ttyId, `\u001b[1;1H\u001b[K${status}`);
 };
 
 const saveHistory = async (): Promise<void> => {
@@ -56,6 +66,7 @@ const saveHistory = async (): Promise<void> => {
 const runTask = async (task: string): Promise<void> => {
   history.push({ role: 'user', content: task });
   const events: string[] = [];
+  await drawHeader();
   await runAgent(
     agent.provider,
     history,
@@ -70,6 +81,7 @@ const runTask = async (task: string): Promise<void> => {
     await write(line);
     history.push({ role: 'assistant', content: line });
   }
+  await drawHeader();
   await saveHistory();
 };
 
@@ -98,8 +110,8 @@ const runMain = async (): Promise<void> => {
   const loaded = await loadProvider();
   agent.provider = loaded.provider;
   agent.label = loaded.label;
-  await write('\u001b[2J\u001b[H');
-  await write(green('pi (console)') + dim(` · ${agent.label} · 输入任务，exit 退出`));
+  await sys.tty.write(ttyId, '\u001b[2J');
+  await drawHeader();
   if (history.length > 0) await write(dim(`已恢复 ${history.length} 条历史消息`));
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 120));

@@ -408,6 +408,7 @@ function App() {
         screenRef.current = new Screen(110, 30);
         setLines([]);
         const ttyId = await sys.tty.alloc();
+        await sys.tty.resize(ttyId, 110, 30);
         const pid = await sys.proc.spawn(target, [String(ttyId)]);
         setConsoleSession({ pid, ttyId });
         print(`已启动 ${target}（pid ${pid}，tty ${ttyId}），输入 exit 结束`);
@@ -417,6 +418,7 @@ function App() {
         screenRef.current = new Screen(110, 30);
         setLines([]);
         const ttyId = await sys.tty.alloc();
+        await sys.tty.resize(ttyId, 110, 30);
         const pid = await sys.proc.spawn('pi-console', [String(ttyId)]);
         setConsoleSession({ pid, ttyId });
         print(`pi 已在终端内启动（pid ${pid}，tty ${ttyId}），exit 退出`);
