@@ -1,0 +1,9 @@
+{
+  "id": "mail",
+  "name": "邮件",
+  "nameEn": "Mail",
+  "version": "0.1.0",
+  "window": { "width": 720, "height": 480, "minWidth": 520, "minHeight": 360 },
+  "opens": [],
+  "permissions": { "fs": ["/home"], "spawn": false }
+}
