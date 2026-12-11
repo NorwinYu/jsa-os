@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import type { DirEntry } from '@js-anything/sdk';
 import { IMAGE_EXTENSIONS, imageKind, imageMime, isImageName } from '../../shared/image-utils';
+import { renderMarkdown } from './markdown';
 import './style.css';
 
 const t = (key: string): string => tr(documentLanguage(), key);
@@ -88,7 +89,14 @@ function App() {
   const setCwd = (next: string): void => updateActive({ cwd: next });
   const [entries, setEntries] = useState<DirEntry[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [preview, setPreview] = useState<{ name: string; path: string; kind: 'text' | 'image' | 'dir'; text?: string; url?: string; size?: number } | null>(null);
+  const [preview, setPreview] = useState<{
+    name: string;
+    path: string;
+    kind: 'text' | 'markdown' | 'image' | 'dir';
+    text?: string;
+    url?: string;
+    size?: number;
+  } | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
@@ -651,7 +659,8 @@ function App() {
         return;
       }
       const text = await sys.fs.readText(path);
-      setPreview({ name, path, kind: 'text', text, size: stat.size });
+      const kind = /\.(md|markdown)$/i.test(name) ? 'markdown' : 'text';
+      setPreview({ name, path, kind, text, size: stat.size });
     } catch (err) {
       setPreview({ name, path, kind: 'text', text: err instanceof Error ? err.message : String(err) });
     }
@@ -1284,6 +1293,12 @@ function App() {
               {preview.kind === 'image' ? <img className="fm-preview-image" src={preview.url} alt={preview.name} /> : null}
               {preview.kind === 'dir' ? <div className="fm-preview-note">{t('fm.folder')}</div> : null}
               {preview.kind === 'text' ? <pre className="fm-preview-text">{preview.text}</pre> : null}
+              {preview.kind === 'markdown' ? (
+                <div
+                  className="fm-preview-markdown"
+                  dangerouslySetInnerHTML={{ __html: renderMarkdown(preview.text ?? '') }}
+                />
+              ) : null}
             </div>
             <div className="fm-preview-foot">{t('fm.quickLookHint')}</div>
           </div>

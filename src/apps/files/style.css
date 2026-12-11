@@ -853,3 +853,53 @@ button.fm-col {
   font-size: 11px;
   opacity: 0.6;
 }
+
+.fm-preview-markdown {
+  width: 100%;
+  align-self: flex-start;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.fm-preview-markdown h1,
+.fm-preview-markdown h2,
+.fm-preview-markdown h3 {
+  margin: 10px 0 6px;
+}
+
+.fm-preview-markdown p {
+  margin: 6px 0;
+}
+
+.fm-preview-markdown code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.fm-preview-markdown pre {
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  padding: 10px;
+  overflow: auto;
+}
+
+.fm-preview-markdown pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.fm-preview-markdown blockquote {
+  margin: 6px 0;
+  padding: 2px 10px;
+  border-left: 3px solid rgba(0, 0, 0, 0.2);
+  opacity: 0.8;
+}
+
+.fm-preview-markdown ul,
+.fm-preview-markdown ol {
+  margin: 6px 0;
+  padding-left: 20px;
+}
