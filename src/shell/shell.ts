@@ -195,8 +195,18 @@ export class Shell implements WindowHost {
   }
 
   /** Attach the element that goes fullscreen and is the origin of all coordinates. */
+  /** Last user activity, used by the idle auto-lock. */
+  private lastActivity = Date.now();
+
   attachScreen(el: HTMLElement | null): void {
     this.screenEl = el;
+    if (el === null) return;
+    const touch = (): void => {
+      this.lastActivity = Date.now();
+    };
+    window.addEventListener('pointerdown', touch, true);
+    window.addEventListener('keydown', touch, true);
+    window.addEventListener('wheel', touch, { capture: true, passive: true });
   }
 
   setScreen(screen: ScreenSize): void {
@@ -258,6 +268,11 @@ export class Shell implements WindowHost {
       window.setInterval(() => {
         void fireDueReminders(this.kernel).catch(() => undefined);
       }, 5000);
+      window.setInterval(() => {
+        const minutes = this.kernel.settings.lockAfterMinutes;
+        if (minutes <= 0 || this.state.locked) return;
+        if (Date.now() - this.lastActivity >= minutes * 60_000) this.patch({ locked: true });
+      }, 10_000);
       this.patch({ phase: 'ready' });
       for (const appId of this.kernel.settings.startup) {
         if (this.state.apps.some((app) => app.id === appId)) {

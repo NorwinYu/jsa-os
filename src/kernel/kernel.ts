@@ -178,6 +178,7 @@ export class Kernel {
       dnd: this.settingsValue.dnd,
       dndFrom: this.settingsValue.dndFrom,
       dndTo: this.settingsValue.dndTo,
+      lockAfterMinutes: this.settingsValue.lockAfterMinutes,
       disabledApps: [...this.settingsValue.disabledApps],
     };
   }
@@ -262,6 +263,14 @@ export class Kernel {
     }
 
     const clockPattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if ('lockAfterMinutes' in record) {
+      const value = record['lockAfterMinutes'];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 240) {
+        throw new SysError('EINVAL', 'bad lockAfterMinutes');
+      }
+      next.lockAfterMinutes = Math.floor(value);
+    }
+
     if ('dndFrom' in record) {
       const value = record['dndFrom'];
       if (value === null) next.dndFrom = null;

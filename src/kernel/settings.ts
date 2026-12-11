@@ -34,6 +34,8 @@ export interface Settings {
   /** Optional daily quiet-hours window in HH:MM (null when disabled). */
   dndFrom: string | null;
   dndTo: string | null;
+  /** Minutes of inactivity before the screen locks (0 = never). */
+  lockAfterMinutes: number;
   /** Apps launched automatically once the desktop is ready. */
   startup: string[];
   /** Apps the user uninstalled; boot skips reinstalling them. */
@@ -72,6 +74,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dnd: false,
   dndFrom: null,
   dndTo: null,
+  lockAfterMinutes: 0,
   disabledApps: [],
 };
 
@@ -122,6 +125,7 @@ export function parseSettings(text: string | null): Settings {
       typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null;
     const dndFrom = clock(raw['dndFrom']);
     const dndTo = clock(raw['dndTo']);
+    const lockAfter = Number(raw['lockAfterMinutes'] ?? 0);
     const startup = Array.isArray(raw['startup'])
       ? (raw['startup'] as unknown[]).filter((id): id is string => typeof id === 'string').slice(0, 12)
       : [];
@@ -146,6 +150,7 @@ export function parseSettings(text: string | null): Settings {
       dnd,
       dndFrom,
       dndTo,
+      lockAfterMinutes: Number.isFinite(lockAfter) && lockAfter >= 0 ? Math.min(240, Math.floor(lockAfter)) : 0,
       disabledApps,
     };
   } catch {

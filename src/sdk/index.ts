@@ -32,6 +32,7 @@ export interface AppSettings {
   dnd: boolean;
   dndFrom: string | null;
   dndTo: string | null;
+  lockAfterMinutes: number;
   disabledApps: string[];
 }
 
@@ -215,6 +216,7 @@ export const sys = {
       dnd?: boolean;
       dndFrom?: string | null;
       dndTo?: string | null;
+      lockAfterMinutes?: number;
       disabledApps?: string[];
     }): Promise<void> =>
       call<void>('settings.set', [patch]),

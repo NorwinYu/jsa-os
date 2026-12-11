@@ -113,6 +113,7 @@ function App() {
     startup?: string[];
     dndFrom?: string | null;
     dndTo?: string | null;
+    lockAfterMinutes?: number;
   }): Promise<void> => {
     setNotice('');
     try {
@@ -570,6 +571,28 @@ function App() {
               </div>
             );
           })
+        )}
+      </section>
+
+      <section>
+        <h2>{t('set.autoLock')}</h2>
+        {settings ? (
+          <div className="row">
+            <span>{t('set.autoLockAfter')}</span>
+            <select
+              className="picker"
+              value={settings.lockAfterMinutes ?? 0}
+              onChange={(event) => void applySettings({ lockAfterMinutes: Number(event.target.value) })}
+            >
+              <option value={0}>{t('set.autoLockNever')}</option>
+              <option value={1}>1 {t('set.minutes')}</option>
+              <option value={5}>5 {t('set.minutes')}</option>
+              <option value={15}>15 {t('set.minutes')}</option>
+              <option value={30}>30 {t('set.minutes')}</option>
+            </select>
+          </div>
+        ) : (
+          <div className="muted">{t('set.loading')}</div>
         )}
       </section>
 
