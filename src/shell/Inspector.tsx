@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BusEvent } from '../shared/bus';
 import type { Kernel } from '../kernel/kernel';
+import { DiskMap } from './DiskMap';
 import type { WindowManager } from './window-manager';
 
 export interface InspectorProps {
@@ -91,8 +92,56 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
   const rows = collectSyscalls(history);
   const counts = kernel.bus.counts();
 
+  let disk: { total: number; used: number; free: number; inodesUsed: number; inodeTotal: number } | null = null;
+  let cache: ReturnType<Kernel['cache']['stats']> | null = null;
+  try {
+    const layout = kernel.fs.layout();
+    const statfsFree = kernel.fs.freeBlockCount;
+    disk = {
+      total: layout.blockCount,
+      used: layout.blockCount - statfsFree,
+      free: statfsFree,
+      inodesUsed: kernel.fs.usedInodes,
+      inodeTotal: 1024,
+    };
+    cache = kernel.cache.stats();
+  } catch {
+    disk = null;
+    cache = null;
+  }
+
   return (
     <div className="inspector">
+      {disk ? (
+        <section className="insp-section">
+          <h3 className="insp-title">磁盘</h3>
+          <DiskMap kernel={kernel} />
+          <div className="insp-legend">
+            <span className="insp-legend-item"><i style={{ background: '#bf5af2' }} />超级块</span>
+            <span className="insp-legend-item"><i style={{ background: '#0a84ff' }} />位图</span>
+            <span className="insp-legend-item"><i style={{ background: '#64d2ff' }} />索引节点</span>
+            <span className="insp-legend-item"><i style={{ background: '#636366' }} />数据</span>
+          </div>
+          <div className="insp-note">
+            已用 {disk.used} · 空闲 {disk.free} · 索引节点 {disk.inodesUsed}/{disk.inodeTotal}
+          </div>
+        </section>
+      ) : null}
+
+      {cache ? (
+        <section className="insp-section">
+          <h3 className="insp-title">缓存</h3>
+          <div className="insp-cache">
+            <span>缓存 {cache.cached}</span>
+            <span>脏块 {cache.dirty}</span>
+            <span>
+              命中率 {cache.hits + cache.misses === 0 ? '—' : `${Math.round((cache.hits / (cache.hits + cache.misses)) * 100)}%`}
+            </span>
+            <span>上次落盘 {cache.lastFlushCount} 块</span>
+          </div>
+        </section>
+      ) : null}
+
       <section className="insp-section">
         <h3 className="insp-title">中断</h3>
         <div className="insp-irq">

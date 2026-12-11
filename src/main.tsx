@@ -12,4 +12,7 @@ const shell = new Shell(kernel);
 
 // Deliberately no StrictMode: its double mount would tear down and recreate the
 // window iframes, which reloads every container and loses the process (spec-ui 5.2).
+// A debug handle for the console and for the browser acceptance runs.
+(globalThis as unknown as { __jsaKernel?: unknown }).__jsaKernel = kernel;
+
 createRoot(page).render(<Desktop kernel={kernel} shell={shell} />);

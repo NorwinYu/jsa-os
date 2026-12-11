@@ -98,6 +98,12 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   };
 
   const running = new Set(procs.map((proc) => proc.appId));
+  const dockOrder = kernel.settings.dock;
+  const byId = new Map(state.apps.map((app) => [app.id, app]));
+  const dockApps = [
+    ...dockOrder.map((id) => byId.get(id)).filter((app): app is NonNullable<typeof app> => app !== undefined),
+    ...state.apps.filter((app) => !dockOrder.includes(app.id)),
+  ];
   const activeProc = wmState.activePid === null ? null : procs.find((proc) => proc.pid === wmState.activePid) ?? null;
   const appName = activeProc?.manifest.name ?? null;
 
@@ -130,7 +136,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               ))}
             </div>
 
-            <Dock kernel={kernel} shell={shell} apps={state.apps} icons={state.icons} running={running} />
+            <Dock kernel={kernel} shell={shell} apps={dockApps} icons={state.icons} running={running} />
 
             <Menubar
               bus={kernel.bus}

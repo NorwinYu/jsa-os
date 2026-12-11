@@ -246,6 +246,14 @@ export class JsFs {
     return this.superblock.inodeCount - this.freeInodes;
   }
 
+  get freeBlockCount(): number {
+    return this.freeBlocks;
+  }
+
+  get freeInodeCount(): number {
+    return this.freeInodes;
+  }
+
   // ---- queue ------------------------------------------------------------
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {

@@ -70,7 +70,10 @@ export class Shell implements WindowHost {
       screen: { width: 1280, height: 800 },
       hooks: {
         notifyFocus: (pid, previous) => kernel.notifyFocus(pid, previous),
-        saveRect: (appId, rect) => this.saved.set(appId, rect),
+        saveRect: (appId, rect) => {
+          this.saved.set(appId, rect);
+          kernel.updateSettings({ windows: Object.fromEntries(this.saved) });
+        },
       },
     });
     kernel.bus.subscribe((event) => {
@@ -127,6 +130,10 @@ export class Shell implements WindowHost {
         }
       }
       this.patch({ apps, icons });
+
+      const settings = this.kernel.settings;
+      for (const [appId, rect] of Object.entries(settings.windows)) this.saved.set(appId, rect);
+      this.patch({ inspectorVisible: settings.inspectorVisible });
 
       const remaining = 600 - (performance.now() - started);
       if (remaining > 0) await sleep(remaining);
@@ -193,7 +200,9 @@ export class Shell implements WindowHost {
   }
 
   toggleInspector(): void {
-    this.patch({ inspectorVisible: !this.state.inspectorVisible });
+    const inspectorVisible = !this.state.inspectorVisible;
+    this.patch({ inspectorVisible });
+    this.kernel.updateSettings({ inspectorVisible });
   }
 
   async toggleFullscreen(): Promise<void> {
