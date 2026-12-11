@@ -106,7 +106,9 @@ for (const id of storeIds) {
   }
 
   const extra = JSON.parse(await readFile(path.join(src, 'store.json'), 'utf8'));
+  const mainHash = createHash('sha256').update(await readFile(path.join(out, 'main.js'))).digest('hex');
   catalog.push({
+    mainHash,
     id,
     name: manifest.name,
     nameEn: manifest.nameEn ?? manifest.name,

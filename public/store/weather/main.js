@@ -9363,6 +9363,7 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"pomo.breakHint": ["休息 5 分钟吧。", "Take a 5 minute break."],
 	"pomo.breakDone": ["休息结束", "Break finished"],
 	"pomo.focusHint": ["开始下一个番茄。", "Start the next pomodoro."],
+	"store.hashMismatch": ["校验失败，已取消安装", "Hash check failed, install cancelled"],
 	"store.online": ["在线目录", "Online catalog"],
 	"store.catalogUrl": ["目录地址，如 http://localhost:5199/store", "Catalog URL, e.g. http://localhost:5199/store"],
 	"store.sync": ["同步目录", "Sync catalog"],

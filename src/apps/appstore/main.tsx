@@ -24,6 +24,7 @@ const formatSize = (bytes: number): string => {
 
 interface CatalogEntry {
   id: string;
+  mainHash?: string;
   name: string;
   nameEn: string;
   version: string;
@@ -318,6 +319,17 @@ function App(): React.ReactElement {
                               const response = await sys.net.fetch({ url: `${base}/${entry.id}/${file}`, timeoutMs: 15000 });
                               if (response.status !== 200) continue;
                               await sys.fs.writeText(`${dir}/${file}`, response.body);
+                            }
+                            if (entry.mainHash) {
+                              const bytes = await sys.fs.readFile(`${dir}/main.js`);
+                              const digest = await crypto.subtle.digest('SHA-256', bytes as unknown as BufferSource);
+                              const hex = Array.from(new Uint8Array(digest))
+                                .map((byte) => byte.toString(16).padStart(2, '0'))
+                                .join('');
+                              if (hex !== entry.mainHash) {
+                                setNotice(`${t('store.hashMismatch')}: ${entry.id}`);
+                                return;
+                              }
                             }
                             if (!(await confirmPermissions(dir, language === 'en' ? entry.nameEn : entry.name))) {
                               setNotice(`${t('store.cancelled')}: ${entry.id}`);
