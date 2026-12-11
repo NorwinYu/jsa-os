@@ -189,6 +189,15 @@ function App() {
     }
   };
 
+  const revealSelected = async (): Promise<void> => {
+    if (!selected) return;
+    try {
+      await sys.proc.spawn('files', [selected]);
+    } catch {
+      setStatus('无法打开文件管理器');
+    }
+  };
+
   const removeSelected = async (): Promise<void> => {
     if (!selected) return;
     const name = path.basename(selected);
@@ -234,6 +243,9 @@ function App() {
         </button>
         <button type="button" onClick={() => void removeSelected()} disabled={!selected}>
           删除
+        </button>
+        <button type="button" onClick={() => void revealSelected()} disabled={!selected}>
+          位置
         </button>
         <button type="button" onClick={() => step(-1)} disabled={photos.length < 2}>
           上一张

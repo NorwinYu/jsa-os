@@ -198,7 +198,23 @@ function App() {
   };
 
   useEffect(() => {
-    void load(sys.args[0] ?? '/home');
+    const initial = sys.args[0] ?? '/home';
+    void (async () => {
+      try {
+        const stat = await sys.fs.stat(initial);
+        if (stat.type === 'file') {
+          const dir = path.dirname(initial);
+          const name = path.basename(initial);
+          await load(dir);
+          setSelected([name]);
+          setAnchor(name);
+          return;
+        }
+      } catch {
+        // Fall through to opening the argument as a directory.
+      }
+      await load(initial);
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
