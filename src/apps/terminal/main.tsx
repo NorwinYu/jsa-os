@@ -42,6 +42,7 @@ const HELP = [
   'du [目录]           统计各目录/文件占用的字节数',
   'find <目录> [模式]  递归查找，模式支持 * 和 ?',
   'export NAME=值      设置环境变量，export 列出全部',
+  'source [文件]       执行配置文件，默认 /home/.shellrc',
   'unset NAME          删除环境变量',
   'alias 名=命令       设置别名，alias 列出全部',
   'unalias 名          删除别名',
@@ -130,6 +131,58 @@ function App() {
     SHELL: 'js-anything',
   });
   const [aliases, setAliases] = useState<Record<string, string>>({});
+
+  const RC_FILE = '/home/.shellrc';
+
+  const writeRc = (nextEnv: Record<string, string>, nextAliases: Record<string, string>): void => {
+    const lines = ['# JS Anything shell configuration', ''];
+    for (const [name, value] of Object.entries(nextEnv).sort(([a], [b]) => a.localeCompare(b))) {
+      lines.push(`export ${name}=${value}`);
+    }
+    if (Object.keys(nextAliases).length > 0) lines.push('');
+    for (const [name, value] of Object.entries(nextAliases).sort(([a], [b]) => a.localeCompare(b))) {
+      lines.push(`alias ${name}=${value}`);
+    }
+    void sys.fs.writeText(RC_FILE, lines.join('\n') + '\n').catch(() => {});
+  };
+
+  const applyRc = async (target: string): Promise<number> => {
+    const text = await sys.fs.readText(target);
+    const nextEnv = { ...envRef.current };
+    const nextAliases = { ...aliasesRef.current };
+    let applied = 0;
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      if (line === '' || line.startsWith('#')) continue;
+      if (line.startsWith('export ')) {
+        const body = line.slice(7).trim();
+        const index = body.indexOf('=');
+        if (index > 0 && /^[A-Za-z_][A-Za-z0-9_]*$/.test(body.slice(0, index))) {
+          nextEnv[body.slice(0, index)] = body.slice(index + 1);
+          applied += 1;
+        }
+        continue;
+      }
+      if (line.startsWith('alias ')) {
+        const body = line.slice(6).trim();
+        const index = body.indexOf('=');
+        if (index > 0) {
+          nextAliases[body.slice(0, index)] = body.slice(index + 1);
+          applied += 1;
+        }
+      }
+    }
+    setEnv(nextEnv);
+    setAliases(nextAliases);
+    return applied;
+  };
+
+  useEffect(() => {
+    void applyRc(RC_FILE).catch(() => {
+      // No configuration file yet.
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const envRef = useRef(env);
   envRef.current = env;
   const aliasesRef = useRef(aliases);
@@ -410,6 +463,7 @@ function App() {
           next[name] = argument.slice(index + 1);
         }
         setEnv(next);
+        writeRc(next, aliasesRef.current);
         return '';
       }
       case 'unset': {
@@ -417,7 +471,13 @@ function App() {
         const next = { ...envRef.current };
         for (const name of args) delete next[name];
         setEnv(next);
+        writeRc(next, aliasesRef.current);
         return '';
+      }
+      case 'source': {
+        const target = absolute(args[0] ?? RC_FILE);
+        const applied = await applyRc(target);
+        return `已读取 ${target}（${applied} 项）`;
       }
       case 'alias': {
         if (args.length === 0) {
@@ -435,6 +495,7 @@ function App() {
           next[argument.slice(0, index)] = argument.slice(index + 1);
         }
         setAliases(next);
+        writeRc(envRef.current, next);
         return '';
       }
       case 'unalias': {
@@ -442,6 +503,7 @@ function App() {
         const next = { ...aliasesRef.current };
         for (const name of args) delete next[name];
         setAliases(next);
+        writeRc(envRef.current, next);
         return '';
       }
       case 'df': {
