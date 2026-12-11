@@ -1782,3 +1782,44 @@ html[data-theme='dark'] .fd-replace {
   background: rgba(255, 255, 255, 0.92);
   color: #1d1d1f;
 }
+
+.desktop-icons {
+  position: absolute;
+  top: 44px;
+  right: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 92px);
+  gap: 10px;
+  z-index: 5;
+}
+
+.desktop-icon {
+  border: none;
+  background: transparent;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  cursor: default;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.desktop-icon:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.desktop-icon-art {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.desktop-icon-name {
+  font-size: 11px;
+  max-width: 84px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

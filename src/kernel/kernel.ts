@@ -575,13 +575,14 @@ export class Kernel {
     if (!this.vfsImpl) return;
     try {
       if (!(await this.vfsImpl.exists('/users'))) await this.vfsImpl.mkdir(null, '/users');
+      if (!(await this.vfsImpl.exists('/home/桌面'))) await this.vfsImpl.mkdir(null, '/home/桌面');
     } catch {
       // Already there.
     }
     for (const user of this.settingsValue.users) {
       if (user === '我') continue;
       const root = `/users/${user.replace(/[\/\0]/g, '_')}`;
-      for (const dir of [root, `${root}/文档`, `${root}/图片`]) {
+      for (const dir of [root, `${root}/桌面`, `${root}/文档`, `${root}/图片`]) {
         try {
           if (!(await this.vfsImpl.exists(dir))) await this.vfsImpl.mkdir(null, dir);
         } catch {

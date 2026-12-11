@@ -71,6 +71,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [centerOpen, setCenterOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [clipHistory, setClipHistory] = useState<{ text: string; at: number }[]>([]);
+  const [desktopItems, setDesktopItems] = useState<{ name: string; type: string }[]>([]);
   const [clipOpen, setClipOpen] = useState(false);
 
 
@@ -128,6 +129,21 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     return () => {
       off();
     };
+  }, [kernel]);
+
+  useEffect(() => {
+    const load = async (): Promise<void> => {
+      try {
+        const dir = kernel.homePath('/home/桌面');
+        const items = await kernel.vfs.readdir(null, dir);
+        setDesktopItems(items.slice(0, 24).map((item) => ({ name: item.name, type: item.type })));
+      } catch {
+        setDesktopItems([]);
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 4000);
+    return () => window.clearInterval(timer);
   }, [kernel]);
 
   useEffect(() => {
@@ -253,6 +269,26 @@ export function Desktop({ kernel, shell }: DesktopProps) {
             onContextMenu={(event) => event.preventDefault()}
           >
             <div id="wallpaper" onPointerDown={() => shell.wm.clearFocus()} />
+
+            {desktopItems.length > 0 ? (
+              <div className="desktop-icons">
+                {desktopItems.map((item) => (
+                  <button
+                    type="button"
+                    key={item.name}
+                    className="desktop-icon"
+                    onDoubleClick={() => {
+                      void kernel.openPathAsShell(`/home/桌面/${item.name}`).catch(() => undefined);
+                    }}
+                  >
+                    <span className="desktop-icon-art" aria-hidden="true">
+                      {item.type === 'dir' ? '📁' : '📄'}
+                    </span>
+                    <span className="desktop-icon-name">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             <div id="windows">
               {wmState.windows.map((win) => (
