@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Kernel } from '../kernel/kernel';
 import type { Manifest } from '../shared/protocol';
 import type { Shell } from './shell';
+import { loadSearchIndex } from './search-index';
 import { tr, type Language } from '../shared/i18n';
 
 interface SpotlightProps {
@@ -20,21 +21,7 @@ interface Hit {
   open: () => void;
 }
 
-const walk = async (kernel: Kernel, dir: string, depth: number, out: string[]): Promise<void> => {
-  if (depth < 0 || out.length > 400) return;
-  let entries: { name: string; type: string }[] = [];
-  try {
-    entries = await kernel.vfs.readdir(null, dir);
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    if (entry.name.startsWith('.')) continue;
-    const path = `${dir === '/' ? '' : dir}/${entry.name}`;
-    if (entry.type === 'dir') await walk(kernel, path, depth - 1, out);
-    else out.push(path);
-  }
-};
+
 
 export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightProps) {
   const [query, setQuery] = useState('');
@@ -44,59 +31,20 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const list: string[] = [];
-    const root = kernel.currentHome();
-    void walk(kernel, root, 3, list).then(() =>
-      setFiles(list.map((path) => (root === '/home' ? path : '/home' + path.slice(root.length)))),
-    );
-    const appLabel = (id: string): string => {
-      const manifest = apps.find((item) => item.id === id);
-      if (!manifest) return id;
+    const label = (appId: string): string => {
+      const manifest = apps.find((item) => item.id === appId);
+      if (!manifest) return appId;
       return language === 'en' && manifest.nameEn ? manifest.nameEn : manifest.name;
     };
-    const readJson = async (path: string): Promise<unknown> => {
-      try {
-        return JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(path)));
-      } catch {
-        return null;
-      }
-    };
-    void (async () => {
-      const items: { title: string; detail: string; appId: string }[] = [];
-      const reminders = (await readJson('/home/.reminders.json')) as { text?: string; at?: number }[] | null;
-      for (const reminder of reminders ?? []) {
-        if (typeof reminder.text === 'string') {
-          items.push({ title: reminder.text, detail: appLabel('reminders'), appId: 'reminders' });
-        }
-      }
-      const events = (await readJson('/home/日程.json')) as Record<string, string[]> | null;
-      for (const texts of Object.values(events ?? {})) {
-        for (const text of texts ?? []) items.push({ title: text, detail: appLabel('calendar'), appId: 'calendar' });
-      }
-      const mails = [['/home/邮件/收件箱', 'mail'], ['/home/邮件/已发送', 'mail']] as const;
-      for (const [dir, appId] of mails) {
-        try {
-          for (const entry of await kernel.vfs.readdir(null, dir)) {
-            if (!entry.name.endsWith('.json')) continue;
-            const mail = (await readJson(`${dir}/${entry.name}`)) as { subject?: string } | null;
-            if (mail?.subject) items.push({ title: mail.subject, detail: appLabel(appId), appId });
-          }
-        } catch {
-          // No mail folder yet.
-        }
-      }
-      try {
-        for (const entry of await kernel.vfs.readdir(null, '/home/备忘录')) {
-          if (!entry.name.endsWith('.txt')) continue;
-          items.push({ title: entry.name.replace(/\.txt$/, ''), detail: appLabel('notes'), appId: 'notes' });
-        }
-      } catch {
-        // No notes folder yet.
-      }
-      setContents(items.slice(0, 60));
-    })();
-    inputRef.current?.focus();
-  }, [kernel]);
+    void loadSearchIndex(kernel, label).then((items) => {
+      setFiles(items.filter((item) => item.kind === 'file').map((item) => item.detail));
+      setContents(
+        items
+          .filter((item) => item.kind === 'content' && item.appId)
+          .map((item) => ({ title: item.title, detail: item.detail, appId: item.appId as string })),
+      );
+    });
+  }, [kernel, apps, language]);
 
   const hits = useMemo<Hit[]>(() => {
     const needle = query.trim().toLowerCase();
