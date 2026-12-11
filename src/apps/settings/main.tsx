@@ -3,11 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import type { AppSettings, StatFs } from '@js-anything/sdk';
 import { ACCENTS, accentColor, type AccentName } from '../../shared/accent';
+import { documentLanguage, tr } from '../../shared/i18n';
 import './style.css';
 
 interface AppInfo {
   id: string;
   name: string;
+  nameEn?: string;
   version: string;
   bytes: number;
   opens: string[];
@@ -31,6 +33,9 @@ function App() {
     apiKey: '',
   });
   const [agentNotice, setAgentNotice] = useState('');
+  const language = settings?.language ?? documentLanguage();
+  const appName = (app: AppInfo): string => (language === 'en' && app.nameEn ? app.nameEn : app.name);
+  const t = (key: string): string => tr(language, key);
   const [storage, setStorage] = useState<{ usage: number; quota: number } | 'unavailable' | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -40,12 +45,12 @@ function App() {
       try {
         setDisk(await sys.fs.statfs());
       } catch {
-        setError('无法读取磁盘信息');
+        setError(t('set.diskError'));
       }
       try {
         setSettings(await sys.settings.get());
       } catch {
-        setError('无法读取系统设置');
+        setError(t('set.settingsError'));
       }
       try {
         if (typeof navigator.storage?.estimate === 'function') {
@@ -66,6 +71,7 @@ function App() {
           try {
             const manifest = JSON.parse(await sys.fs.readText(`/apps/${entry.name}/manifest.json`)) as {
               name?: string;
+              nameEn?: string;
               version?: string;
               opens?: string[];
             };
@@ -73,6 +79,7 @@ function App() {
             list.push({
               id: entry.name,
               name: manifest.name ?? entry.name,
+              nameEn: manifest.nameEn,
               version: manifest.version ?? '',
               bytes: files.reduce((total, file) => total + file.size, 0),
               opens: manifest.opens ?? [],
@@ -194,33 +201,33 @@ function App() {
   return (
     <div className="settings">
       <section>
-        <h2>关于</h2>
-        <div className="row"><span>系统</span><span>JS Anything 0.1.0</span></div>
-        <div className="row"><span>应用</span><span>{sys.appId} · 进程 {sys.pid}</span></div>
-        <div className="row"><span>窗口</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
-        <div className="row"><span>语言</span><span>{navigator.language}</span></div>
+        <h2>{t('set.about')}</h2>
+        <div className="row"><span>{t('set.system')}</span><span>JS Anything 0.1.0</span></div>
+        <div className="row"><span>{t('set.app')}</span><span>{sys.appId} · {t('set.pid')} {sys.pid}</span></div>
+        <div className="row"><span>{t('set.window')}</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
+        <div className="row"><span>{t('set.language')}</span><span>{navigator.language}</span></div>
       </section>
 
       <section>
-        <h2>智能体</h2>
+        <h2>{t('agent.title')}</h2>
         <div className="row">
-          <span>模型来源</span>
+          <span>{t('agent.modelSource')}</span>
           <span className="theme-group">
             <select
               className="pin-input agent-select"
               value={agent.provider}
               onChange={(event) => setAgent({ ...agent, provider: event.target.value })}
             >
-              <option value="mock">本地演示模型</option>
-              <option value="pi">Pi（pi-ai faux）</option>
-              <option value="pi-deepseek">Pi（pi-ai DeepSeek）</option>
-              <option value="pi-openai">Pi（pi-ai OpenAI）</option>
-              <option value="openai">OpenAI 兼容（内置循环）</option>
+              <option value="mock">{t('agent.providerMock')}</option>
+              <option value="pi">{t('agent.providerPi')}</option>
+              <option value="pi-deepseek">{t('agent.providerDeepseek')}</option>
+              <option value="pi-openai">{t('agent.providerOpenai')}</option>
+              <option value="openai">{t('agent.providerCompat')}</option>
             </select>
           </span>
         </div>
         <div className="row">
-          <span>端点</span>
+          <span>{t('agent.endpoint')}</span>
           <span className="theme-group">
             <input
               className="pin-input agent-input"
@@ -230,7 +237,7 @@ function App() {
           </span>
         </div>
         <div className="row">
-          <span>模型</span>
+          <span>{t('agent.model')}</span>
           <span className="theme-group">
             <input
               className="pin-input agent-input"
@@ -250,33 +257,33 @@ function App() {
               onChange={(event) => setAgent({ ...agent, apiKey: event.target.value })}
             />
             <button type="button" className="theme-button" onClick={() => void saveAgent()}>
-              保存
+              {t('agent.save')}
             </button>
             <button type="button" className="theme-button" onClick={() => void testAgent()}>
-              测试
+              {t('agent.test')}
             </button>
             <button type="button" className="theme-button" onClick={() => void clearAgent()}>
-              清除
+              {t('set.clear')}
             </button>
           </span>
         </div>
         <div className="row-hint">
-          {agentNotice || '任何使用这个网页 OS 的人都可以填自己的 Key；它只写入当前浏览器的虚拟磁盘（IndexedDB），不会上传到服务器。'}
+          {agentNotice || t('set.agentHint')}
         </div>
       </section>
 
       <section>
-        <h2>安全</h2>
+        <h2>{t('set.security')}</h2>
         <div className="row">
-          <span>锁屏 PIN</span>
+          <span>{t('set.pin')}</span>
           <span className="theme-group">
-            <span className="wallpaper-name">{settings?.pin ? '已设置（4 位数字）' : '未设置'}</span>
+            <span className="wallpaper-name">{settings?.pin ? t('set.pinSet') : t('set.pinUnset')}</span>
             <input
               className="pin-input"
               type="password"
               inputMode="numeric"
               maxLength={4}
-              placeholder="4 位数字"
+              placeholder={t('set.pinPlaceholder')}
               value={pinDraft}
               onChange={(event) => setPinDraft(event.target.value.replace(/\D/g, '').slice(0, 4))}
             />
@@ -288,35 +295,35 @@ function App() {
                 void applySettings({ pin: pinDraft }).then(() => setPinDraft(''));
               }}
             >
-              {settings?.pin ? '修改' : '设置'}
+              {settings?.pin ? t('set.change') : t('set.set')}
             </button>
             {settings?.pin ? (
               <button type="button" className="theme-button" onClick={() => void applySettings({ pin: null })}>
-                清除
+                {t('set.clear')}
               </button>
             ) : null}
           </span>
         </div>
-        <div className="row-hint">设置后锁屏需要输入这 4 位数字才能解锁（演示用，明文存在设置文件里）。</div>
+        <div className="row-hint">{t('set.pinHint')}</div>
       </section>
 
       <section>
-        <h2>本机</h2>
-        <div className="row"><span>浏览器</span><span>{browser.trim()}</span></div>
-        <div className="row"><span>平台</span><span>{navigator.platform || '未知'}</span></div>
+        <h2>{t('set.machine')}</h2>
+        <div className="row"><span>{t('set.browser')}</span><span>{browser.trim()}</span></div>
+        <div className="row"><span>{t('set.platform')}</span><span>{navigator.platform || t('set.unknown')}</span></div>
         <div className="row">
-          <span>屏幕</span>
+          <span>{t('set.screen')}</span>
           <span>
             {window.screen.width} × {window.screen.height} · {window.devicePixelRatio}x
           </span>
         </div>
-        <div className="row"><span>逻辑核心</span><span>{navigator.hardwareConcurrency ?? '未知'}</span></div>
-        <div className="row"><span>时区</span><span>{timeZone}</span></div>
+        <div className="row"><span>{t('set.cores')}</span><span>{navigator.hardwareConcurrency ?? t('set.unknown')}</span></div>
+        <div className="row"><span>{t('set.timezone')}</span><span>{timeZone}</span></div>
         <div className="row">
-          <span>浏览器存储</span>
+          <span>{t('set.storage')}</span>
           <span>
             {storage === null
-              ? '读取中…'
+              ? t('set.loading')
               : storage === 'unavailable'
                 ? '不可用'
                 : `${formatBytes(storage.usage)} / ${formatBytes(storage.quota)}`}
@@ -325,14 +332,14 @@ function App() {
       </section>
 
       <section>
-        <h2>磁盘</h2>
+        <h2>{t('set.disk')}</h2>
         {disk ? (
           <>
-            <div className="row"><span>容量</span><span>{totalMb.toFixed(1)} MB</span></div>
-            <div className="row"><span>已用</span><span>{usedMb.toFixed(1)} MB</span></div>
-            <div className="row"><span>可用</span><span>{freeMb.toFixed(1)} MB</span></div>
+            <div className="row"><span>{t('set.capacity')}</span><span>{totalMb.toFixed(1)} MB</span></div>
+            <div className="row"><span>{t('set.used')}</span><span>{usedMb.toFixed(1)} MB</span></div>
+            <div className="row"><span>{t('set.free')}</span><span>{freeMb.toFixed(1)} MB</span></div>
             <div className="row">
-              <span>索引节点</span>
+              <span>{t('set.inodes')}</span>
               <span>{disk.totalInodes - disk.freeInodes} / {disk.totalInodes}</span>
             </div>
             <div className="meter">
@@ -340,19 +347,19 @@ function App() {
             </div>
           </>
         ) : (
-          <div className="muted">读取中…</div>
+          <div className="muted">{t('set.loading')}</div>
         )}
       </section>
 
       <section>
-        <h2>已安装的应用</h2>
+        <h2>{t('set.apps')}</h2>
         {apps.length === 0 ? (
-          <div className="muted">没有应用</div>
+          <div className="muted">{t('set.noApps')}</div>
         ) : (
           apps.map((app) => (
             <div key={app.id} className="row app-row">
               <span>
-                {app.name}
+                {appName(app)}
                 <span className="muted"> · {app.id}</span>
               </span>
               <span className="muted">
@@ -364,35 +371,35 @@ function App() {
       </section>
 
       <section>
-        <h2>外观</h2>
+        <h2>{t('set.appearance')}</h2>
         <div className="row">
-          <span>主题</span>
+          <span>{t('set.theme')}</span>
           <span className="theme-group">
             <button
               type="button"
               className={`theme-button${settings?.theme === 'light' ? ' is-active' : ''}`}
               onClick={() => void applySettings({ theme: 'light' })}
             >
-              浅色
+              {t('set.light')}
             </button>
             <button
               type="button"
               className={`theme-button${settings?.theme === 'dark' ? ' is-active' : ''}`}
               onClick={() => void applySettings({ theme: 'dark' })}
             >
-              深色
+              {t('set.dark')}
             </button>
             <button
               type="button"
               className={`theme-button${settings?.theme === 'system' ? ' is-active' : ''}`}
               onClick={() => void applySettings({ theme: 'system' })}
             >
-              跟随系统
+              {t('set.followSystem')}
             </button>
           </span>
         </div>
         <div className="row">
-          <span>语言 / Language</span>
+          <span>{t('set.language')} / Language</span>
           <span className="theme-group">
             <button
               type="button"
@@ -411,7 +418,7 @@ function App() {
           </span>
         </div>
         <div className="row">
-          <span>强调色</span>
+          <span>{t('set.accent')}</span>
           <span className="accent-group">
             {(Object.keys(ACCENTS) as AccentName[]).map((name) => (
               <button
@@ -426,17 +433,17 @@ function App() {
           </span>
         </div>
         <div className="row">
-          <span>壁纸</span>
+          <span>{t('set.wallpaper')}</span>
           <span className="theme-group">
             <span className="wallpaper-name">
               {settings?.wallpaper ? settings.wallpaper.split('/').pop() : '默认渐变'}
             </span>
             <button type="button" className="theme-button" onClick={() => void chooseWallpaper()}>
-              选择图片…
+              {t('set.chooseImage')}
             </button>
             {settings?.wallpaper ? (
               <button type="button" className="theme-button" onClick={() => void applySettings({ wallpaper: null })}>
-                恢复默认
+                {t('set.reset')}
               </button>
             ) : null}
           </span>
@@ -444,11 +451,11 @@ function App() {
       </section>
 
       <section>
-        <h2>Dock 显示</h2>
+        <h2>{t('set.dock')}</h2>
         {settings ? (
           apps.map((app) => (
             <label key={app.id} className="row toggle-row">
-              <span>{app.name}</span>
+              <span>{appName(app)}</span>
               <input
                 type="checkbox"
                 checked={settings.dock.includes(app.id)}
@@ -457,14 +464,14 @@ function App() {
             </label>
           ))
         ) : (
-          <div className="muted">读取中…</div>
+          <div className="muted">{t('set.loading')}</div>
         )}
       </section>
 
       <section>
-        <h2>默认打开方式</h2>
+        <h2>{t('set.defaultApps')}</h2>
         {extensions.length === 0 ? (
-          <div className="muted">没有可配置的文件类型</div>
+          <div className="muted">{t('set.noFileTypes')}</div>
         ) : (
           extensions.map((extension) => {
             const candidates = apps.filter((app) => app.opens.includes(extension));
@@ -476,10 +483,10 @@ function App() {
                   value={settings?.defaultApps[extension] ?? ''}
                   onChange={(event) => changeDefault(extension, event.target.value)}
                 >
-                  <option value="">自动（按 id 排序）</option>
+                  <option value="">{t('set.auto')}</option>
                   {candidates.map((app) => (
                     <option key={app.id} value={app.id}>
-                      {app.name}
+                      {appName(app)}
                     </option>
                   ))}
                 </select>
@@ -490,12 +497,12 @@ function App() {
       </section>
 
       <section>
-        <h2>快捷键</h2>
-        <div className="row"><span>显示或隐藏监视面板</span><span>Ctrl + Alt + M</span></div>
-        <div className="row"><span>进入或退出全屏</span><span>Ctrl + Alt + F</span></div>
-        <div className="row"><span>保存文档</span><span>Ctrl + S</span></div>
-        <div className="row"><span>打开文件</span><span>Ctrl + O</span></div>
-        <div className="row"><span>撤销 / 重做</span><span>Ctrl + Z / Ctrl + Shift + Z</span></div>
+        <h2>{t('set.shortcuts')}</h2>
+        <div className="row"><span>{t('set.shortcutInspector')}</span><span>Ctrl + Alt + M</span></div>
+        <div className="row"><span>{t('set.shortcutFullscreen')}</span><span>Ctrl + Alt + F</span></div>
+        <div className="row"><span>{t('set.shortcutSave')}</span><span>Ctrl + S</span></div>
+        <div className="row"><span>{t('set.shortcutOpen')}</span><span>Ctrl + O</span></div>
+        <div className="row"><span>{t('set.shortcutUndo')}</span><span>Ctrl + Z / Ctrl + Shift + Z</span></div>
       </section>
 
       {notice ? <div className="notice">{notice}</div> : null}
