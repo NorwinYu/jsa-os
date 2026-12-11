@@ -78,11 +78,47 @@ function App() {
   const [historyIndex, setHistoryIndex] = useState(0);
   const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; name: string | null } | null>(null);
+  const [openWith, setOpenWith] = useState<{ name: string; apps: { id: string; name: string }[] } | null>(null);
   const [free, setFree] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const renamingBusy = useRef(false);
   const cancelRename = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const openWithMenu = async (name: string): Promise<void> => {
+    const extension = path.extname(name);
+    const apps: { id: string; name: string }[] = [];
+    try {
+      for (const entry of await sys.fs.readdir('/apps')) {
+        if (entry.type !== 'dir') continue;
+        try {
+          const manifest = JSON.parse(await sys.fs.readText(`/apps/${entry.name}/manifest.json`)) as {
+            id?: string;
+            name?: string;
+            opens?: string[];
+          };
+          if ((manifest.opens ?? []).includes(extension)) {
+            apps.push({ id: manifest.id ?? entry.name, name: manifest.name ?? entry.name });
+          }
+        } catch {
+          // A broken image is not a candidate.
+        }
+      }
+    } catch {
+      // Without /apps the picker is simply empty.
+    }
+    apps.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+    setOpenWith({ name, apps });
+  };
+
+  const launchWith = async (appId: string, name: string): Promise<void> => {
+    setOpenWith(null);
+    try {
+      await sys.proc.spawn(appId, [path.join(cwd, name)]);
+    } catch (err) {
+      showError(err);
+    }
+  };
 
   const showError = (err: unknown): void => {
     void sys.dialog.message({ title: '操作失败', message: describe(err), kind: 'error' });
@@ -517,6 +553,32 @@ function App() {
         {notice ? <span className="fm-notice">{notice}</span> : null}
       </div>
 
+      {openWith ? (
+        <div className="fm-picker-backdrop" onClick={() => setOpenWith(null)}>
+          <div className="fm-picker" onClick={(event) => event.stopPropagation()}>
+            <div className="fm-picker-title">打开“{openWith.name}”</div>
+            {openWith.apps.length === 0 ? (
+              <div className="fm-picker-empty">没有应用声明可以打开这种文件</div>
+            ) : (
+              openWith.apps.map((app) => (
+                <button
+                  key={app.id}
+                  type="button"
+                  className="fm-picker-item"
+                  onClick={() => void launchWith(app.id, openWith.name)}
+                >
+                  <span>{app.name}</span>
+                  <span className="fm-picker-id">{app.id}</span>
+                </button>
+              ))
+            )}
+            <button type="button" className="fm-picker-cancel" onClick={() => setOpenWith(null)}>
+              取消
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {menu ? (
         <div className="fm-menu" style={{ left: menu.x, top: menu.y }} onPointerDown={(event) => event.stopPropagation()}>
           {menu.name ? (
@@ -542,6 +604,19 @@ function App() {
                 }}
               >
                 重命名
+              </button>
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  const name = menu.name;
+                  if (!name) return;
+                  setMenu(null);
+                  const entry = sorted.find((item) => item.name === name);
+                  if (entry && entry.type === 'file') void openWithMenu(name);
+                }}
+              >
+                打开方式…
               </button>
               <button
                 type="button"
