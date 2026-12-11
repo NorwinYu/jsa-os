@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import { runAgent } from './lib/loop';
 import { installFetchBridge } from './lib/net-bridge';
+import { latestSession, listSessions, newSessionId, saveSession } from './lib/sessions';
 import { createMockProvider } from './lib/mock';
 import { createOpenAiProvider } from './lib/openai';
 import { createPiProvider } from './lib/pi-provider';
@@ -41,11 +42,38 @@ function App() {
   const [status, setStatus] = useState('');
   const [streamText, setStreamText] = useState('');
   const [mode, setMode] = useState<'tui' | 'chat'>('tui');
+  const [sessionId, setSessionId] = useState(() => newSessionId());
+  const [restoring, setRestoring] = useState(true);
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     installFetchBridge(sys.net);
   }, []);
+
+  useEffect(() => {
+    void (async () => {
+      const session = await latestSession();
+      if (session) {
+        setSessionId(session.id);
+        setMessages(session.messages.filter((message) => message.role !== 'system'));
+      }
+      setRestoring(false);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (restoring) return;
+    if (!messages.some((message) => message.role === 'user')) return;
+    const timer = setTimeout(() => {
+      void saveSession({
+        id: sessionId,
+        title: messages.find((message) => message.role === 'user')?.content.slice(0, 40) ?? '新会话',
+        updatedAt: Date.now(),
+        messages: messages as ChatMessage[],
+      }).catch(() => undefined);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [messages, sessionId, restoring]);
 
   useEffect(() => {
     void (async () => {
@@ -158,6 +186,9 @@ function App() {
             '/provider <名字>  切换模型来源（mock|pi|pi-deepseek|pi-openai|openai）',
             '/tools           列出工具',
             '/clear           清空对话',
+            '/new             新会话',
+            '/sessions        列出会话',
+            '/resume [id]     恢复最近（或指定）会话',
             '/chat            切回图形界面',
           ].join('\n'),
         });
@@ -185,6 +216,42 @@ function App() {
         setMessages([]);
         setStreamText('');
         return true;
+      case 'new':
+        setMessages([]);
+        setStreamText('');
+        setSessionId(newSessionId());
+        append({ role: 'system', content: '已开始新会话' });
+        return true;
+      case 'sessions': {
+        const sessions = await listSessions();
+        append({
+          role: 'system',
+          content:
+            sessions.length === 0
+              ? '还没有保存的会话'
+              : sessions
+                  .slice(0, 10)
+                  .map(
+                    (session) =>
+                      `${session.id === sessionId ? '*' : ' '} ${session.id}  ${new Date(session.updatedAt).toLocaleString('zh-CN', { hour12: false })}  ${session.title}`,
+                  )
+                  .join('\n'),
+        });
+        return true;
+      }
+      case 'resume': {
+        const sessions = (await listSessions()).filter(
+          (session) => session.messages.some((message) => message.role === 'user' || message.role === 'assistant'),
+        );
+        const target = sessions.find((session) => session.id === argument) ?? sessions[0];
+        if (!target) {
+          append({ role: 'system', content: '没有可恢复的会话' });
+          return true;
+        }
+        setSessionId(target.id);
+        setMessages([{ role: 'system', content: `已恢复会话 ${target.id}` }, ...target.messages]);
+        return true;
+      }
       case 'chat':
         setMode('chat');
         return true;
@@ -356,6 +423,7 @@ function App() {
             <span>{busy ? '● 运行中' : '○ 空闲'}</span>
             <span>{config.provider}</span>
             <span>{config.model}</span>
+            <span className="tui-dim">会话 {sessionId.slice(-8)}</span>
             <span className="tui-dim">Ctrl+L 清屏 · /help 命令</span>
           </div>
         </div>

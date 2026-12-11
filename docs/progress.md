@@ -164,6 +164,7 @@ v1 之后的工作都围绕"更像一台真机器"和"应用更好用"两条线�
 | 日历 | 月/周视图切换；每日日程持久化、圆点标记、导出 `.ics`（转义特殊字符） | 周视图显示“12 月 6 日 – 12 月 12 日”，各天带日程条；点 9 日页脚切到 9 日；下一周只显示“下周计划” |
 | 终端 | `grep -i/-v/-n`、`find -name/-type`、`ls -l`、`wc -l/-w/-c`、`~` 展开、`cd -`、`history`/`!!`、命令与别名 Tab 补全 | 逐条实测输出与真实 shell 一致 |
 | 真实模型跑通（DeepSeek） | 修好 pi-ai 适配层：维护完整 transcript，工具结果按 `ToolResultMessage`（`toolCallId`/`toolName`）回填，不再出现 `totalTokens` 崩溃；新增“Pi（pi-ai DeepSeek）”来源，端点 `api.deepseek.com` 已加入清单白名单 | 用 `deepseek-flash` 完成两轮：模型先调 `write_file` 写入 `/home/pi-deepseek.txt`（内容“来自 DeepSeek 的问候”），再回复“已写入…”；监视面板有两次 `net.fetch` |
+| 会话持久化 | 新增 `lib/sessions.ts`：每次对话（有用户消息后）自动把会话写到 `/home/.pi-sessions/<时间戳>.json`；TUI 新增 `/new`、`/sessions`、`/resume [id]`，启动时自动恢复最近会话，状态栏显示会话号 | `/new` 后 `/sessions` 只列出有内容的会话并标 `*`，`/resume` 把“列目录”那段对话完整恢复（用户、assistant、工具行都在） |
 | 智能体 TUI | 智能体默认改为 TUI：等宽字体、`>` 提示符、`●` 工具行、底部状态栏（空闲/来源/模型），支持 `/help`、`/model`、`/provider`、`/tools`、`/clear`、`/chat`；可一键切回图形界面 | 在 TUI 里 `/help` 列出命令，随后“列出 /home 目录”触发 `list_dir` 并给出总结 |
 | 网页配置 Key | 设置应用新增“智能体”一节：模型来源、端点、模型、API Key（密码框）、保存/测试/清除；Key 写入当前浏览器的虚拟磁盘 `/home/.agent.json`，任何人打开这个网页都能填自己的 Key | 在设置里点“清除”后 `/home/.agent.json` 消失，提示“已清除本机保存的 Key” |
 | Pi 接入（真实 provider） | 新增 `lib/pi-openai.ts`：`createModels()` + `openaiProvider()` + 内存 `CredentialStore`（密钥来自界面），用 pi-ai 的 `streamSimple` 发请求；请求经 fetch 桥落到内核 `net.fetch` | 选“Pi（pi-ai OpenAI）”并随便填一个 key 发送，pi-ai 确实发出了请求（监视面板 `net.fetch(…)`），30 秒后以 EIO 失败——**浏览器 CORS 挡住了 api.openai.com**，说明真实端点需要一个同源代理；pi-ai 的注册表/鉴权/事件流路径本身已打通 |
