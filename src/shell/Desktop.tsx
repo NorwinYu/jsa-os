@@ -125,7 +125,10 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     ...state.apps.filter((app) => !dockOrder.includes(app.id) && running.has(app.id)),
   ];
   const activeProc = wmState.activePid === null ? null : procs.find((proc) => proc.pid === wmState.activePid) ?? null;
-  const appName = activeProc?.manifest.name ?? null;
+  const localizedName = (manifest: { name: string; nameEn?: string }): string =>
+    state.language === 'en' && manifest.nameEn ? manifest.nameEn : manifest.name;
+  const appName = activeProc ? localizedName(activeProc.manifest) : null;
+  const manifests = new Map(state.apps.map((app) => [app.id, app]));
 
   return (
     <>
@@ -148,6 +151,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 <WindowView
                   key={win.pid}
                   win={win}
+                  title={
+                    manifests.get(win.appId) && win.title === manifests.get(win.appId)?.name
+                      ? localizedName(manifests.get(win.appId) as { name: string; nameEn?: string })
+                      : win.title
+                  }
                   wm={shell.wm}
                   kernel={kernel}
                   active={wmState.activePid === win.pid}

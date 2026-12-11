@@ -20,12 +20,15 @@ const isInt = (value: unknown): value is number => typeof value === 'number' && 
 export function validateManifest(raw: unknown): Manifest {
   if (!isRecord(raw)) throw new SysError('EINVAL', 'manifest must be an object');
 
-  const { id, name, version, window, opens, permissions } = raw;
+  const { id, name, nameEn, version, window, opens, permissions } = raw;
   if (typeof id !== 'string' || !ID_PATTERN.test(id)) throw new SysError('EINVAL', 'bad manifest.id');
   if (typeof name !== 'string' || name.length < 1 || name.length > 32) {
     throw new SysError('EINVAL', 'bad manifest.name');
   }
   if (typeof version !== 'string') throw new SysError('EINVAL', 'bad manifest.version');
+  if (nameEn !== undefined && (typeof nameEn !== 'string' || nameEn.length < 1 || nameEn.length > 32)) {
+    throw new SysError('EINVAL', 'bad manifest.nameEn');
+  }
   if (!isRecord(window)) throw new SysError('EINVAL', 'bad manifest.window');
 
   const width = window['width'];
@@ -85,6 +88,7 @@ export function validateManifest(raw: unknown): Manifest {
   return {
     id,
     name,
+    ...(nameEn === undefined ? {} : { nameEn }),
     version,
     window: {
       width,

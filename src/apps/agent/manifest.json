@@ -1,13 +1,29 @@
 {
   "id": "agent",
   "name": "智能体",
+  "nameEn": "Agent",
   "version": "0.1.0",
-  "window": { "width": 760, "height": 600, "minWidth": 480, "minHeight": 400 },
+  "window": {
+    "width": 760,
+    "height": 600,
+    "minWidth": 480,
+    "minHeight": 400
+  },
   "opens": [],
   "permissions": {
-    "fs": ["/home"],
+    "fs": [
+      "/home"
+    ],
     "spawn": true,
     "install": true,
-    "net": ["example.com", "httpbin.org", "*.openai.com", "api.openai.com", "*.anthropic.com", "api.deepseek.com", "*.deepseek.com"]
+    "net": [
+      "example.com",
+      "httpbin.org",
+      "*.openai.com",
+      "api.openai.com",
+      "*.anthropic.com",
+      "api.deepseek.com",
+      "*.deepseek.com"
+    ]
   }
 }

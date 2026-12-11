@@ -8,6 +8,7 @@ import { resizeRect, type ResizeEdge, type Win, type WindowManager } from './win
 
 export interface WindowProps {
   win: Win;
+  title: string;
   wm: WindowManager;
   kernel: Kernel;
   active: boolean;
@@ -19,7 +20,7 @@ const EDGES: ResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 type DragState = { startX: number; startY: number; rectX: number; rectY: number };
 type ResizeState = { edge: ResizeEdge; startX: number; startY: number; rect: { x: number; y: number; width: number; height: number } };
 
-export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowProps) {
+export function WindowView({ win, title, wm, kernel, active, onDialogResult }: WindowProps) {
   const drag = useRef<DragState | null>(null);
   const resize = useRef<ResizeState | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -159,7 +160,7 @@ export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowPr
             onClick={() => wm.toggleMaximize(win.pid)}
           />
         </div>
-        <div className="wm-title">{win.title}</div>
+        <div className="wm-title">{title}</div>
       </div>
 
       <div className="wm-content">

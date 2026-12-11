@@ -1,8 +1,28 @@
 {
   "id": "imageviewer",
   "name": "预览",
+  "nameEn": "Preview",
   "version": "0.1.0",
-  "window": { "width": 720, "height": 520, "minWidth": 360, "minHeight": 300 },
-  "opens": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif"],
-  "permissions": { "fs": ["/home", "/tmp"], "spawn": false }
+  "window": {
+    "width": 720,
+    "height": 520,
+    "minWidth": 360,
+    "minHeight": 300
+  },
+  "opens": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".bmp",
+    ".avif"
+  ],
+  "permissions": {
+    "fs": [
+      "/home",
+      "/tmp"
+    ],
+    "spawn": false
+  }
 }

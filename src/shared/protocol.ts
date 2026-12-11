@@ -4,6 +4,8 @@ import type { ErrorCode } from './errors';
 export interface Manifest {
   id: string;
   name: string;
+  /** Optional English name used when the UI language is English. */
+  nameEn?: string;
   version: string;
   window: { width: number; height: number; minWidth?: number; minHeight?: number };
   opens?: string[];

@@ -34,6 +34,9 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
     shell.focusWindow(mostRecent.pid);
   };
 
+  const nameOf = (app: { name: string; nameEn?: string }): string =>
+    language === 'en' && app.nameEn ? app.nameEn : app.name;
+
   const pidsOf = (appId: string): number[] =>
     kernel.procs.list().filter((proc) => proc.appId === appId).map((proc) => proc.pid);
 
@@ -47,7 +50,7 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
             <button
               type="button"
               className="dock-item"
-              title={app.name}
+              title={nameOf(app)}
               onClick={() => open(app)}
               onContextMenu={(event) => {
                 event.preventDefault();

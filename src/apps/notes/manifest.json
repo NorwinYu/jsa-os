@@ -1,8 +1,19 @@
 {
   "id": "notes",
   "name": "备忘录",
+  "nameEn": "Notes",
   "version": "0.1.0",
-  "window": { "width": 760, "height": 480, "minWidth": 480, "minHeight": 320 },
+  "window": {
+    "width": 760,
+    "height": 480,
+    "minWidth": 480,
+    "minHeight": 320
+  },
   "opens": [],
-  "permissions": { "fs": ["/home"], "spawn": false }
+  "permissions": {
+    "fs": [
+      "/home"
+    ],
+    "spawn": false
+  }
 }
