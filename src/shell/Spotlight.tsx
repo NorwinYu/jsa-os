@@ -28,6 +28,7 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
   const [cursor, setCursor] = useState(0);
   const [files, setFiles] = useState<string[]>([]);
   const [contents, setContents] = useState<{ title: string; detail: string; appId: string }[]>([]);
+  const [textIndex, setTextIndex] = useState<{ path: string; text: string }[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -38,6 +39,11 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
     };
     void loadSearchIndex(kernel, label).then((items) => {
       setFiles(items.filter((item) => item.kind === 'file').map((item) => item.detail));
+      setTextIndex(
+        items
+          .filter((item) => item.text)
+          .map((item) => ({ path: item.detail, text: item.text ?? '' })),
+      );
       setContents(
         items
           .filter((item) => item.kind === 'content' && item.appId)
@@ -79,7 +85,7 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
         },
       }));
     const fileHits = files
-      .filter((path) => path.toLowerCase().includes(needle))
+      .filter((path) => path.toLowerCase().includes(needle) || textIndex.some((entry) => entry.path === path && entry.text.toLowerCase().includes(needle)))
       .slice(0, 8)
       .map((path) => ({
         kind: 'file' as const,
@@ -92,7 +98,7 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
         },
       }));
     return [...appHits, ...contentHits, ...fileHits];
-  }, [apps, files, contents, language, query, kernel, onClose, shell]);
+  }, [apps, files, contents, textIndex, language, query, kernel, onClose, shell]);
 
   useEffect(() => {
     setCursor(0);

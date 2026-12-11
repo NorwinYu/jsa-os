@@ -5,6 +5,8 @@ export interface SearchItem {
   title: string;
   detail: string;
   appId?: string;
+  /** First part of a small text file, used for content matching. */
+  text?: string;
 }
 
 interface IndexFile {
@@ -17,6 +19,8 @@ interface IndexFile {
 const FILE = '/home/.search-index.json';
 const MAX_AGE_MS = 120_000;
 const MAX_ITEMS = 400;
+const TEXT_EXTENSIONS = ['.txt', '.md', '.json', '.css', '.js', '.log'];
+const TEXT_LIMIT = 32 * 1024;
 
 const readJson = async (kernel: Kernel, path: string): Promise<unknown> => {
   try {
@@ -66,7 +70,18 @@ export async function loadSearchIndex(
   await walk(kernel, home, 3, files);
   for (const real of files) {
     const virtual = home === '/home' ? real : '/home' + real.slice(home.length);
-    items.push({ kind: 'file', title: virtual.slice(virtual.lastIndexOf('/') + 1), detail: virtual });
+    const entry: SearchItem = { kind: 'file', title: virtual.slice(virtual.lastIndexOf('/') + 1), detail: virtual };
+    if (TEXT_EXTENSIONS.some((extension) => virtual.toLowerCase().endsWith(extension))) {
+      try {
+        const stat = await kernel.vfs.stat(null, real);
+        if (stat.size <= TEXT_LIMIT) {
+          entry.text = new TextDecoder().decode(await kernel.vfs.readFile(real)).slice(0, 4000);
+        }
+      } catch {
+        // Unreadable file: index it by name only.
+      }
+    }
+    items.push(entry);
   }
 
   const reminders = (await readJson(kernel, '/home/.reminders.json')) as { text?: string }[] | null;
