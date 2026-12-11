@@ -291,6 +291,34 @@ function App() {
   const historyAt = useRef(-1);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const promptRef = useRef<HTMLSpanElement>(null);
+  const [caretX, setCaretX] = useState(0);
+  const [caretIndex, setCaretIndex] = useState(0);
+
+  const updateCaret = (): void => {
+    const input = inputRef.current;
+    const prompt = promptRef.current;
+    if (!input || !prompt) return;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const style = getComputedStyle(input);
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const prefix = input.value.slice(0, input.selectionStart ?? 0);
+    const width = context.measureText(prefix).width;
+    const row = input.parentElement;
+    if (!row) return;
+    const rowRect = row.getBoundingClientRect();
+    const inputRect = input.getBoundingClientRect();
+    const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+    setCaretIndex(input.selectionStart ?? 0);
+    setCaretX(inputRect.left - rowRect.left + paddingLeft + width);
+  };
+
+  useEffect(() => {
+    updateCaret();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [input, consoleSession]);
 
   useEffect(() => {
     consoleRef.current = consoleSession;
@@ -892,14 +920,25 @@ function App() {
         </div>
       ) : null}
       <div className="term-input-row">
-        <span className="term-prompt">{consoleSession ? 'console >' : `${cwd} $`}</span>
+        <span className="term-prompt" ref={promptRef}>
+          {consoleSession ? 'console >' : `${cwd} $`}
+        </span>
+        <span className="term-caret-block" style={{ left: caretX }} aria-hidden="true">
+          {input[caretIndex] ?? ' '}
+        </span>
         <input
           ref={inputRef}
           className="term-input"
           value={input}
           autoFocus
           spellCheck={false}
-          onChange={(event) => setInput(event.target.value)}
+          onChange={(event) => {
+            setInput(event.target.value);
+            requestAnimationFrame(updateCaret);
+          }}
+          onKeyUp={updateCaret}
+          onSelect={updateCaret}
+          onClick={updateCaret}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
             if (search) {

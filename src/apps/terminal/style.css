@@ -48,6 +48,7 @@ body,
 }
 
 .term-input-row {
+  position: relative;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -61,6 +62,7 @@ body,
 }
 
 .term-input {
+  caret-color: transparent;
   flex: 1;
   border: none;
   outline: none;
@@ -78,4 +80,25 @@ body,
   font-size: 12px;
   white-space: pre;
   overflow: hidden;
+}
+
+.term-caret-block {
+  position: absolute;
+  color: #101012;
+  text-align: center;
+  line-height: 15px;
+  font-size: 12px;
+  top: 50%;
+  width: 7px;
+  height: 15px;
+  margin-top: -7px;
+  background: #30d158;
+  border-radius: 1px;
+  pointer-events: none;
+  animation: term-blink 1.05s step-end infinite;
+}
+
+@keyframes term-blink {
+  0%, 49% { opacity: 0.9; }
+  50%, 100% { opacity: 0; }
 }
