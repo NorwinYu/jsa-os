@@ -283,7 +283,7 @@ export async function installImages(
       }
       continue;
     }
-    if (record[image.id] === image.hash && (await vfs.exists(`/apps/${image.id}/manifest.json`))) continue;
+    if (record[image.id] === image.hash) continue;
 
     const dir = `/apps/${image.id}`;
     if (!(await vfs.exists(dir))) await vfs.mkdir(null, dir);
