@@ -100,9 +100,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const running = new Set(procs.map((proc) => proc.appId));
   const dockOrder = kernel.settings.dock;
   const byId = new Map(state.apps.map((app) => [app.id, app]));
+  // Pinned apps plus running apps that are not pinned; installed but idle apps
+  // outside the pinned list (such as the `hello` debug image) stay off the Dock.
   const dockApps = [
     ...dockOrder.map((id) => byId.get(id)).filter((app): app is NonNullable<typeof app> => app !== undefined),
-    ...state.apps.filter((app) => !dockOrder.includes(app.id)),
+    ...state.apps.filter((app) => !dockOrder.includes(app.id) && running.has(app.id)),
   ];
   const activeProc = wmState.activePid === null ? null : procs.find((proc) => proc.pid === wmState.activePid) ?? null;
   const appName = activeProc?.manifest.name ?? null;

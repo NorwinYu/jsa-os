@@ -1,0 +1,160 @@
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  color: #1d1d1f;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #fff;
+}
+
+.pt {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.pt-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background: #f5f5f7;
+}
+
+.pt-button {
+  padding: 4px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+}
+
+.pt-button:disabled {
+  color: #b0b0b5;
+}
+
+.pt-button:not(:disabled):hover {
+  background: #f0f0f3;
+}
+
+.pt-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.pt-colors {
+  display: flex;
+  gap: 3px;
+}
+
+.pt-swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  cursor: default;
+}
+
+.pt-swatch.is-active {
+  outline: 2px solid #0a84ff;
+  outline-offset: 1px;
+}
+
+.pt-color-input {
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.pt-size-label,
+.pt-size-value {
+  font-size: 12px;
+  color: #3a3a3c;
+}
+
+.pt-size-value {
+  min-width: 18px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.pt-tools {
+  width: 66px;
+  flex: none;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: #f7f7f9;
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.pt-tool {
+  padding: 6px 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+}
+
+.pt-tool.is-active {
+  background: #0a84ff;
+  color: #fff;
+}
+
+.pt-canvas-wrap {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  background: #d0d0d5;
+}
+
+.pt-canvas-stage {
+  position: relative;
+  margin: auto;
+  flex: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.pt-canvas {
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  background: #fff;
+}
+
+.pt-preview {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
