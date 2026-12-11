@@ -184,3 +184,46 @@
   font-size: 11px;
   padding: 0 8px;
 }
+
+.vault-strength {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vault-strength-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.vault-strength-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.vault-strength-1 {
+  width: 33%;
+  background: #ff453a;
+}
+
+.vault-strength-2 {
+  width: 66%;
+  background: #ff9f0a;
+}
+
+.vault-strength-3 {
+  width: 100%;
+  background: #30d158;
+}
+
+.vault-strength-label {
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+  min-width: 46px;
+  text-align: right;
+}

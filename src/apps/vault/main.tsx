@@ -36,6 +36,19 @@ const fromBase64 = (text: string): Uint8Array => {
   return bytes;
 };
 
+const strengthOf = (secret: string): { score: 0 | 1 | 2 | 3; classes: number } => {
+  if (secret === '') return { score: 0, classes: 0 };
+  const classes =
+    (/[a-z]/.test(secret) ? 1 : 0) +
+    (/[A-Z]/.test(secret) ? 1 : 0) +
+    (/[0-9]/.test(secret) ? 1 : 0) +
+    (/[^a-zA-Z0-9]/.test(secret) ? 1 : 0);
+  let score: 1 | 2 | 3 = 1;
+  if (secret.length >= 12 && classes >= 3) score = 3;
+  else if (secret.length >= 10 && classes >= 2) score = 2;
+  return { score, classes };
+};
+
 const deriveKey = async (password: string, salt: Uint8Array): Promise<CryptoKey> => {
   const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, [
     'deriveKey',
@@ -317,7 +330,15 @@ function App(): React.ReactElement {
           <input className="vault-input" value={username} placeholder={t('vault.username')} onChange={(event) => setUsername(event.target.value)} />
           <div className="vault-secret-row">
             <input className="vault-input" value={secret} placeholder={t('vault.secret')} onChange={(event) => setSecret(event.target.value)} />
-            <button type="button" className="vault-button" onClick={() => setSecret(generate())} title={t('vault.generate')}>
+            <button
+            type="button"
+            className="vault-button"
+            onClick={() => {
+              const value = generate();
+              setSecret(value);
+            }}
+            title={t('vault.generate')}
+          >
               {t('vault.generate')}
             </button>
             <button
@@ -329,6 +350,15 @@ function App(): React.ReactElement {
             >
               {t('vault.copy')}
             </button>
+          </div>
+          <div className="vault-strength">
+            <div className="vault-strength-bar">
+              <span className={`vault-strength-fill vault-strength-${strengthOf(secret).score}`} />
+            </div>
+            <span className="vault-strength-label">
+              {secret === '' ? '' : t(`vault.strength${strengthOf(secret).score}`)}
+              {secret !== '' ? ` · ${strengthOf(secret).classes}/4` : ''}
+            </span>
           </div>
           <input className="vault-input" value={note} placeholder={t('vault.note')} onChange={(event) => setNote(event.target.value)} />
           <div className="vault-actions">
