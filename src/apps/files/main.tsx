@@ -449,6 +449,19 @@ function App() {
         }
         return;
       }
+      if (modifier && event.shiftKey && event.code === 'KeyN') {
+        event.preventDefault();
+        void createNew('dir');
+        return;
+      }
+      if (event.key === 'F2' && selected.length === 1) {
+        const entry = sorted.find((item) => item.name === selected[0]);
+        if (entry) {
+          event.preventDefault();
+          startRename(entry);
+        }
+        return;
+      }
       if (modifier && event.code === 'KeyA') {
         event.preventDefault();
         setSelected(sorted.map((item) => item.name));

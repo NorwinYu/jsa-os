@@ -11,6 +11,7 @@ function App() {
   const [fit, setFit] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [siblings, setSiblings] = useState<string[]>([]);
+  const [meta, setMeta] = useState<{ size: number; mtime: number } | null>(null);
 
   const areaRef = useRef<HTMLDivElement>(null);
   const urlRef = useRef<string | null>(null);
@@ -65,6 +66,12 @@ function App() {
     if (next) void load(next);
   };
 
+  const formatSize = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
   const load = async (target: string): Promise<void> => {
     try {
       const bytes = await sys.fs.readFile(target);
@@ -77,6 +84,12 @@ function App() {
       setFit(true);
       setError(null);
       void sys.win.setTitle(path.basename(target));
+      try {
+        const stat = await sys.fs.stat(target);
+        setMeta({ size: stat.size, mtime: stat.mtime });
+      } catch {
+        setMeta(null);
+      }
       await refreshSiblings(target);
     } catch {
       setError('无法打开这个文件');
@@ -200,7 +213,12 @@ function App() {
 
       <div className="pv-status">
         <span>{current ?? '未打开文件'}</span>
-        <span>{index >= 0 ? `${index + 1}/${siblings.length} · ` : ''}{size.width > 0 ? `${size.width} × ${size.height}` : ''}</span>
+        <span>
+          {index >= 0 ? `${index + 1}/${siblings.length} · ` : ''}
+          {size.width > 0 ? `${size.width} × ${size.height}` : ''}
+          {meta ? ` · ${formatSize(meta.size)}` : ''}
+          {meta ? ` · ${new Date(meta.mtime).toLocaleString('zh-CN', { hour12: false })}` : ''}
+        </span>
         <span>{Math.round(zoom * 100)}%</span>
       </div>
     </div>
