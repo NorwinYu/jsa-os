@@ -1,0 +1,10 @@
+{
+  "id": "pi-console",
+  "name": "Pi 控制台",
+  "nameEn": "Pi console",
+  "version": "0.1.0",
+  "console": true,
+  "window": { "width": 640, "height": 400 },
+  "opens": [],
+  "permissions": { "fs": ["/home"], "spawn": false }
+}

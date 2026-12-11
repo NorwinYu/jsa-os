@@ -52,6 +52,8 @@ export class Kernel {
   readonly ttyOwners = new Map<number, number>();
   /** Console program allowed to use a terminal's tty. */
   readonly ttyClients = new Map<number, number>();
+  /** Syscalls that arrive during import (before `ready`) are replayed in order. */
+  private readonly pendingCalls = new Map<number, Extract<ToKernel, { type: 'syscall' }>[]>();
   readonly input: InputDevice;
   readonly clock: Clock;
 
@@ -553,6 +555,8 @@ export class Kernel {
         this.clearTimer(proc.pid);
         this.procs.notify();
         this.bus.emit('proc.ready', proc.pid, {});
+        for (const queued of this.pendingCalls.get(proc.pid) ?? []) void this.dispatch(proc, queued);
+        this.pendingCalls.delete(proc.pid);
         return;
       case 'loadError': {
         const text = typeof message.message === 'string' ? message.message : '未知错误';
@@ -562,9 +566,16 @@ export class Kernel {
       case 'input':
         this.onInput(proc.pid, message.input);
         return;
-      case 'syscall':
+      case 'syscall': {
+        if (proc.state === 'starting') {
+          const queue = this.pendingCalls.get(proc.pid) ?? [];
+          queue.push(message);
+          this.pendingCalls.set(proc.pid, queue);
+          return;
+        }
         void this.dispatch(proc, message);
         return;
+      }
       default:
         return;
     }
@@ -684,6 +695,7 @@ export class Kernel {
 
   /** Forced exit and crashes (spec-kernel 4.5). */
   kill(pid: number, reason: 'killed' | 'crashed', message?: string): void {
+    this.pendingCalls.delete(pid);
     this.finish(pid, reason, 1, message);
   }
 

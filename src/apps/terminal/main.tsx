@@ -351,12 +351,10 @@ function App() {
         return '';
       }
       case 'pi': {
-        try {
-          await sys.proc.spawn('agent');
-          print('已在新窗口启动智能体 TUI');
-        } catch (err) {
-          print(`pi: ${err instanceof Error ? err.message : String(err)}`);
-        }
+        const ttyId = await sys.tty.alloc();
+        const pid = await sys.proc.spawn('pi-console', [String(ttyId)]);
+        setConsoleSession({ pid, ttyId });
+        print(`pi 已在终端内启动（pid ${pid}，tty ${ttyId}），exit 退出`);
         return '';
       }
       case 'date':
@@ -767,10 +765,12 @@ function App() {
     const session = consoleRef.current;
     if (session) {
       if (value.trim() === 'exit') {
+        await sys.tty.input(session.ttyId, 'exit\n');
+        await new Promise((resolve) => setTimeout(resolve, 500));
         try {
           await sys.proc.kill(session.pid);
         } catch {
-          // Already gone.
+          // Program already exited on its own.
         }
         await sys.tty.free(session.ttyId).catch(() => undefined);
         setConsoleSession(null);
