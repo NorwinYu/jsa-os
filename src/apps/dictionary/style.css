@@ -1,0 +1,75 @@
+.dict {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface, #fff);
+  color: var(--text, #1d1d1f);
+  font-size: 13px;
+}
+
+.dict-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+
+.dict-input {
+  flex: 1;
+  height: 32px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 8px;
+  padding: 0 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+}
+
+.dict-count {
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}
+
+.dict-list {
+  flex: 1;
+  overflow: auto;
+}
+
+.dict-entry {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.06));
+}
+
+.dict-word {
+  font-weight: 600;
+}
+
+.dict-pos {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}
+
+.dict-zh {
+  margin-top: 2px;
+}
+
+.dict-example {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}
+
+.dict-empty {
+  padding: 36px 0;
+  text-align: center;
+  color: var(--muted, #6b6b70);
+}
+
+.dict-foot {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}
