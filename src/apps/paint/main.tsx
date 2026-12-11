@@ -55,6 +55,7 @@ function App() {
   textEditRef.current = textEdit;
   const textInputRef = useRef<HTMLInputElement>(null);
   const [color, setColor] = useState('#000000');
+  const [recentColors, setRecentColors] = useState<string[]>([]);
   const [size, setSize] = useState(4);
   const [current, setCurrent] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -303,6 +304,11 @@ function App() {
     setDirty(true);
   };
 
+  const rememberColor = (next: string): void => {
+    setColor(next);
+    setRecentColors((previous) => [next, ...previous.filter((item) => item !== next)].slice(0, 6));
+  };
+
   const pickColor = (point: Point): void => {
     const context = mainCtx();
     const canvas = canvasRef.current;
@@ -314,7 +320,7 @@ function App() {
       1,
     ).data;
     const hex = `#${[r, g, b].map((value) => (value ?? 0).toString(16).padStart(2, '0')).join('')}`;
-    setColor(hex);
+    rememberColor(hex);
     setTool(lastToolRef.current);
   };
 
@@ -598,11 +604,16 @@ function App() {
               aria-label={preset}
               className={`pt-swatch${color === preset ? ' is-active' : ''}`}
               style={{ background: preset }}
-              onClick={() => setColor(preset)}
+              onClick={() => rememberColor(preset)}
             />
           ))}
         </span>
-        <input type="color" className="pt-color-input" value={color} onChange={(event) => setColor(event.target.value)} />
+        <input
+          type="color"
+          className="pt-color-input"
+          value={color}
+          onChange={(event) => rememberColor(event.target.value)}
+        />
         <span className="pt-sep" />
         <span className="pt-size-label">粗细</span>
         <input
@@ -628,6 +639,21 @@ function App() {
               {item.label}
             </button>
           ))}
+          {recentColors.length > 0 ? (
+            <div className="pt-recent">
+              {recentColors.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className="pt-recent-swatch"
+                  style={{ background: preset }}
+                  aria-label={`最近使用的颜色 ${preset}`}
+                  title={preset}
+                  onClick={() => rememberColor(preset)}
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div className="pt-canvas-wrap">
