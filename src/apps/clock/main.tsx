@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { documentLanguage, tr } from '../../shared/i18n';
+import { sys } from '@js-anything/sdk';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
 const t = (key: string): string => tr(documentLanguage(), key);
-
-
 
 const pad = (value: number, length = 2): string => String(value).padStart(length, '0');
 
@@ -24,8 +23,24 @@ function stopwatchText(ms: number): string {
   return `${pad(minutes)}:${pad(seconds)}.${pad(centis)}`;
 }
 
+function countdownText(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
+const ZONES = [
+  { label: '上海', labelEn: 'Shanghai', zone: 'Asia/Shanghai' },
+  { label: '东京', labelEn: 'Tokyo', zone: 'Asia/Tokyo' },
+  { label: '伦敦', labelEn: 'London', zone: 'Europe/London' },
+  { label: '纽约', labelEn: 'New York', zone: 'America/New_York' },
+  { label: '洛杉矶', labelEn: 'Los Angeles', zone: 'America/Los_Angeles' },
+  { label: '悉尼', labelEn: 'Sydney', zone: 'Australia/Sydney' },
+];
+
+type Tab = 'clock' | 'stopwatch' | 'timer' | 'world';
+
 function App() {
-  const [tab, setTab] = useState<'clock' | 'stopwatch'>('clock');
+  const [tab, setTab] = useState<Tab>('clock');
   const [now, setNow] = useState(() => new Date());
 
   const [running, setRunning] = useState(false);
@@ -34,20 +49,55 @@ function App() {
   const elapsedRef = useRef(0);
   const startRef = useRef(0);
 
+  const [minutes, setMinutes] = useState(5);
+  const [seconds, setSeconds] = useState(0);
+  const [remaining, setRemaining] = useState(0);
+  const [timing, setTiming] = useState(false);
+  const endRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
+  const notifiedRef = useRef(false);
+  const [finished, setFinished] = useState(false);
+
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 250);
-    return () => clearInterval(timer);
+    const timer = window.setInterval(() => setNow(new Date()), 250);
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
     if (!running) return;
     startRef.current = Date.now() - elapsedRef.current;
-    const timer = setInterval(() => {
+    const timer = window.setInterval(() => {
       elapsedRef.current = Date.now() - startRef.current;
       setElapsed(elapsedRef.current);
     }, 50);
-    return () => clearInterval(timer);
+    return () => window.clearInterval(timer);
   }, [running]);
+
+  useEffect(() => {
+    if (!timing) return;
+    const tick = (): void => {
+      const left = Math.max(0, endRef.current - Date.now());
+      setRemaining(left);
+      if (left === 0) {
+        setTiming(false);
+        setFinished(true);
+        if (!notifiedRef.current) {
+          notifiedRef.current = true;
+          const total = minutes * 60 + seconds;
+          const length = minutes > 0 ? `${minutes} ${t('clock.minutes')}` : `${seconds} ${t('clock.seconds')}`;
+          void sys
+            .notify(t('clock.timerDone'), t('clock.timerBody').replace('{n}', length).replace('{s}', String(total)))
+            .catch(() => undefined);
+        }
+      }
+    };
+    tick();
+    timerRef.current = window.setInterval(tick, 250);
+    return () => {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    };
+  }, [timing, minutes, seconds]);
 
   const reset = (): void => {
     setRunning(false);
@@ -60,19 +110,34 @@ function App() {
     setLaps((previous) => [elapsedRef.current, ...previous].slice(0, 8));
   };
 
+  const startTimer = (): void => {
+    const total = Math.max(1, minutes * 60 + seconds);
+    setFinished(false);
+    endRef.current = Date.now() + total * 1000;
+    notifiedRef.current = false;
+    setRemaining(total * 1000);
+    setTiming(true);
+  };
+
+  const stopTimer = (): void => {
+    setTiming(false);
+    setFinished(false);
+    setRemaining(0);
+  };
+
   return (
     <div className="clock">
       <div className="clock-tabs">
-        <button type="button" className={tab === 'clock' ? 'is-active' : ''} onClick={() => setTab('clock')}>
-          {t('clock.clock')}
-        </button>
-        <button
-          type="button"
-          className={tab === 'stopwatch' ? 'is-active' : ''}
-          onClick={() => setTab('stopwatch')}
-        >
-          {t('clock.stopwatch')}
-        </button>
+        {(['clock', 'stopwatch', 'timer', 'world'] as const).map((item) => (
+          <button
+            key={item}
+            type="button"
+            className={tab === item ? 'is-active' : ''}
+            onClick={() => setTab(item)}
+          >
+            {t(`clock.${item}`)}
+          </button>
+        ))}
       </div>
 
       {tab === 'clock' ? (
@@ -80,7 +145,9 @@ function App() {
           <div className="clock-time">{clockText(now)}</div>
           <div className="clock-date">{dateText(now)}</div>
         </div>
-      ) : (
+      ) : null}
+
+      {tab === 'stopwatch' ? (
         <div className="clock-face">
           <div className="clock-time clock-stopwatch">{stopwatchText(elapsed)}</div>
           <div className="clock-buttons">
@@ -103,7 +170,72 @@ function App() {
             ))}
           </div>
         </div>
-      )}
+      ) : null}
+
+      {tab === 'timer' ? (
+        <div className="clock-face">
+          <div className="clock-time clock-stopwatch">
+            {countdownText(timing ? remaining : finished ? 0 : (minutes * 60 + seconds) * 1000)}
+          </div>
+          <div className="clock-buttons clock-timer-input">
+            <input
+              className="clock-number"
+              type="number"
+              min={0}
+              max={180}
+              value={minutes}
+              disabled={timing}
+              onChange={(event) => setMinutes(Math.max(0, Number(event.target.value) || 0))}
+            />
+            <span className="clock-unit">{t('clock.minutes')}</span>
+            <input
+              className="clock-number"
+              type="number"
+              min={0}
+              max={59}
+              value={seconds}
+              disabled={timing}
+              onChange={(event) => setSeconds(Math.max(0, Math.min(59, Number(event.target.value) || 0)))}
+            />
+            <span className="clock-unit">{t('clock.seconds')}</span>
+          </div>
+          <div className="clock-buttons">
+            <button type="button" onClick={startTimer} disabled={timing}>
+              {t('clock.start')}
+            </button>
+            <button type="button" onClick={stopTimer} disabled={!timing && remaining === 0}>
+              {t('clock.reset')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'world' ? (
+        <div className="clock-world">
+          {ZONES.map((city) => {
+            const time = new Intl.DateTimeFormat(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', {
+              timeZone: city.zone,
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }).format(now);
+            const day = new Intl.DateTimeFormat('en-US', { timeZone: city.zone, day: 'numeric' }).format(now);
+            const today = new Intl.DateTimeFormat('en-US', { timeZone: city.zone, day: 'numeric' }).format(now);
+            const localDay = new Intl.DateTimeFormat('en-US', { day: 'numeric' }).format(now);
+            const shift = Number(day) - Number(localDay);
+            return (
+              <div key={city.zone} className="clock-world-row">
+                <span className="clock-world-city">{documentLanguage() === 'en' ? city.labelEn : city.label}</span>
+                <span className="clock-world-time">{time}</span>
+                <span className="clock-world-shift">
+                  {shift === 0 ? t('clock.today') : shift > 0 ? `+${shift}` : `${shift}`}
+                </span>
+              </div>
+            );
+          })}
+          <div className="clock-world-note">{t('clock.worldNote')}</div>
+        </div>
+      ) : null}
     </div>
   );
 }
