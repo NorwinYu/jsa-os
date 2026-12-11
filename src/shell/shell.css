@@ -1824,3 +1824,31 @@ html[data-theme='dark'] .fd-replace {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.desk-menu {
+  position: absolute;
+  z-index: 920;
+  min-width: 170px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(32, 32, 36, 0.97);
+  color: #f5f5f7;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+}
+
+.desk-menu-item {
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.desk-menu-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}

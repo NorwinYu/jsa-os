@@ -74,6 +74,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [desktopItems, setDesktopItems] = useState<{ name: string; type: string }[]>([]);
   const [iconPositions, setIconPositions] = useState<Record<string, { x: number; y: number }>>({});
   const dragIcon = useRef<{ name: string; startX: number; startY: number; originX: number; originY: number } | null>(null);
+  const [deskMenu, setDeskMenu] = useState<{ x: number; y: number } | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
 
 
@@ -294,7 +295,21 @@ export function Desktop({ kernel, shell }: DesktopProps) {
             onPointerMove={pointer('move')}
             onContextMenu={(event) => event.preventDefault()}
           >
-            <div id="wallpaper" onPointerDown={() => shell.wm.clearFocus()} />
+            <div
+              id="wallpaper"
+              onPointerDown={() => {
+                shell.wm.clearFocus();
+                setDeskMenu(null);
+              }}
+              onContextMenu={(event) => {
+                const rect = screenRef.current?.getBoundingClientRect();
+                event.preventDefault();
+                setDeskMenu({
+                  x: rect ? Math.min(event.clientX - rect.left, (rect.width ?? 0) - 180) : event.clientX,
+                  y: rect ? Math.min(event.clientY - rect.top, (rect.height ?? 0) - 200) : event.clientY,
+                });
+              }}
+            />
 
             {desktopItems.length > 0 ? (
               <div className="desktop-icons">
@@ -368,6 +383,79 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 </div>
               ))}
             </div>
+            {deskMenu ? (
+              <div className="desk-menu" style={{ left: deskMenu.x, top: deskMenu.y }} onPointerDown={(event) => event.stopPropagation()}>
+                <button
+                  type="button"
+                  className="desk-menu-item"
+                  onClick={() => {
+                    setDeskMenu(null);
+                    void (async () => {
+                      const dir = kernel.homePath('/home/桌面');
+                      let name = tr(state.language, 'desk.newFolder');
+                      for (let index = 2; ; index += 1) {
+                        try {
+                          await kernel.vfs.stat(null, `${dir}/${name}`);
+                          name = `${tr(state.language, 'desk.newFolder')} ${index}`;
+                        } catch {
+                          break;
+                        }
+                      }
+                      try {
+                        await kernel.vfs.mkdir(null, `${dir}/${name}`);
+                      } catch {
+                        // Already exists.
+                      }
+                    })();
+                  }}
+                >
+                  {tr(state.language, 'desk.newFolder')}
+                </button>
+                <button
+                  type="button"
+                  className="desk-menu-item"
+                  onClick={() => {
+                    setDeskMenu(null);
+                    void (async () => {
+                      const dir = kernel.homePath('/home/桌面');
+                      let name = tr(state.language, 'desk.newFile');
+                      for (let index = 2; ; index += 1) {
+                        try {
+                          await kernel.vfs.stat(null, `${dir}/${name}`);
+                          name = `${tr(state.language, 'desk.newFile').replace('.txt', '')} ${index}.txt`;
+                        } catch {
+                          break;
+                        }
+                      }
+                      await kernel.vfs.writeFile(`${dir}/${name}`, new TextEncoder().encode('')).catch(() => undefined);
+                    })();
+                  }}
+                >
+                  {tr(state.language, 'desk.newFile')}
+                </button>
+                <button
+                  type="button"
+                  className="desk-menu-item"
+                  onClick={() => {
+                    setDeskMenu(null);
+                    setIconPositions({});
+                    void kernel.vfs.writeFile(kernel.homePath('/home/.desktop.json'), new TextEncoder().encode('{}')).catch(() => undefined);
+                  }}
+                >
+                  {tr(state.language, 'desk.arrange')}
+                </button>
+                <button
+                  type="button"
+                  className="desk-menu-item"
+                  onClick={() => {
+                    setDeskMenu(null);
+                    shell.launch('settings');
+                  }}
+                >
+                  {tr(state.language, 'desk.settings')}
+                </button>
+              </div>
+            ) : null}
             {clipOpen ? (
               <div className="clipboard-panel">
                 <div className="notify-center-head">
