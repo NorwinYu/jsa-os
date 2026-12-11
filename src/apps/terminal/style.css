@@ -70,3 +70,12 @@ body,
   caret-color: #30d158;
 }
 
+
+.term-search {
+  padding: 4px 10px 0;
+  color: #ffd60a;
+  font-family: inherit;
+  font-size: 12px;
+  white-space: pre;
+  overflow: hidden;
+}

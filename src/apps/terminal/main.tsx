@@ -215,6 +215,7 @@ function App() {
     { kind: 'out', text: 'JS Anything 终端。输入 help 查看命令。' },
   ]);
   const [input, setInput] = useState('');
+  const [search, setSearch] = useState<{ index: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [consoleSession, setConsoleSession] = useState<{ pid: number; ttyId: number } | null>(null);
 
@@ -873,6 +874,14 @@ function App() {
           </div>
         ))}
       </div>
+      {search ? (
+        <div className="term-search">
+          (reverse-i-search)`{input}':{' '}
+          {history.current.filter((item) => item.toLowerCase().includes(input.toLowerCase()))[search.index] ??
+            history.current.filter((item) => item.toLowerCase().includes(input.toLowerCase()))[0] ??
+            '未找到'}
+        </div>
+      ) : null}
       <div className="term-input-row">
         <span className="term-prompt">{consoleSession ? 'console >' : `${cwd} $`}</span>
         <input
@@ -884,6 +893,35 @@ function App() {
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
+            if (search) {
+              const key = event.key;
+              if (key === 'Escape') {
+                event.preventDefault();
+                setSearch(null);
+                return;
+              }
+              if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'r') {
+                event.preventDefault();
+                const items = history.current.filter((item) => item.toLowerCase().includes(input.toLowerCase()));
+                if (items.length > 0) setSearch({ index: (search.index + 1) % items.length });
+                return;
+              }
+              if (key === 'Enter') {
+                event.preventDefault();
+                const items = history.current.filter((item) => item.toLowerCase().includes(input.toLowerCase()));
+                const match = items[search.index] ?? items[0];
+                if (match) setInput(match);
+                setSearch(null);
+                return;
+              }
+            }
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r') {
+              event.preventDefault();
+              if (history.current.length === 0) return;
+              setSearch({ index: 0 });
+              setInput('');
+              return;
+            }
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c' && consoleRef.current) {
               event.preventDefault();
               const session = consoleRef.current;
