@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Kernel } from '../kernel/kernel';
 import { Boot } from './Boot';
 import { Dock } from './Dock';
@@ -189,6 +189,14 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const closeSwitcher = useCallback((): void => {
+    setSwitcher((previous) => {
+      const pid = previous.pids[previous.index];
+      if (previous.open && pid !== undefined) shell.focusWindow(pid);
+      return { open: false, index: 0, pids: [] };
+    });
+  }, [shell]);
+
   // Alt+Tab window switcher: Alt+Tab cycles, releasing Alt or Enter focuses.
   useEffect(() => {
     const order = (): number[] =>
@@ -214,16 +222,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
         setSwitcher({ open: false, index: 0, pids: [] });
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        commitSwitcher();
+        closeSwitcher();
       }
     };
     const onUp = (event: KeyboardEvent): void => {
-      if (event.key === 'Alt' && switcher.open) commitSwitcher();
-    };
-    const commitSwitcher = (): void => {
-      const pid = switcher.pids[switcher.index];
-      setSwitcher({ open: false, index: 0, pids: [] });
-      if (pid !== undefined) shell.focusWindow(pid);
+      if (event.key === 'Alt' && switcher.open) closeSwitcher();
     };
     window.addEventListener('keydown', onDown, true);
     window.addEventListener('keyup', onUp, true);
@@ -231,7 +234,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
       window.removeEventListener('keydown', onDown, true);
       window.removeEventListener('keyup', onUp, true);
     };
-  }, [shell, switcher]);
+  }, [shell, switcher, closeSwitcher]);
 
   const computerRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -701,12 +704,13 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               const label =
                 state.language === 'en' && manifest?.nameEn ? manifest.nameEn : (manifest?.name ?? win.appId);
               return (
-                <div key={pid} className={`switcher-item${index === switcher.index ? ' is-active' : ''}`}>
-                  {state.icons[win.appId] ? (
-                    <img className="switcher-icon" src={state.icons[win.appId]} alt="" />
-                  ) : (
-                    <span className="switcher-icon switcher-icon-fallback" />
-                  )}
+                <div
+                  key={pid}
+                  className={`switcher-item${index === switcher.index ? ' is-active' : ''}`}
+                  onMouseEnter={() => setSwitcher((previous) => (previous.open ? { ...previous, index } : previous))}
+                  onClick={() => closeSwitcher()}
+                >
+                  <span className="switcher-icon">{label.slice(0, 1)}</span>
                   <span className="switcher-name">{label}</span>
                   <span className="switcher-title">{win.title}</span>
                 </div>

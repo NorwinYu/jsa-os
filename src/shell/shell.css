@@ -1906,6 +1906,12 @@ html[data-theme='dark'] .fd-replace {
   width: 22px;
   height: 22px;
   border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .switcher-name {
@@ -1921,8 +1927,4 @@ html[data-theme='dark'] .fd-replace {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.switcher-icon-fallback {
-  background: rgba(255, 255, 255, 0.35);
 }
