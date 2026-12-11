@@ -1,3 +1,4 @@
 node_modules
 dist
 public/images
+scripts/.store-key.json

@@ -16,6 +16,13 @@ const sizeOf = async (id: string): Promise<number> => {
   }
 };
 
+const fromBase64 = (text: string): Uint8Array => {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+};
+
 const formatSize = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -25,6 +32,7 @@ const formatSize = (bytes: number): string => {
 interface CatalogEntry {
   id: string;
   mainHash?: string;
+  signature?: string;
   name: string;
   nameEn: string;
   version: string;
@@ -41,6 +49,7 @@ function App(): React.ReactElement {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [remoteUrl, setRemoteUrl] = useState('');
   const [remote, setRemote] = useState<CatalogEntry[]>([]);
+  const [remotePublicKey, setRemotePublicKey] = useState<JsonWebKey | null>(null);
   const [remoteBusy, setRemoteBusy] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
   const language = documentLanguage();
@@ -240,8 +249,9 @@ function App(): React.ReactElement {
                 const base = remoteUrl.trim().replace(/\/+$/, '');
                 const response = await sys.net.fetch({ url: `${base}/index.json`, timeoutMs: 8000 });
                 if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
-                const parsed = JSON.parse(response.body) as { apps?: CatalogEntry[] };
+                const parsed = JSON.parse(response.body) as { apps?: CatalogEntry[]; publicKey?: JsonWebKey };
                 setRemote(Array.isArray(parsed.apps) ? parsed.apps : []);
+                setRemotePublicKey(parsed.publicKey ?? null);
                 setNotice(`${t('store.synced')}: ${parsed.apps?.length ?? 0}`);
               } catch (err) {
                 setNotice(`${t('store.syncFailed')}: ${err instanceof Error ? err.message : String(err)}`);
@@ -320,6 +330,30 @@ function App(): React.ReactElement {
                               const response = await sys.net.fetch({ url: `${base}/${entry.id}/${file}`, timeoutMs: 15000 });
                               if (response.status !== 200) continue;
                               await sys.fs.writeText(`${dir}/${file}`, response.body);
+                            }
+                            if (entry.signature && remotePublicKey) {
+                              try {
+                                const key = await crypto.subtle.importKey(
+                                  'jwk',
+                                  { ...remotePublicKey, ext: true, key_ops: ['verify'] },
+                                  { name: 'Ed25519' },
+                                  false,
+                                  ['verify'],
+                                );
+                                const ok = await crypto.subtle.verify(
+                                  { name: 'Ed25519' },
+                                  key,
+                                  fromBase64(entry.signature) as unknown as BufferSource,
+                                  new TextEncoder().encode(`${entry.id}:${entry.mainHash ?? ''}`),
+                                );
+                                if (!ok) {
+                                  setNotice(`${t('store.badSignature')}: ${entry.id}`);
+                                  return;
+                                }
+                              } catch {
+                                setNotice(`${t('store.badSignature')}: ${entry.id}`);
+                                return;
+                              }
                             }
                             if (entry.mainHash) {
                               const bytes = await sys.fs.readFile(`${dir}/main.js`);

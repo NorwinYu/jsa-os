@@ -1,6 +1,6 @@
 import { build } from 'vite';
 import react from '@vitejs/plugin-react';
-import { createHash } from 'node:crypto';
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign } from 'node:crypto';
 import { access, cp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -16,8 +16,28 @@ const entries = await readdir(appsDir, { withFileTypes: true });
 const ids = entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
 const images = [];
 const storeDir = path.join(root, 'store-apps');
+const keyPath = path.join(root, 'scripts/.store-key.json');
 const storeOut = path.join(root, 'public/store');
 const catalog = [];
+
+// Development signing key for the optional store catalog. The private half is
+// git-ignored; a real store would sign with a key held offline.
+let signingKey = null;
+let publicJwk = null;
+try {
+  const stored = JSON.parse(await readFile(keyPath, 'utf8'));
+  signingKey = createPrivateKey(stored.private);
+  publicJwk = createPublicKey(stored.public).export({ format: 'jwk' });
+} catch {
+  const pair = generateKeyPairSync('ed25519');
+  const stored = {
+    private: pair.privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    public: pair.publicKey.export({ type: 'spki', format: 'pem' }),
+  };
+  await writeFile(keyPath, JSON.stringify(stored, null, 2) + '\n');
+  signingKey = pair.privateKey;
+  publicJwk = pair.publicKey.export({ format: 'jwk' });
+}
 
 for (const id of ids) {
   const src = path.join(appsDir, id);
@@ -107,8 +127,10 @@ for (const id of storeIds) {
 
   const extra = JSON.parse(await readFile(path.join(src, 'store.json'), 'utf8'));
   const mainHash = createHash('sha256').update(await readFile(path.join(out, 'main.js'))).digest('hex');
+  const signature = sign(null, Buffer.from(`${id}:${mainHash}`), signingKey).toString('base64');
   catalog.push({
     mainHash,
+    signature,
     id,
     name: manifest.name,
     nameEn: manifest.nameEn ?? manifest.name,
@@ -117,7 +139,10 @@ for (const id of storeIds) {
     descriptionEn: extra.descriptionEn ?? extra.description ?? '',
   });
 }
-await writeFile(path.join(storeOut, 'index.json'), JSON.stringify({ apps: catalog }, null, 2) + '\n');
+await writeFile(
+  path.join(storeOut, 'index.json'),
+  JSON.stringify({ publicKey: publicJwk, apps: catalog }, null, 2) + '\n',
+);
 
 await writeFile(path.join(outDir, 'index.json'), JSON.stringify({ images }, null, 2) + '\n');
 console.log(`built ${images.length} images: ${ids.join(', ')}`);
