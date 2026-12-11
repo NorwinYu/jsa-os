@@ -5,6 +5,7 @@ import type { Shell } from './shell';
 import { loadSearchIndex } from './search-index';
 import { fuzzyMatches } from '../shared/fuzzy';
 import { evaluate as evaluateMath, CalcError } from '../apps/calculator/logic';
+import { UNITS, convert, format as formatUnit, type Category } from '../apps/converter/logic';
 import { tr, type Language } from '../shared/i18n';
 
 interface SpotlightProps {
@@ -132,7 +133,33 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
         };
       });
     const calcHits: Hit[] = [];
-    if (needle !== '' && /^[0-9+\-*/^().%×÷πe\s]+$/i.test(query.trim()) && /[+\-*/^×÷%]/.test(query)) {
+    const unitMatch = /^(-?\d+(?:\.\d+)?)\s*([a-z°]+)\s*(?:in|to|->|→)\s*([a-z°]+)$/i.exec(query.trim());
+    if (unitMatch) {
+      const value = Number(unitMatch[1]);
+      const fromId = (unitMatch[2] ?? '').replace(/°/g, '').toLowerCase();
+      const toId = (unitMatch[3] ?? '').replace(/°/g, '').toLowerCase();
+      for (const [category, list] of Object.entries(UNITS) as [Category, typeof UNITS.length][]) {
+        const from = list.find((unit) => unit.id === fromId);
+        const to = list.find((unit) => unit.id === toId);
+        if (!from || !to) continue;
+        const result = formatUnit(convert(category, value, from, to));
+        calcHits.push({
+          kind: 'calc',
+          id: 'unit-result',
+          title: result,
+          subtitle: `${value} ${language === 'en' ? from.labelEn : from.labelZh} = ${result} ${
+            language === 'en' ? to.labelEn : to.labelZh
+          } · ${tr(language, 'spot.calcCopy')}`,
+          open: () => {
+            kernel.clipboardWrite(0, result);
+            void navigator.clipboard?.writeText(result).catch(() => undefined);
+            onClose();
+          },
+        });
+        break;
+      }
+    }
+    if (calcHits.length === 0 && needle !== '' && /^[0-9+\-*/^().%×÷πe\s]+$/i.test(query.trim()) && /[+\-*/^×÷%]/.test(query)) {
       try {
         const normalized = query.trim().replace(/\*/g, '×').replace(/\//g, '÷');
         const value = evaluateMath(normalized);
