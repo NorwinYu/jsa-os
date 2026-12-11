@@ -786,6 +786,15 @@ function App() {
         >
           {t('fm.bulkRename')}
         </button>
+        <button type="button" className="fm-action" disabled={selected.length === 0} onClick={() => markClipboard('copy')}>
+          {t('fm.copy')}
+        </button>
+        <button type="button" className="fm-action" disabled={selected.length === 0} onClick={() => markClipboard('cut')}>
+          {t('fm.cut')}
+        </button>
+        <button type="button" className="fm-action" disabled={!clipboard} onClick={() => void pasteClipboard()}>
+          {t('fm.paste')}
+        </button>
         <button type="button" className="fm-action" onClick={() => void createNew('dir')}>
           {t('fm.newFolder')}
         </button>
