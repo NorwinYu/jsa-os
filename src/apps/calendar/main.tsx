@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { sys } from '@js-anything/sdk';
 import './style.css';
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 const MONTHS = ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月'];
+
+const EVENTS_FILE = '/home/日程.json';
+
+const dateKey = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const sameDay = (a: Date, b: Date): boolean =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -12,6 +18,8 @@ function App() {
   const now = new Date();
   const [view, setView] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
   const [selected, setSelected] = useState(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  const [events, setEvents] = useState<Record<string, string[]>>({});
+  const [draft, setDraft] = useState('');
 
   const first = new Date(view.getFullYear(), view.getMonth(), 1);
   const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
@@ -24,6 +32,47 @@ function App() {
       selected: sameDay(date, selected),
     };
   });
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const text = await sys.fs.readText(EVENTS_FILE);
+        const parsed = JSON.parse(text) as unknown;
+        if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+          const clean: Record<string, string[]> = {};
+          for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+            if (Array.isArray(value)) clean[key] = value.filter((item): item is string => typeof item === 'string');
+          }
+          setEvents(clean);
+        }
+      } catch {
+        // No schedule file yet.
+      }
+    })();
+  }, []);
+
+  const persist = (next: Record<string, string[]>): void => {
+    setEvents(next);
+    void sys.fs.writeText(EVENTS_FILE, JSON.stringify(next, null, 2)).catch(() => {});
+  };
+
+  const addEvent = (): void => {
+    const text = draft.trim();
+    if (text === '') return;
+    const key = dateKey(selected);
+    persist({ ...events, [key]: [...(events[key] ?? []), text] });
+    setDraft('');
+  };
+
+  const removeEvent = (index: number): void => {
+    const key = dateKey(selected);
+    const list = [...(events[key] ?? [])];
+    list.splice(index, 1);
+    const next = { ...events };
+    if (list.length === 0) delete next[key];
+    else next[key] = list;
+    persist(next);
+  };
 
   const shiftMonth = (delta: number): void => {
     setView(new Date(view.getFullYear(), view.getMonth() + delta, 1));
@@ -68,11 +117,48 @@ function App() {
             onClick={() => setSelected(date)}
           >
             {date.getDate()}
+            {(events[dateKey(date)] ?? []).length > 0 ? <span className="cal-dot" /> : null}
           </button>
         ))}
       </div>
 
       <div className="cal-footer">{selectedLabel}</div>
+
+      <div className="cal-events">
+        {(events[dateKey(selected)] ?? []).length === 0 ? (
+          <div className="cal-events-empty">这一天没有日程</div>
+        ) : (
+          <div className="cal-events-list">
+            {(events[dateKey(selected)] ?? []).map((text, index) => (
+              <div key={`${text}-${index}`} className="cal-event">
+                <span className="cal-event-text">{text}</span>
+                <button type="button" className="cal-event-remove" onClick={() => removeEvent(index)} aria-label="删除日程">
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="cal-event-add">
+          <input
+            className="cal-event-input"
+            placeholder="添加日程，回车确认"
+            value={draft}
+            spellCheck={false}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                addEvent();
+              }
+            }}
+          />
+          <button type="button" className="cal-event-button" onClick={addEvent}>
+            添加
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
