@@ -52,6 +52,7 @@ export class Shell implements WindowHost {
   private readonly dialogResolvers = new Map<number, (result: DialogResult) => void>();
   private readonly prompts: PromptRequest[] = [];
   private screenEl: HTMLElement | null = null;
+  private inspectorBeforeFullscreen = true;
   private state: ShellState = {
     phase: 'booting',
     step: '',
@@ -83,7 +84,15 @@ export class Shell implements WindowHost {
       }
     });
     document.addEventListener('fullscreenchange', () => {
-      this.patch({ fullscreen: document.fullscreenElement !== null });
+      const fullscreen = document.fullscreenElement !== null;
+      if (fullscreen) {
+        // The overlay starts hidden and can be reopened from the menubar
+        // (spec-ui 6); the non-fullscreen preference is restored on exit.
+        this.inspectorBeforeFullscreen = this.state.inspectorVisible;
+        this.patch({ fullscreen, inspectorVisible: false });
+      } else {
+        this.patch({ fullscreen, inspectorVisible: this.inspectorBeforeFullscreen });
+      }
     });
   }
 

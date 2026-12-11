@@ -60,6 +60,20 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     shell.setScreen(screenSize);
   }, [shell, screenSize]);
 
+  // In fullscreen the screen element fills the viewport, so the window manager
+  // must follow its real size rather than the computed 16:10 box.
+  useEffect(() => {
+    const el = screenRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (width > 0 && height > 0) shell.setScreen({ width, height });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shell]);
+
   // Keyboard events reach the shell only while focus is not inside a container (V8).
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {

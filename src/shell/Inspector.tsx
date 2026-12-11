@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BusEvent } from '../shared/bus';
 import type { Kernel } from '../kernel/kernel';
 import { DiskMap } from './DiskMap';
@@ -63,8 +63,44 @@ function collectSyscalls(history: readonly BusEvent[]): SyscallRow[] {
   return rows.slice(-200);
 }
 
+/** Thumbnail of the window layout (spec-ui 12.3). */
+function WindowMap({ wm }: { wm: WindowManager }) {
+  const state = wm.getState();
+  const screen = wm.size;
+  const width = 328;
+  const scale = width / screen.width;
+
+  return (
+    <div className="insp-windows" style={{ width, height: Math.round(screen.height * scale) }}>
+      {state.windows
+        .filter((win) => win.state !== 'minimized')
+        .map((win) => {
+          const rect = wm.displayRect(win.pid);
+          if (!rect) return null;
+          return (
+            <div
+              key={win.pid}
+              className={`insp-window-box${state.activePid === win.pid ? ' is-active' : ''}`}
+              style={{
+                left: Math.round(rect.x * scale),
+                top: Math.round(rect.y * scale),
+                width: Math.round(rect.width * scale),
+                height: Math.round(rect.height * scale),
+              }}
+            >
+              {win.pid}
+            </div>
+          );
+        })}
+    </div>
+  );
+}
+
 export function Inspector({ kernel, wm, visible }: InspectorProps) {
   const [, redraw] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [filterPid, setFilterPid] = useState<number | null>(null);
+  const frozen = useRef<SyscallRow[]>([]);
 
   useEffect(() => {
     if (!visible) return;
@@ -89,18 +125,21 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
   const irq = (type: BusEvent['type'], windowMs: number): number =>
     history.filter((event) => event.type === type && now - event.t < windowMs).length;
 
-  const rows = collectSyscalls(history);
+  const liveRows = collectSyscalls(history);
+  const rows = (paused ? frozen.current : liveRows).filter(
+    (row) => filterPid === null || row.pid === filterPid,
+  );
   const counts = kernel.bus.counts();
 
   let disk: { total: number; used: number; free: number; inodesUsed: number; inodeTotal: number } | null = null;
   let cache: ReturnType<Kernel['cache']['stats']> | null = null;
   try {
     const layout = kernel.fs.layout();
-    const statfsFree = kernel.fs.freeBlockCount;
+    const freeBlocks = kernel.fs.freeBlockCount;
     disk = {
       total: layout.blockCount,
-      used: layout.blockCount - statfsFree,
-      free: statfsFree,
+      used: layout.blockCount - freeBlocks,
+      free: freeBlocks,
       inodesUsed: kernel.fs.usedInodes,
       inodeTotal: 1024,
     };
@@ -109,6 +148,11 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
     disk = null;
     cache = null;
   }
+
+  const togglePause = (): void => {
+    if (!paused) frozen.current = liveRows;
+    setPaused((value) => !value);
+  };
 
   return (
     <div className="inspector">
@@ -124,20 +168,6 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
           </div>
           <div className="insp-note">
             已用 {disk.used} · 空闲 {disk.free} · 索引节点 {disk.inodesUsed}/{disk.inodeTotal}
-          </div>
-        </section>
-      ) : null}
-
-      {cache ? (
-        <section className="insp-section">
-          <h3 className="insp-title">缓存</h3>
-          <div className="insp-cache">
-            <span>缓存 {cache.cached}</span>
-            <span>脏块 {cache.dirty}</span>
-            <span>
-              命中率 {cache.hits + cache.misses === 0 ? '—' : `${Math.round((cache.hits / (cache.hits + cache.misses)) * 100)}%`}
-            </span>
-            <span>上次落盘 {cache.lastFlushCount} 块</span>
           </div>
         </section>
       ) : null}
@@ -183,7 +213,11 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
               </tr>
             ) : (
               procs.map((proc) => (
-                <tr key={proc.pid}>
+                <tr
+                  key={proc.pid}
+                  className={`insp-proc${filterPid === proc.pid ? ' is-selected' : ''}`}
+                  onClick={() => setFilterPid((current) => (current === proc.pid ? null : proc.pid))}
+                >
                   <td>{proc.pid}</td>
                   <td>{proc.manifest.name}</td>
                   <td>{proc.state}</td>
@@ -194,11 +228,18 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
             )}
           </tbody>
         </table>
-        <div className="insp-note">窗口 {windows.length} 个</div>
+        <div className="insp-note">
+          窗口 {windows.length} 个{filterPid === null ? '' : ` · 只看进程 ${filterPid}`}
+        </div>
       </section>
 
       <section className="insp-section insp-section-log">
-        <h3 className="insp-title">系统调用</h3>
+        <h3 className="insp-title">
+          系统调用
+          <button type="button" className={`insp-toggle${paused ? ' is-on' : ''}`} onClick={togglePause}>
+            {paused ? '继续' : '暂停'}
+          </button>
+        </h3>
         <div className="insp-log">
           {rows.length === 0 ? (
             <div className="insp-empty">还没有系统调用</div>
@@ -223,6 +264,52 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
         </div>
         <div className="insp-note">
           sys.enter {counts['sys.enter'] ?? 0} · sys.exit {counts['sys.exit'] ?? 0}
+        </div>
+      </section>
+
+      <section className="insp-section">
+        <h3 className="insp-title">窗口</h3>
+        <WindowMap wm={wm} />
+      </section>
+
+      {cache ? (
+        <section className="insp-section">
+          <h3 className="insp-title">缓存</h3>
+          <div className="insp-cache">
+            <span>缓存 {cache.cached}</span>
+            <span>脏块 {cache.dirty}</span>
+            <span>
+              命中率 {cache.hits + cache.misses === 0 ? '—' : `${Math.round((cache.hits / (cache.hits + cache.misses)) * 100)}%`}
+            </span>
+            <span>上次落盘 {cache.lastFlushCount} 块</span>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="insp-section">
+        <h3 className="insp-title">控制</h3>
+        <label className="insp-slow">
+          <input
+            type="checkbox"
+            checked={kernel.slow.enabled}
+            onChange={(event) => {
+              kernel.slow.enabled = event.target.checked;
+            }}
+          />
+          慢速模式
+        </label>
+        <div className="insp-slow-row">
+          <input
+            type="range"
+            min={50}
+            max={1000}
+            step={50}
+            value={kernel.slow.delayMs}
+            onChange={(event) => {
+              kernel.slow.delayMs = Number(event.target.value);
+            }}
+          />
+          <span>{kernel.slow.delayMs} ms</span>
         </div>
       </section>
     </div>

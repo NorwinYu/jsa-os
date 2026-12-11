@@ -1,0 +1,86 @@
+# JS Anything
+
+一个运行在浏览器里的模拟操作系统。页面里是一台台式电脑：窗口、Dock、菜单栏、虚拟磁盘、文件系统、进程和系统调用都是真的在跑，旁边还有一块可以实时观察内核动作的监视面板。
+
+应用跑在沙箱 iframe 里，只能通过系统调用访问文件、窗口和对话框。磁盘是一个 64 MiB 的块设备，文件系统 JSFS 直接读写 IndexedDB。
+
+## 运行
+
+需要 Node.js 22 或更高（开发时使用 23.11.0）。npm 10.9.2 安装这组依赖会崩溃，用 `npx -y npm@latest install`。
+
+```sh
+npm install
+npm run dev
+```
+
+打开开发服务器给出的地址即可。首次启动会格式化虚拟磁盘并安装内置应用。
+
+| 命令 | 作用 |
+|---|---|
+| `npm run dev` | 构建应用镜像并启动开发服务器 |
+| `npm run build` | 构建镜像和站点，输出到 `dist` |
+| `npm run build:apps` | 只重新构建 `src/apps` 下的应用镜像 |
+| `npm run typecheck` | TypeScript 类型检查 |
+| `npm test` | 单元测试（Vitest） |
+
+修改 `src/apps` 里的应用后需要重新运行 `npm run build:apps` 并刷新页面，系统发现镜像哈希变化后会重新安装。
+
+## 现在能做什么
+
+- 多窗口桌面：拖动、八向缩放、最小化/最大化、窗口层级、Dock、菜单栏、系统对话框、崩溃提示。
+- 虚拟磁盘：64 MiB、块缓存、JSFS（超级块、位图、索引节点、直接/一级/二级间接块）、`fsck`。
+- 文件管理器：浏览、新建、重命名、删除、排序、目录订阅自动刷新。
+- 文本编辑：打开/保存/另存为、未保存提示、2 MiB 上限。
+- 画图：七个工具、撤销/重做、PNG 保存与打开。
+- 监视面板：磁盘块图、中断、进程、系统调用流、窗口缩略图、缓存统计、慢速模式。
+- 全屏（含 Keyboard Lock 尝试）与全局快捷键 `Ctrl+Alt+M`、`Ctrl+Alt+F`。
+
+## 浏览器支持
+
+开发和验收的基准是桌面版 Chrome（当前验证到 Chrome 159）。Edge、Safari、Firefox 还没有走查，下面这些点在其它浏览器里可能不同：
+
+- 沙箱 iframe 是否与主页面在不同进程里（决定一个应用死循环时桌面是否还能操作）。
+- 全屏快捷键和 Keyboard Lock 能拦截哪些组合。
+- 中文输入法在沙箱 iframe 里的候选框位置和组字过程。
+
+详见 [docs/design.md](docs/design.md) 的“还没有验证的假设”。
+
+## 已知限制
+
+- 看不到 CPU 内部，也看不到像素级屏幕刷新。
+- 应用里的按键由浏览器交给应用，内核收到的是加载器上报的副本。
+- 所有系统调用都是异步的；无法限制单个应用的 CPU 和内存。
+- 一个应用死循环时，其它应用会暂停，直到在 Dock 里强制退出它。
+- 部分浏览器/系统快捷键无法拦截，Esc 会退出全屏。
+- 数据只存在当前浏览器里，清除站点数据后丢失。
+- 页面崩溃时最多丢失最近一个时钟节拍（1 秒）内未落盘的修改。
+
+## 目录
+
+```
+src/shared     协议类型、事件总线、错误码、路径工具
+src/devices    块设备、时钟、输入
+src/fs         JSFS、块缓存、fsck
+src/kernel     进程表、系统调用、权限、Vfs、镜像、启动流程
+src/shell      桌面、窗口管理器、菜单栏、Dock、对话框、监视面板
+src/sdk        应用使用的 SDK
+src/apps       内置应用：files、textedit、paint，以及调试用的 hello
+docs           设计总览、规格、实施计划、进度
+```
+
+## 测试
+
+```sh
+npm test
+```
+
+当前 123 条测试，覆盖路径规则、事件总线、内核生命周期、系统调用分发、镜像校验、块设备、块缓存、JSFS（含 2000 步随机模型对照和 `fsck`）、Vfs 和权限。
+
+## 文档
+
+- [docs/design.md](docs/design.md)：设计总览、关键决定、已验证与未验证的假设。
+- [docs/spec-kernel.md](docs/spec-kernel.md)：事件总线、进程与容器、消息协议、系统调用、SDK。
+- [docs/spec-storage.md](docs/spec-storage.md)：块设备、块缓存、磁盘格式、文件系统算法、镜像安装。
+- [docs/spec-ui.md](docs/spec-ui.md)：外观、外壳、窗口管理器、对话框、三个应用、监视面板。
+- [docs/plan.md](docs/plan.md)：工程搭建、目录结构、任务拆分、验收标准。
+- [docs/progress.md](docs/progress.md)：每个阶段的实现状态和验收记录。

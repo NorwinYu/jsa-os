@@ -1011,3 +1011,79 @@ body {
 .fd-spacer {
   flex: 1;
 }
+
+.insp-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.insp-toggle {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid #3a3a3c;
+  border-radius: 4px;
+  background: none;
+  color: #8e8e93;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: default;
+}
+
+.insp-toggle.is-on {
+  border-color: #0a84ff;
+  color: #0a84ff;
+}
+
+.insp-windows {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #2c2c2e;
+  border-radius: 4px;
+  background: #111113;
+}
+
+.insp-window-box {
+  position: absolute;
+  padding: 1px 2px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #1c1c1e;
+  font-size: 10px;
+  line-height: 1.2;
+  overflow: hidden;
+}
+
+.insp-window-box.is-active {
+  border-color: #0a84ff;
+  background: rgba(10, 132, 255, 0.4);
+  color: #fff;
+  box-shadow: 0 0 0 1px #0a84ff;
+}
+
+.insp-proc {
+  cursor: default;
+}
+
+.insp-proc.is-selected td {
+  background: rgba(10, 132, 255, 0.28);
+}
+
+.insp-slow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d1d1d6;
+}
+
+.insp-slow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: #8e8e93;
+  font-variant-numeric: tabular-nums;
+}
