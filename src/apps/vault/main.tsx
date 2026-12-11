@@ -92,6 +92,8 @@ function App(): React.ReactElement {
   const [secret, setSecret] = useState('');
   const [note, setNote] = useState('');
   const [idleMinutes, setIdleMinutes] = useState(5);
+  const [query, setQuery] = useState('');
+  const [importPath, setImportPath] = useState('/home/vault-export.json');
   const lastActivity = useRef(Date.now());
 
   const generate = (): string => {
@@ -193,6 +195,36 @@ function App(): React.ReactElement {
     if (selected?.id === id) setSelected(null);
   };
 
+  const visible = entries.filter((entry) => {
+    const needle = query.trim().toLowerCase();
+    if (needle === '') return true;
+    return entry.title.toLowerCase().includes(needle) || entry.username.toLowerCase().includes(needle);
+  });
+
+  const exportVault = async (): Promise<void> => {
+    if (!vault) return;
+    await sys.fs.writeText('/home/vault-export.json', JSON.stringify(vault, null, 2));
+    setNotice(t('vault.exported'));
+  };
+
+  const importVault = async (): Promise<void> => {
+    try {
+      const parsed = JSON.parse(await sys.fs.readText(importPath)) as VaultFile;
+      if (parsed?.version !== 1 || typeof parsed.salt !== 'string' || typeof parsed.data !== 'string') {
+        setError(t('vault.badImport'));
+        return;
+      }
+      setVault(parsed);
+      setUnlocked(false);
+      setEntries([]);
+      setPassword('');
+      setNotice(t('vault.imported'));
+      setError('');
+    } catch {
+      setError(t('vault.badImport'));
+    }
+  };
+
   const lock = (): void => {
     setUnlocked(false);
     setEntries([]);
@@ -232,6 +264,9 @@ function App(): React.ReactElement {
     <div className="vault">
       <header className="vault-head">
         <span className="vault-title">{t('vault.title')}</span>
+        <button type="button" className="vault-button" onClick={() => void exportVault()}>
+          {t('vault.export')}
+        </button>
         <select
           className="vault-input vault-idle"
           value={idleMinutes}
@@ -250,8 +285,15 @@ function App(): React.ReactElement {
 
       <div className="vault-body">
         <div className="vault-list">
+          <input
+            className="vault-search"
+            value={query}
+            placeholder={t('vault.search')}
+            onChange={(event) => setQuery(event.target.value)}
+          />
           {entries.length === 0 ? <div className="vault-empty">{t('vault.empty')}</div> : null}
-          {entries.map((entry) => (
+          {entries.length > 0 && visible.length === 0 ? <div className="vault-empty">{t('vault.noMatch')}</div> : null}
+          {visible.map((entry) => (
             <button
               type="button"
               key={entry.id}
@@ -302,7 +344,19 @@ function App(): React.ReactElement {
         </div>
       </div>
 
-      <footer className="vault-foot">{notice || t('vault.foot')}</footer>
+      <footer className="vault-foot">
+        {error || notice || t('vault.foot')}
+        <span className="vault-import">
+          <input
+            className="vault-input"
+            value={importPath}
+            onChange={(event) => setImportPath(event.target.value)}
+          />
+          <button type="button" className="vault-button" onClick={() => void importVault()}>
+            {t('vault.import')}
+          </button>
+        </span>
+      </footer>
     </div>
   );
 }

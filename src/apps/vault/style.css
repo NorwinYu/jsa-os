@@ -73,6 +73,8 @@
 
 .vault-list {
   width: 200px;
+  display: flex;
+  flex-direction: column;
   border-right: 1px solid var(--border, rgba(0, 0, 0, 0.1));
   overflow: auto;
 }
@@ -148,4 +150,37 @@
 
 .vault-head .vault-button {
   margin-left: 0;
+}
+
+.vault-search {
+  height: 26px;
+  border: none;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+  background: transparent;
+  color: inherit;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.vault-list .vault-entry {
+  flex: 0 0 auto;
+}
+
+.vault-import {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+
+.vault-import .vault-input {
+  height: 22px;
+  width: 190px;
+  font-size: 11px;
+}
+
+.vault-import .vault-button {
+  height: 22px;
+  font-size: 11px;
+  padding: 0 8px;
 }
