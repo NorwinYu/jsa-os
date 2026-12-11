@@ -23,6 +23,7 @@ export interface PromptRequest {
 
 export interface ShellState {
   phase: BootPhase;
+  users: { name: string; pin: string | null }[];
   step: string;
   error: string;
   apps: readonly Manifest[];
@@ -84,6 +85,7 @@ export class Shell implements WindowHost {
     fullscreen: false,
     locked: true,
     spotlightOpen: false,
+    users: [],
     language: 'zh',
     pin: null,
     wallpaper: null,
@@ -234,6 +236,7 @@ export class Shell implements WindowHost {
 
       const remaining = 600 - (performance.now() - started);
       if (remaining > 0) await sleep(remaining);
+      await this.loadUserProfiles();
       this.patch({ phase: 'ready' });
     } catch (err) {
       console.error('boot failed', err);
@@ -400,6 +403,35 @@ export class Shell implements WindowHost {
   tileActive(zone: 'left' | 'right' | 'max'): void {
     const pid = this.wm.getState().activePid;
     if (pid !== null) this.wm.snap(pid, zone);
+  }
+
+  /** Lock-screen user switching: save this profile and boot another one. */
+  async switchUser(name: string): Promise<void> {
+    try {
+      await this.kernel.switchProfile(name);
+    } catch (err) {
+      console.error('switchUser failed', err);
+    }
+  }
+
+  /** Read every saved profile so the lock screen can list users and their PINs. */
+  async loadUserProfiles(): Promise<void> {
+    const users: { name: string; pin: string | null }[] = [];
+    const names = this.kernel.settings.users;
+    for (const name of names) {
+      if (name === this.kernel.settings.user) {
+        users.push({ name, pin: this.kernel.settings.pin });
+        continue;
+      }
+      try {
+        const raw = await this.kernel.vfs.readFile(`/system/users/${name}.json`);
+        const parsed = JSON.parse(new TextDecoder().decode(raw)) as { pin?: string | null };
+        users.push({ name, pin: typeof parsed.pin === 'string' ? parsed.pin : null });
+      } catch {
+        users.push({ name, pin: null });
+      }
+    }
+    this.patch({ users, pin: this.kernel.settings.pin });
   }
 
   openSpotlight(): void {

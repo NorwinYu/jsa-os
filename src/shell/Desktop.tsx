@@ -448,7 +448,14 @@ export function Desktop({ kernel, shell }: DesktopProps) {
             ) : null}
 
             {state.locked && state.phase === 'ready' ? (
-              <LockScreen shell={shell} wallpaper={state.wallpaper} pin={state.pin} language={state.language} />
+              <LockScreen
+                shell={shell}
+                wallpaper={state.wallpaper}
+                pin={state.pin}
+                language={state.language}
+                users={state.users}
+                currentUser={kernel.settings.user}
+              />
             ) : null}
 
             {state.fullscreen && state.inspectorVisible ? (

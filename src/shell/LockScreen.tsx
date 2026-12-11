@@ -2,15 +2,25 @@ import { useEffect, useState } from 'react';
 import type { Shell } from './shell';
 import { tr, type Language } from '../shared/i18n';
 
+interface LockUser {
+  name: string;
+  pin: string | null;
+}
+
 interface LockScreenProps {
   shell: Shell;
   wallpaper: string | null;
   pin: string | null;
   language: Language;
+  users?: LockUser[];
+  currentUser?: string;
 }
 
 /** The login screen: no password, click or press Enter to unlock. */
-export function LockScreen({ shell, wallpaper, pin, language }: LockScreenProps) {
+export function LockScreen({ shell, wallpaper, pin, language, users, currentUser }: LockScreenProps) {
+  const profiles = users && users.length > 0 ? users : [{ name: currentUser ?? '', pin }];
+  const [selected, setSelected] = useState(currentUser ?? profiles[0]?.name ?? '');
+  const selectedPin = profiles.find((user) => user.name === selected)?.pin ?? null;
   const [now, setNow] = useState(() => new Date());
   const [leaving, setLeaving] = useState(false);
   const [entry, setEntry] = useState('');
@@ -18,10 +28,14 @@ export function LockScreen({ shell, wallpaper, pin, language }: LockScreenProps)
 
   const unlock = (): void => {
     if (leaving) return;
-    if (pin !== null && entry !== pin) {
+    if (selectedPin !== null && entry !== selectedPin) {
       setError(true);
       setEntry('');
       window.setTimeout(() => setError(false), 900);
+      return;
+    }
+    if (selected !== '' && selected !== currentUser) {
+      void shell.switchUser(selected);
       return;
     }
     setLeaving(true);
@@ -42,7 +56,7 @@ export function LockScreen({ shell, wallpaper, pin, language }: LockScreenProps)
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [shell]);
+  }, [shell, unlock]);
 
   const time = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
   const date = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'zh-CN', {
@@ -66,16 +80,34 @@ export function LockScreen({ shell, wallpaper, pin, language }: LockScreenProps)
           : undefined
       }
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget && pin === null) unlock();
+        if (event.target === event.currentTarget && selectedPin === null) unlock();
       }}
     >
       <div className="lock-clock">{time}</div>
       <div className="lock-date">{date}</div>
       <div className="lock-user">
-        <div className="lock-avatar">JS</div>
-        <div className="lock-name">{tr(language, 'lock.user')}</div>
+        <div className="lock-avatar">{selected.slice(0, 2) || 'JS'}</div>
+        <div className="lock-name">{selected || tr(language, 'lock.user')}</div>
       </div>
-      {pin !== null ? (
+      {profiles.length > 1 ? (
+        <div className="lock-users">
+          {profiles.map((user) => (
+            <button
+              type="button"
+              key={user.name}
+              className={`lock-user-chip${user.name === selected ? ' is-active' : ''}`}
+              onClick={() => {
+                setSelected(user.name);
+                setEntry('');
+                setError(false);
+              }}
+            >
+              {user.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {selectedPin !== null ? (
         <div className={`lock-pin${error ? ' is-error' : ''}`}>
           <input
             className="lock-pin-input"

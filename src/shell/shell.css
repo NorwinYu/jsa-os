@@ -1761,3 +1761,24 @@ html[data-theme='dark'] .fd-replace {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.lock-users {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.lock-user-chip {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  padding: 4px 14px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lock-user-chip.is-active {
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d1d1f;
+}
