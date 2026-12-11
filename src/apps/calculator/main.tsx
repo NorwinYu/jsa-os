@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
+import { evaluate, format } from './logic';
 import './style.css';
 
 interface Key {
@@ -45,81 +46,16 @@ const KEYS: Key[] = [
   { label: '=', kind: 'eq', span: 4, action: 'equals' },
 ];
 
-/** Recursive-descent evaluator: + - × ÷, parentheses, unary minus and a postfix %. */
-function evaluate(source: string): number {
-  let index = 0;
-  const input = source.replace(/\s+/g, '');
-  const peek = (): string => input[index] ?? '';
-
-  const primary = (): number => {
-    const character = peek();
-    if (character === '-' || character === '+') {
-      index += 1;
-      const value = primary();
-      return character === '-' ? -value : value;
-    }
-    if (character === '(') {
-      index += 1;
-      const value = expression();
-      if (peek() !== ')') throw new Error(t('calc.missingParen'));
-      index += 1;
-      return percent(value);
-    }
-    let number = '';
-    while (/[0-9.]/.test(peek())) {
-      number += input[index];
-      index += 1;
-    }
-    if (number === '' || number === '.' || (number.match(/\./g) ?? []).length > 1) {
-      throw new Error(t('calc.incomplete'));
-    }
-    return percent(Number.parseFloat(number));
-  };
-
-  const percent = (value: number): number => {
-    let result = value;
-    while (peek() === '%') {
-      index += 1;
-      result /= 100;
-    }
-    return result;
-  };
-
-  const term = (): number => {
-    let value = primary();
-    for (;;) {
-      const character = peek();
-      if (character !== '×' && character !== '÷') return value;
-      index += 1;
-      const right = primary();
-      if (character === '÷' && right === 0) throw new Error(t('calc.divZero'));
-      value = character === '×' ? value * right : value / right;
-    }
-  };
-
-  const expression = (): number => {
-    let value = term();
-    for (;;) {
-      const character = peek();
-      if (character !== '+' && character !== '-') return value;
-      index += 1;
-      const right = term();
-      value = character === '+' ? value + right : value - right;
-    }
-  };
-
-  if (input === '') throw new Error(t('calc.empty'));
-  const value = expression();
-  if (index !== input.length) throw new Error(t('calc.invalid'));
-  if (!Number.isFinite(value)) throw new Error(t('calc.badResult'));
-  return value;
-}
-
-function format(value: number): string {
-  const rounded = Number(value.toPrecision(12));
-  if (Math.abs(rounded) >= 1e12 || (rounded !== 0 && Math.abs(rounded) < 1e-9)) return rounded.toExponential(6);
-  return String(rounded);
-}
+const SCI_KEYS: Key[] = [
+  { label: 'sin', kind: 'fn', action: 'append:sin(' },
+  { label: 'cos', kind: 'fn', action: 'append:cos(' },
+  { label: 'tan', kind: 'fn', action: 'append:tan(' },
+  { label: 'log', kind: 'fn', action: 'append:log(' },
+  { label: 'ln', kind: 'fn', action: 'append:ln(' },
+  { label: '√', kind: 'fn', action: 'append:sqrt(' },
+  { label: 'x^y', kind: 'fn', action: 'append:^' },
+  { label: 'π', kind: 'fn', action: 'append:π' },
+];
 
 function App() {
   const [expression, setExpression] = useState('');
@@ -127,6 +63,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [sci, setSci] = useState(false);
 
   const stateRef = useRef({ expression, result, settled });
   stateRef.current = { expression, result, settled };
@@ -202,7 +139,8 @@ function App() {
           return next;
         });
       } catch (err) {
-        setError(err instanceof Error ? err.message : t('calc.cannot'));
+        const message = err instanceof Error ? err.message : '';
+        setError(message.startsWith('calc.') ? t(message) : t('calc.cannot'));
         setSettled(false);
       }
       return;
@@ -295,6 +233,27 @@ function App() {
           </>
         )}
       </div>
+
+      <div className="calc-toolbar">
+        <button type="button" className={`calc-sci-toggle${sci ? ' is-on' : ''}`} onClick={() => setSci((value) => !value)}>
+          {t('calc.scientific')}
+        </button>
+      </div>
+
+      {sci ? (
+        <div className="calc-pad calc-sci-pad">
+          {SCI_KEYS.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className={`calc-key calc-${item.kind}`}
+              onClick={() => press(item.action)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="calc-pad">
         {KEYS.map((item) => (

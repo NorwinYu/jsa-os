@@ -479,6 +479,7 @@ const DICT: Record<string, [string, string]> = {
   'cal.exportFailed': ['导出失败', 'Export failed'],
   'cal.scheduleFile': ['日程.ics', 'Schedule.ics'],
   'calc.history': ['历史', 'History'],
+  'calc.scientific': ['科学', 'Scientific'],
   'calc.hint': ['支持括号和优先级，例如 (1+2)×3', 'Supports parentheses and precedence, e.g. (1+2)×3'],
   'calc.divZero': ['不能除以 0', 'Cannot divide by zero'],
   'calc.invalid': ['无法解析', 'Cannot parse'],
