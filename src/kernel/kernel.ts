@@ -113,6 +113,26 @@ export class Kernel {
     return this.settingsValue;
   }
 
+  /** The theme actually painted: `system` follows the OS preference. */
+  effectiveTheme(): 'light' | 'dark' {
+    const theme = this.settingsValue.theme;
+    if (theme !== 'system') return theme;
+    try {
+      if (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+    } catch {
+      // Without matchMedia the light theme is the safe fallback.
+    }
+    return 'light';
+  }
+
+  /** Tell every running container which theme to paint. */
+  broadcastTheme(): void {
+    const theme = this.effectiveTheme();
+    for (const proc of this.procs.list()) {
+      if (proc.state === 'running') this.sendEvent(proc, 'theme.change', { theme });
+    }
+  }
+
   /** The subset of settings an app may read (spec extension: sys.settings). */
   getAppSettings(): Settings {
     return {
@@ -154,7 +174,7 @@ export class Kernel {
 
     if ('theme' in record) {
       const theme = record['theme'];
-      if (theme !== 'light' && theme !== 'dark') throw new SysError('EINVAL', 'bad theme');
+      if (theme !== 'light' && theme !== 'dark' && theme !== 'system') throw new SysError('EINVAL', 'bad theme');
       next.theme = theme;
     }
 
@@ -326,7 +346,7 @@ export class Kernel {
       js: image.js,
       css: image.css,
       shortcuts: GLOBAL_SHORTCUTS.map((s) => ({ ...s })),
-      theme: this.settingsValue.theme,
+      theme: this.effectiveTheme(),
     };
     // The container origin is null, so the target origin can only be '*'.
     target.postMessage(boot, '*', [channel.port2]);
@@ -556,11 +576,7 @@ export class Kernel {
   updateSettings(patch: Partial<Settings>): void {
     this.settingsValue = { ...this.settingsValue, ...patch };
     this.bus.emit('settings.change', 0, { keys: Object.keys(patch) });
-    if (patch.theme) {
-      for (const proc of this.procs.list()) {
-        if (proc.state === 'running') this.sendEvent(proc, 'theme.change', { theme: patch.theme });
-      }
-    }
+    if (patch.theme) this.broadcastTheme();
     if (!this.vfsImpl) return;
     if (this.settingsTimer !== null) clearTimeout(this.settingsTimer);
     this.settingsTimer = setTimeout(() => {

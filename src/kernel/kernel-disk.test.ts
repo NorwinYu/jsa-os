@@ -274,6 +274,9 @@ describe('Kernel with a disk', () => {
     await expect(kernel.updateAppSettings(pid, { dock: 'hello' })).rejects.toMatchObject({ code: 'EINVAL' });
 
     await expect(kernel.updateAppSettings(pid, { theme: 'blue' })).rejects.toMatchObject({ code: 'EINVAL' });
+    await kernel.updateAppSettings(pid, { theme: 'system' });
+    expect(kernel.settings.theme).toBe('system');
+    expect(kernel.effectiveTheme()).toBe('light');
 
     await kernel.updateAppSettings(pid, {
       dock: ['hello', 'hello'],

@@ -25,8 +25,9 @@ describe('parseSettings', () => {
     expect(settings.theme).toBe('light');
   });
 
-  it('accepts a dark theme and rejects anything else', () => {
+  it('accepts light, dark and system themes and rejects anything else', () => {
     expect(parseSettings(JSON.stringify({ version: 1, theme: 'dark' })).theme).toBe('dark');
+    expect(parseSettings(JSON.stringify({ version: 1, theme: 'system' })).theme).toBe('system');
     expect(parseSettings(JSON.stringify({ version: 1, theme: 'blue' })).theme).toBe('light');
     expect(parseSettings(JSON.stringify({ version: 1, theme: 42 })).theme).toBe('light');
   });

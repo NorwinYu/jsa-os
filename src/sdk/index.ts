@@ -18,7 +18,7 @@ export interface AppSettings {
   dock: string[];
   inspectorVisible: boolean;
   defaultApps: Record<string, string>;
-  theme: 'light' | 'dark';
+  theme: 'light' | 'dark' | 'system';
 }
 
 interface ContainerState {
@@ -130,7 +130,11 @@ export const sys = {
 
   settings: {
     get: (): Promise<AppSettings> => call<AppSettings>('settings.get'),
-    set: (patch: { dock?: string[]; defaultApps?: Record<string, string>; theme?: 'light' | 'dark' }): Promise<void> =>
+    set: (patch: {
+      dock?: string[];
+      defaultApps?: Record<string, string>;
+      theme?: 'light' | 'dark' | 'system';
+    }): Promise<void> =>
       call<void>('settings.set', [patch]),
   },
 

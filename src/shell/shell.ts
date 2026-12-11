@@ -88,6 +88,16 @@ export class Shell implements WindowHost {
         this.patch({});
       }
     });
+    try {
+      const query = window.matchMedia('(prefers-color-scheme: dark)');
+      query.addEventListener('change', () => {
+        if (this.kernel?.settings.theme !== 'system') return;
+        this.applyTheme();
+        this.kernel.broadcastTheme();
+      });
+    } catch {
+      // matchMedia is optional.
+    }
     document.addEventListener('fullscreenchange', () => {
       const fullscreen = document.fullscreenElement !== null;
       if (fullscreen) {
@@ -103,10 +113,10 @@ export class Shell implements WindowHost {
 
   /** Paint the shell with the saved theme (the CSS lives under html[data-theme]). */
   applyTheme = (): void => {
-    document.documentElement.dataset['theme'] = this.kernel.settings.theme;
+    document.documentElement.dataset['theme'] = this.kernel.effectiveTheme();
   };
 
-  setTheme(theme: 'light' | 'dark'): void {
+  setTheme(theme: 'light' | 'dark' | 'system'): void {
     this.kernel.updateSettings({ theme });
     this.applyTheme();
     void this.kernel.flushSettings();

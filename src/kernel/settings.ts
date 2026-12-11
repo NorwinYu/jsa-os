@@ -14,7 +14,7 @@ export interface Settings {
   inspectorVisible: boolean;
   /** Extension to app id, e.g. `{ ".png": "imageviewer" }`. */
   defaultApps: Record<string, string>;
-  theme: 'light' | 'dark';
+  theme: 'light' | 'dark' | 'system';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -69,7 +69,7 @@ export function parseSettings(text: string | null): Settings {
       }
     }
 
-    const theme = raw['theme'] === 'dark' ? 'dark' : 'light';
+    const theme = raw['theme'] === 'dark' ? 'dark' : raw['theme'] === 'system' ? 'system' : 'light';
 
     return {
       version: 1,

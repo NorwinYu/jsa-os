@@ -74,7 +74,7 @@ function App() {
   const applySettings = async (patch: {
     dock?: string[];
     defaultApps?: Record<string, string>;
-    theme?: 'light' | 'dark';
+    theme?: 'light' | 'dark' | 'system';
   }): Promise<void> => {
     setNotice('');
     try {
@@ -171,6 +171,13 @@ function App() {
               onClick={() => void applySettings({ theme: 'dark' })}
             >
               深色
+            </button>
+            <button
+              type="button"
+              className={`theme-button${settings?.theme === 'system' ? ' is-active' : ''}`}
+              onClick={() => void applySettings({ theme: 'system' })}
+            >
+              跟随系统
             </button>
           </span>
         </div>
