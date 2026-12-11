@@ -217,6 +217,7 @@ function App() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [consoleSession, setConsoleSession] = useState<{ pid: number; ttyId: number } | null>(null);
+
   const consoleRef = useRef<{ pid: number; ttyId: number } | null>(null);
   const screenRef = useRef<Screen | null>(null);
 
@@ -908,6 +909,34 @@ function App() {
               event.preventDefault();
               void complete();
               return;
+            }
+            if (consoleRef.current && (event.ctrlKey || event.metaKey)) {
+              const key = event.key.toLowerCase();
+              const target = event.currentTarget;
+              const value = target.value;
+              const cursor = target.selectionStart ?? 0;
+              if (key === 'a') {
+                event.preventDefault();
+                target.setSelectionRange(0, 0);
+                return;
+              }
+              if (key === 'e') {
+                event.preventDefault();
+                target.setSelectionRange(value.length, value.length);
+                return;
+              }
+              if (key === 'u') {
+                event.preventDefault();
+                const next = value.slice(cursor);
+                setInput(next);
+                requestAnimationFrame(() => target.setSelectionRange(0, 0));
+                return;
+              }
+              if (key === 'k') {
+                event.preventDefault();
+                setInput(value.slice(0, cursor));
+                return;
+              }
             }
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
               event.preventDefault();
