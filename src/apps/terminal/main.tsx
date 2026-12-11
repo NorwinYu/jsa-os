@@ -1060,6 +1060,34 @@ function App() {
                 return;
               }
             }
+            if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'c') {
+              const chosen = window.getSelection()?.toString() ?? '';
+              if (chosen.trim() !== '') {
+                event.preventDefault();
+                void sys.clipboard.write(chosen).catch(() => undefined);
+              }
+              return;
+            }
+            if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'v') {
+              event.preventDefault();
+              const target = inputRef.current;
+              if (!target) return;
+              const start = target.selectionStart ?? input.length;
+              const end = target.selectionEnd ?? input.length;
+              const current = input;
+              void (async () => {
+                try {
+                  const text = await sys.clipboard.read();
+                  if (!text) return;
+                  const next = current.slice(0, start) + text + current.slice(end);
+                  setInput(next);
+                  requestAnimationFrame(() => target.setSelectionRange(start + text.length, start + text.length));
+                } catch {
+                  // Clipboard unavailable.
+                }
+              })();
+              return;
+            }
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r') {
               event.preventDefault();
               if (history.current.length === 0) return;
