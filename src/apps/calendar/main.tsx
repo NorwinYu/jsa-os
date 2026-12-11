@@ -20,6 +20,7 @@ function App() {
   const [selected, setSelected] = useState(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const [events, setEvents] = useState<Record<string, string[]>>({});
   const [draft, setDraft] = useState('');
+  const [notice, setNotice] = useState('');
 
   const first = new Date(view.getFullYear(), view.getMonth(), 1);
   const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
@@ -74,6 +75,59 @@ function App() {
     persist(next);
   };
 
+  const exportSchedule = async (): Promise<void> => {
+    const keys = Object.keys(events).sort();
+    if (keys.length === 0) {
+      setNotice('还没有日程可以导出');
+      return;
+    }
+    const pad = (value: number): string => String(value).padStart(2, '0');
+    const icsDate = (key: string): string => key.replace(/-/g, '');
+    const nextDay = (key: string): string => {
+      const date = new Date(`${key}T00:00:00`);
+      date.setDate(date.getDate() + 1);
+      return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+    };
+    const escape = (value: string): string =>
+      value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const now = new Date();
+    const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
+
+    const lines: string[] = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//JS Anything//Calendar//CN',
+      'CALSCALE:GREGORIAN',
+    ];
+    for (const key of keys) {
+      (events[key] ?? []).forEach((text, index) => {
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:${key}-${index}@js-anything`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${icsDate(key)}`,
+          `DTEND;VALUE=DATE:${nextDay(key)}`,
+          `SUMMARY:${escape(text)}`,
+          'END:VEVENT',
+        );
+      });
+    }
+    lines.push('END:VCALENDAR');
+
+    try {
+      const chosen = await sys.dialog.saveFile({
+        defaultName: '日程.ics',
+        extensions: ['.ics'],
+        startDir: '/home/文档',
+      });
+      if (!chosen) return;
+      await sys.fs.writeText(chosen, `${lines.join('\r\n')}\r\n`);
+      setNotice(`已导出到 ${chosen}`);
+    } catch {
+      setNotice('导出失败');
+    }
+  };
+
   const shiftMonth = (delta: number): void => {
     setView(new Date(view.getFullYear(), view.getMonth() + delta, 1));
   };
@@ -100,6 +154,9 @@ function App() {
         <button type="button" className="cal-today" onClick={goToday}>
           今天
         </button>
+        <button type="button" className="cal-today cal-export" onClick={() => void exportSchedule()}>
+          导出
+        </button>
       </div>
 
       <div className="cal-weekdays">
@@ -123,6 +180,8 @@ function App() {
       </div>
 
       <div className="cal-footer">{selectedLabel}</div>
+
+      {notice ? <div className="cal-notice">{notice}</div> : null}
 
       <div className="cal-events">
         {(events[dateKey(selected)] ?? []).length === 0 ? (

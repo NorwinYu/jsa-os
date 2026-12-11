@@ -67,6 +67,20 @@ body,
   cursor: default;
 }
 
+.cal-export {
+  margin-left: 6px;
+}
+
+.cal-notice {
+  padding: 4px 6px;
+  font-size: 11.5px;
+  color: #0a84ff;
+}
+
+:root[data-theme='dark'] .cal-notice {
+  color: #64d2ff;
+}
+
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -257,7 +271,21 @@ body,
   color: #0a84ff;
 }
 
-:root[data-theme='dark'] .cal-weekdays {
+:root[data-theme='dark'] .cal-export {
+  margin-left: 6px;
+}
+
+.cal-notice {
+  padding: 4px 6px;
+  font-size: 11.5px;
+  color: #0a84ff;
+}
+
+:root[data-theme='dark'] .cal-notice {
+  color: #64d2ff;
+}
+
+.cal-weekdays {
   color: #8e8e93;
 }
 
