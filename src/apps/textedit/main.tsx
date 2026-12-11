@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { path, sys, SysError } from '@js-anything/sdk';
+import './style.css';
+
+const MAX_SIZE = 2 * 1024 * 1024;
+const EXTENSIONS = ['.txt', '.md', '.json'];
+
+const ERROR_TEXT: Record<string, string> = {
+  ENOENT: '文件或文件夹不存在',
+  EACCES: '没有访问权限',
+  ENOSPC: '磁盘空间不足',
+  EISDIR: '这是一个文件夹',
+  ENAMETOOLONG: '名称太长',
+};
+
+function describe(err: unknown): string {
+  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? '操作失败'}（${err.code}）`;
+  return '操作失败';
+}
+
+const startDirOf = (target: string | null): string =>
+  target ? path.dirname(target) : '/home/文档';
+
+function App() {
+  const [value, setValue] = useState('');
+  const [current, setCurrent] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [caret, setCaret] = useState({ line: 1, column: 1 });
+  const [busy, setBusy] = useState(false);
+
+  const valueRef = useRef(value);
+  const pathRef = useRef(current);
+  const dirtyRef = useRef(dirty);
+  const busyRef = useRef(busy);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+
+  valueRef.current = value;
+  pathRef.current = current;
+  dirtyRef.current = dirty;
+  busyRef.current = busy;
+
+  const title = (target: string | null, edited: boolean): void => {
+    const base = target ? path.basename(target) : '未命名';
+    void sys.win.setTitle(base + (edited ? '（已编辑）' : ''));
+  };
+
+  useEffect(() => {
+    title(current, dirty);
+  }, [current, dirty]);
+
+  const showError = (err: unknown): void => {
+    void sys.dialog.message({ title: '操作失败', message: describe(err), kind: 'error' });
+  };
+
+  const load = async (target: string): Promise<void> => {
+    try {
+      const stat = await sys.fs.stat(target);
+      if (stat.type === 'dir') {
+        await sys.dialog.message({ title: '无法打开', message: '这是一个文件夹。', kind: 'warning' });
+        return;
+      }
+      if (stat.size > MAX_SIZE) {
+        await sys.dialog.message({ title: '文件太大', message: '文件太大，无法打开。', kind: 'warning' });
+        return;
+      }
+      const text = await sys.fs.readText(target);
+      setValue(text);
+      setCurrent(target);
+      setDirty(false);
+      setCaret({ line: 1, column: 1 });
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  useEffect(() => {
+    const initial = sys.args[0];
+    if (initial) void load(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const saveTo = async (target: string): Promise<boolean> => {
+    try {
+      await sys.fs.writeText(target, valueRef.current);
+      setCurrent(target);
+      setDirty(false);
+      return true;
+    } catch (err) {
+      if (err instanceof SysError && err.code === 'ENOSPC') {
+        await sys.dialog.message({ title: '磁盘已满', message: '磁盘空间不足，无法保存。', kind: 'error' });
+        return false;
+      }
+      showError(err);
+      return false;
+    }
+  };
+
+  const saveAs = async (): Promise<boolean> => {
+    if (busyRef.current) return false;
+    setBusy(true);
+    try {
+      const chosen = await sys.dialog.saveFile({
+        defaultName: current ? path.basename(current) : '未命名.txt',
+        extensions: EXTENSIONS,
+        startDir: startDirOf(pathRef.current),
+      });
+      if (!chosen) return false;
+      return await saveTo(chosen);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = async (): Promise<boolean> => {
+    const target = pathRef.current;
+    if (!target) return saveAs();
+    return saveTo(target);
+  };
+
+  const confirmDiscard = async (): Promise<boolean> => {
+    if (!dirtyRef.current) return true;
+    const name = pathRef.current ? path.basename(pathRef.current) : '未命名';
+    const choice = await sys.dialog.message({
+      title: `要保存对“${name}”的修改吗？`,
+      message: '如果不保存，修改会丢失。',
+      buttons: ['取消', '不保存', '保存'],
+    });
+    if (choice === 0) return false;
+    if (choice === 2) return save();
+    return true;
+  };
+
+  const openFile = async (): Promise<void> => {
+    if (busyRef.current) return;
+    if (!(await confirmDiscard())) return;
+    setBusy(true);
+    try {
+      const chosen = await sys.dialog.openFile({
+        extensions: EXTENSIONS,
+        startDir: startDirOf(pathRef.current),
+      });
+      if (chosen) await load(chosen);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Close requests come from the red button and from the Dock menu.
+  useEffect(() => {
+    return sys.on('win.closeRequest', async () => {
+      if (!(await confirmDiscard())) return;
+      await sys.proc.exit(0);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const updateCaret = (area: HTMLTextAreaElement): void => {
+    const before = area.value.slice(0, area.selectionStart);
+    const line = before.split('\n').length;
+    const column = area.selectionStart - before.lastIndexOf('\n');
+    setCaret({ line, column });
+  };
+
+  return (
+    <div className="te">
+      <div className="te-toolbar">
+        <button type="button" className="te-button" onClick={() => void openFile()}>
+          打开
+        </button>
+        <button type="button" className="te-button" onClick={() => void save()}>
+          保存
+        </button>
+        <button type="button" className="te-button" onClick={() => void saveAs()}>
+          另存为
+        </button>
+        <span className="te-path">{current ?? '未命名'}</span>
+      </div>
+
+      <textarea
+        ref={areaRef}
+        className="te-area"
+        value={value}
+        spellCheck={false}
+        wrap="soft"
+        onChange={(event) => {
+          setValue(event.target.value);
+          setDirty(true);
+          updateCaret(event.target);
+        }}
+        onSelect={(event) => updateCaret(event.currentTarget)}
+        onClick={(event) => updateCaret(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          const modifier = event.ctrlKey || event.metaKey;
+
+          if (modifier && event.code === 'KeyS') {
+            event.preventDefault();
+            void save();
+            return;
+          }
+          if (modifier && event.code === 'KeyO') {
+            event.preventDefault();
+            void openFile();
+            return;
+          }
+          if (event.key === 'Tab') {
+            event.preventDefault();
+            const area = event.currentTarget;
+            const start = area.selectionStart;
+            const end = area.selectionEnd;
+            const next = value.slice(0, start) + '\t' + value.slice(end);
+            setValue(next);
+            setDirty(true);
+            requestAnimationFrame(() => {
+              area.selectionStart = start + 1;
+              area.selectionEnd = start + 1;
+              updateCaret(area);
+            });
+          }
+        }}
+      />
+
+      <div className="te-status">
+        <span>
+          第 {caret.line} 行，第 {caret.column} 列
+        </span>
+        <span>{value.length} 个字符</span>
+        <span>{dirty ? '已编辑' : '已保存'}</span>
+      </div>
+    </div>
+  );
+}
+
+const root = document.getElementById('root');
+if (!root) throw new Error('#root is missing');
+createRoot(root).render(<App />);
