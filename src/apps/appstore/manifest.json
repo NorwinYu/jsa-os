@@ -1,9 +1,23 @@
 {
   "id": "appstore",
-  "name": "应用商店",
+  "name": "\u5e94\u7528\u5546\u5e97",
   "nameEn": "App Store",
   "version": "0.1.0",
-  "window": { "width": 760, "height": 540, "minWidth": 520, "minHeight": 360 },
+  "window": {
+    "width": 760,
+    "height": 540,
+    "minWidth": 520,
+    "minHeight": 360
+  },
   "opens": [],
-  "permissions": { "fs": ["/apps", "/home"], "spawn": true, "settings": true, "install": true }
+  "permissions": {
+    "fs": [
+      "/apps",
+      "/system",
+      "/home"
+    ],
+    "spawn": true,
+    "settings": true,
+    "install": true
+  }
 }

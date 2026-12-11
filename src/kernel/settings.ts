@@ -25,6 +25,8 @@ export interface Settings {
   pin: string | null;
   /** UI language (zh/en). */
   language: Language;
+  /** Apps the user uninstalled; boot skips reinstalling them. */
+  disabledApps: string[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -53,6 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: 'blue',
   pin: null,
   language: 'zh',
+  disabledApps: [],
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -92,6 +95,9 @@ export function parseSettings(text: string | null): Settings {
     const accent = isAccentName(raw['accent']) ? raw['accent'] : 'blue';
     const pin = typeof raw['pin'] === 'string' && /^\d{4}$/.test(raw['pin']) ? raw['pin'] : null;
     const language: Language = isLanguage(raw['language']) ? raw['language'] : 'zh';
+    const disabledApps = Array.isArray(raw['disabledApps'])
+      ? (raw['disabledApps'] as unknown[]).filter((id): id is string => typeof id === 'string').slice(0, 64)
+      : [];
 
     return {
       version: 1,
@@ -104,6 +110,7 @@ export function parseSettings(text: string | null): Settings {
       accent,
       pin,
       language,
+      disabledApps,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, windows: {} };

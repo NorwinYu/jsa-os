@@ -26,6 +26,7 @@ export interface AppSettings {
   accent: AccentName;
   pin: string | null;
   language: Language;
+  disabledApps: string[];
 }
 
 interface ContainerState {
@@ -184,6 +185,7 @@ export const sys = {
       accent?: AccentName;
       pin?: string | null;
       language?: Language;
+      disabledApps?: string[];
     }): Promise<void> =>
       call<void>('settings.set', [patch]),
   },

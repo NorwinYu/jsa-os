@@ -68,9 +68,64 @@ function App(): React.ReactElement {
     }
   };
 
+  const removeApp = async (app: Manifest): Promise<void> => {
+    if (['files', 'settings', 'appstore', 'terminal'].includes(app.id)) {
+      setNotice(t('store.protected'));
+      return;
+    }
+    const name = language === 'en' && app.nameEn ? app.nameEn : app.name;
+    const choice = await sys.dialog.message({
+      title: t('store.uninstallConfirm').replace('{name}', name),
+      message: t('store.uninstallHint'),
+      buttons: [t('fm.cancel'), t('store.uninstall')],
+      kind: 'warning',
+    });
+    if (choice !== 1) return;
+    try {
+      const removeTree = async (target: string): Promise<void> => {
+        const stat = await sys.fs.stat(target);
+        if (stat.type === 'dir') {
+          for (const entry of await sys.fs.readdir(target)) await removeTree(`${target}/${entry.name}`);
+          await sys.fs.rmdir(target);
+          return;
+        }
+        await sys.fs.unlink(target);
+      };
+      await removeTree(`/apps/${app.id}`);
+      let disabled: string[] = [];
+      try {
+        disabled = JSON.parse(await sys.fs.readText('/system/disabled.json')) as string[];
+        if (!Array.isArray(disabled)) disabled = [];
+      } catch {
+        disabled = [];
+      }
+      if (!disabled.includes(app.id)) {
+        disabled.push(app.id);
+        await sys.fs.writeText('/system/disabled.json', JSON.stringify(disabled, null, 2));
+      }
+      if (dock.includes(app.id)) {
+        const next = dock.filter((item) => item !== app.id);
+        await sys.settings.set({ dock: next });
+        setDock(next);
+      }
+      setNotice(`${t('store.uninstalled')}: ${name}`);
+      await refresh();
+    } catch (err) {
+      setNotice(String(err));
+    }
+  };
+
   const install = async (): Promise<void> => {
     try {
       const manifest = await sys.images.install(installPath.trim());
+      try {
+        const list = JSON.parse(await sys.fs.readText('/system/disabled.json')) as string[];
+        if (Array.isArray(list) && list.includes(manifest.id)) {
+          await sys.fs.writeText('/system/disabled.json', JSON.stringify(list.filter((id) => id !== manifest.id), null, 2));
+        }
+      } catch {
+        // Nothing disabled.
+      }
       await refresh();
       setNotice(`${t('store.installed')}: ${manifest.id}`);
     } catch (err) {
@@ -110,6 +165,9 @@ function App(): React.ReactElement {
                 </button>
                 <button type="button" className="store-button" onClick={() => void toggleDock(app.id)}>
                   {inDock ? t('store.removeFromDock') : t('store.addToDock')}
+                </button>
+                <button type="button" className="store-button" onClick={() => void removeApp(app)}>
+                  {t('store.uninstall')}
                 </button>
               </div>
             </div>

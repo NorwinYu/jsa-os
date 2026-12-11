@@ -264,10 +264,26 @@ export async function installImages(
     }
   }
 
+  let skip = new Set<string>();
+  try {
+    const disabled = JSON.parse(new TextDecoder().decode(await vfs.readFile('/system/disabled.json'))) as unknown;
+    if (Array.isArray(disabled)) skip = new Set(disabled.filter((id): id is string => typeof id === 'string'));
+  } catch {
+    // No uninstalls recorded.
+  }
+
   let installed = false;
+  let recordChanged = false;
   for (const image of index.images) {
     if (!isRecord(image) || typeof image.id !== 'string' || typeof image.hash !== 'string') continue;
-    if (record[image.id] === image.hash) continue;
+    if (skip.has(image.id)) {
+      if (image.id in record) {
+        delete record[image.id];
+        recordChanged = true;
+      }
+      continue;
+    }
+    if (record[image.id] === image.hash && (await vfs.exists(`/apps/${image.id}/manifest.json`))) continue;
 
     const dir = `/apps/${image.id}`;
     if (!(await vfs.exists(dir))) await vfs.mkdir(null, dir);
@@ -280,7 +296,7 @@ export async function installImages(
     installed = true;
   }
 
-  if (installed) {
+  if (installed || recordChanged) {
     await vfs.writeFile(recordPath, new TextEncoder().encode(JSON.stringify(record, null, 2) + '\n'));
     await cache.flush();
   }

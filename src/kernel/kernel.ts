@@ -162,6 +162,7 @@ export class Kernel {
       accent: this.settingsValue.accent,
       pin: this.settingsValue.pin,
       language: this.settingsValue.language,
+      disabledApps: [...this.settingsValue.disabledApps],
     };
   }
 
@@ -215,6 +216,14 @@ export class Kernel {
         cleaned[extension] = appId;
       }
       next.defaultApps = cleaned;
+    }
+
+    if ('disabledApps' in record) {
+      const list = record['disabledApps'];
+      if (!Array.isArray(list) || list.length > 64 || list.some((id) => typeof id !== 'string')) {
+        throw new SysError('EINVAL', 'bad disabledApps');
+      }
+      next.disabledApps = [...new Set(list as string[])];
     }
 
     if ('language' in record) {
