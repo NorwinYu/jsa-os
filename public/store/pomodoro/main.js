@@ -9267,6 +9267,7 @@ var ee = {
 	"set.defaultApps": ["默认打开方式", "Default apps"],
 	"set.noFileTypes": ["没有可配置的文件类型", "No configurable file types"],
 	"set.auto": ["自动（按 id 排序）", "Automatic (by id)"],
+	"menubar.dnd": ["勿扰模式", "Do Not Disturb"],
 	"set.permissions": ["应用权限", "App permissions"],
 	"set.permFs": ["文件", "Files"],
 	"set.permSpawn": ["启动子进程", "Spawn"],

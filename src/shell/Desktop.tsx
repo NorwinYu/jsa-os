@@ -425,7 +425,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
             </div>
 
             <div className="notify-layer">
-              {notes.map((note) => (
+              {(state.dnd ? [] : notes).map((note) => (
                 <div key={note.id} className="notify-toast">
                   <div className="notify-title">{note.title}</div>
                   {note.body ? <div className="notify-body">{note.body}</div> : null}
@@ -652,6 +652,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               onSwitchDesktop={() => shell.switchDesktop(1)}
               onOverview={() => setOverviewOpen((value) => !value)}
               clipboardCount={clipHistory.length}
+              dnd={state.dnd}
+              onToggleDnd={() => {
+                kernel.updateSettings({ dnd: !kernel.settings.dnd });
+                void kernel.flushSettings();
+              }}
               onOpenClipboard={() => setClipOpen((value) => !value)}
               onSearch={() => shell.openSpotlight()}
               onOpenNotifications={() => {

@@ -28,6 +28,8 @@ export interface MenubarProps {
   onSwitchDesktop: () => void;
   onOverview: () => void;
   clipboardCount: number;
+  dnd: boolean;
+  onToggleDnd: () => void;
   onOpenClipboard: () => void;
   onOpenNotifications: () => void;
 }
@@ -45,6 +47,8 @@ export function Menubar({
   onSwitchDesktop,
   onOverview,
   clipboardCount,
+  dnd,
+  onToggleDnd,
   onOpenClipboard,
   onOpenNotifications,
 }: MenubarProps) {
@@ -96,6 +100,14 @@ export function Menubar({
         </button>
         <button type="button" className="menubar-search" onClick={onOverview} title={tr(language, 'overview.title')}>
           ▦
+        </button>
+        <button
+          type="button"
+          className={`menubar-search${dnd ? ' is-on' : ''}`}
+          onClick={onToggleDnd}
+          title={tr(language, 'menubar.dnd')}
+        >
+          {dnd ? '☾' : '☀'}
         </button>
         <button type="button" className="menubar-search" onClick={onOpenClipboard} title={tr(language, 'clip.title')}>
           ⎘{clipboardCount > 0 ? ` ${clipboardCount}` : ''}

@@ -175,6 +175,7 @@ export class Kernel {
       user: this.settingsValue.user,
       users: [...this.settingsValue.users],
       startup: [...this.settingsValue.startup],
+      dnd: this.settingsValue.dnd,
       disabledApps: [...this.settingsValue.disabledApps],
     };
   }
@@ -251,6 +252,11 @@ export class Kernel {
         throw new SysError('EINVAL', 'bad users');
       }
       next.users = [...new Set(users as string[])];
+    }
+
+    if ('dnd' in record) {
+      if (typeof record['dnd'] !== 'boolean') throw new SysError('EINVAL', 'bad dnd');
+      next.dnd = record['dnd'];
     }
 
     if ('startup' in record) {

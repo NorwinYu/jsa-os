@@ -1852,3 +1852,8 @@ html[data-theme='dark'] .fd-replace {
 .desk-menu-item:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+
+.menubar-search.is-on {
+  opacity: 1;
+  color: #ffd60a;
+}

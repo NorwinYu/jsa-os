@@ -24,6 +24,7 @@ export interface PromptRequest {
 export interface ShellState {
   phase: BootPhase;
   users: { name: string; pin: string | null }[];
+  dnd: boolean;
   step: string;
   error: string;
   apps: readonly Manifest[];
@@ -86,6 +87,7 @@ export class Shell implements WindowHost {
     locked: true,
     spotlightOpen: false,
     users: [],
+    dnd: false,
     language: 'zh',
     pin: null,
     wallpaper: null,
@@ -115,7 +117,7 @@ export class Shell implements WindowHost {
         // Re-render so the Dock and other settings-driven UI follow an app's change.
         this.applyTheme();
         this.applyAccent();
-        this.patch({ pin: this.kernel.settings.pin, language: this.kernel.settings.language });
+        this.patch({ pin: this.kernel.settings.pin, language: this.kernel.settings.language, dnd: this.kernel.settings.dnd });
         this.applyLanguage();
         void this.applyWallpaper();
         this.patch({});
@@ -237,7 +239,7 @@ export class Shell implements WindowHost {
       const remaining = 600 - (performance.now() - started);
       if (remaining > 0) await sleep(remaining);
       await this.loadUserProfiles();
-      this.patch({ phase: 'ready' });
+      this.patch({ phase: 'ready', dnd: this.kernel.settings.dnd });
       for (const appId of this.kernel.settings.startup) {
         if (this.state.apps.some((app) => app.id === appId)) {
           void this.kernel.spawn(appId, [], 0).catch(() => undefined);

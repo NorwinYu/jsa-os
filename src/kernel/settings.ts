@@ -29,6 +29,8 @@ export interface Settings {
   user: string;
   /** Known user profiles. */
   users: string[];
+  /** Do Not Disturb: record notifications without showing toasts. */
+  dnd: boolean;
   /** Apps launched automatically once the desktop is ready. */
   startup: string[];
   /** Apps the user uninstalled; boot skips reinstalling them. */
@@ -64,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   user: '我',
   users: ['我'],
   startup: [],
+  dnd: false,
   disabledApps: [],
 };
 
@@ -109,6 +112,7 @@ export function parseSettings(text: string | null): Settings {
       ? (raw['users'] as unknown[]).filter((name): name is string => typeof name === 'string').slice(0, 8)
       : [user];
     if (!users.includes(user)) users.push(user);
+    const dnd = raw['dnd'] === true;
     const startup = Array.isArray(raw['startup'])
       ? (raw['startup'] as unknown[]).filter((id): id is string => typeof id === 'string').slice(0, 12)
       : [];
@@ -130,6 +134,7 @@ export function parseSettings(text: string | null): Settings {
       user,
       users,
       startup,
+      dnd,
       disabledApps,
     };
   } catch {

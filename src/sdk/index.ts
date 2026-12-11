@@ -29,6 +29,7 @@ export interface AppSettings {
   user: string;
   users: string[];
   startup: string[];
+  dnd: boolean;
   disabledApps: string[];
 }
 
@@ -202,6 +203,7 @@ export const sys = {
       user?: string;
       users?: string[];
       startup?: string[];
+      dnd?: boolean;
       disabledApps?: string[];
     }): Promise<void> =>
       call<void>('settings.set', [patch]),
