@@ -291,7 +291,7 @@ function App() {
         },
         runTool,
       );
-      setStatus(`完成（${provider.label}）`);
+      setStatus(documentLanguage() === 'en' ? `done (${provider.label})` : `完成（${provider.label}）`);
     } catch (err) {
       append({ role: 'assistant', content: `请求失败：${err instanceof Error ? err.message : String(err)}` });
       setStatus('请求失败');

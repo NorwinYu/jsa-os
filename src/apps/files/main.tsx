@@ -56,7 +56,7 @@ function kindOf(entry: DirEntry): string {
 }
 
 function describe(err: unknown): string {
-  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? t('fm.failed')}（${err.code}）`;
+  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? t('fm.failed')}${documentLanguage() === 'en' ? ' (' + err.code + ')' : '（' + err.code + '）'}`;
   return t('fm.failed');
 }
 
@@ -501,7 +501,7 @@ function App() {
     setMenu(null);
     try {
       const manifest = await sys.images.install(join(cwd, name));
-      setNotice(`${t('fm.installed')}「${manifest.name}」`);
+      setNotice(`${t('fm.installed')}: ${manifest.name}`);
       void sys.notify(t('notify.appInstalled'), manifest.name).catch(() => undefined);
       await load(cwd);
     } catch (err) {

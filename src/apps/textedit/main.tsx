@@ -21,7 +21,7 @@ const ERROR_TEXT: Record<string, string> = {
 };
 
 function describe(err: unknown): string {
-  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? t('fm.failed')}（${err.code}）`;
+  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? t('fm.failed')}${documentLanguage() === 'en' ? ' (' + err.code + ')' : '（' + err.code + '）'}`;
   return t('fm.failed');
 }
 

@@ -231,7 +231,7 @@ const COMMANDS = [
 
 function describe(err: unknown): string {
   const table = EN() ? ERROR_TEXT_EN : ERROR_TEXT;
-  if (err instanceof SysError) return `${table[err.code] ?? (EN() ? 'Operation failed' : '操作失败')}（${err.code}）`;
+  if (err instanceof SysError) return `${table[err.code] ?? (EN() ? 'Operation failed' : '操作失败')}${EN() ? ' (' + err.code + ')' : '（' + err.code + '）'}`;
   return err instanceof Error ? err.message : EN() ? 'Operation failed' : '操作失败';
 }
 
@@ -834,7 +834,7 @@ function App() {
       case 'source': {
         const target = absolute(args[0] ?? RC_FILE);
         const applied = await applyRc(target);
-        return `已读取 ${target}（${applied} 项）`;
+        return EN() ? `read ${target} (${applied} changes)` : `已读取 ${target}（${applied} 项）`;
       }
       case 'alias': {
         if (args.length === 0) {
