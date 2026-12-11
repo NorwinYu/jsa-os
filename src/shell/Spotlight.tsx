@@ -18,6 +18,7 @@ interface Hit {
   id: string;
   title: string;
   subtitle: string;
+  parts?: { text: string; mark: boolean }[];
   open: () => void;
 }
 
@@ -94,11 +95,25 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
           at < 0
             ? ''
             : `${at > 16 ? '…' : ''}${body.slice(Math.max(0, at - 16), at + needle.length + 24).replace(/\s+/g, ' ')}${at + needle.length + 24 < body.length ? '…' : ''}`;
+        const parts: { text: string; mark: boolean }[] = [];
+        if (snippet !== '') {
+          const haystack = snippet.toLowerCase();
+          let cursor = 0;
+          for (;;) {
+            const found = haystack.indexOf(needle, cursor);
+            if (found < 0 || needle === '') break;
+            if (found > cursor) parts.push({ text: snippet.slice(cursor, found), mark: false });
+            parts.push({ text: snippet.slice(found, found + needle.length), mark: true });
+            cursor = found + needle.length;
+          }
+          if (cursor < snippet.length) parts.push({ text: snippet.slice(cursor), mark: false });
+        }
         return {
           kind: 'file' as const,
           id: `file-${path}`,
           title: path.slice(path.lastIndexOf('/') + 1),
           subtitle: snippet === '' ? path : `${path} · ${snippet}`,
+          parts: snippet === '' ? undefined : [{ text: `${path} · `, mark: false }, ...parts],
           open: () => {
             void kernel.openPathAsShell(path).catch(() => undefined);
             onClose();
@@ -155,7 +170,19 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
               >
                 <span className="spotlight-kind">{hit.kind === 'app' ? 'APP' : hit.kind === 'file' ? 'FILE' : 'ITEM'}</span>
                 <span className="spotlight-title">{hit.title}</span>
-                <span className="spotlight-subtitle">{hit.subtitle}</span>
+                <span className="spotlight-subtitle">
+                  {hit.parts
+                    ? hit.parts.map((part, partIndex) =>
+                        part.mark ? (
+                          <mark key={partIndex} className="spotlight-mark">
+                            {part.text}
+                          </mark>
+                        ) : (
+                          <span key={partIndex}>{part.text}</span>
+                        ),
+                      )
+                    : hit.subtitle}
+                </span>
               </button>
             ))
           )}

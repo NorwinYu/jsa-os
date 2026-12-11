@@ -1861,3 +1861,10 @@ html[data-theme='dark'] .fd-replace {
 .dock-item.is-dragging {
   opacity: 0.4;
 }
+
+.spotlight-mark {
+  background: rgba(255, 214, 10, 0.35);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
