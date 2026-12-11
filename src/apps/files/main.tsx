@@ -71,7 +71,8 @@ function clampMenu(x: number, y: number, name: string | null): { x: number; y: n
 function App() {
   const [cwd, setCwd] = useState('/home');
   const [entries, setEntries] = useState<DirEntry[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [anchor, setAnchor] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [history, setHistory] = useState<string[]>(['/home']);
@@ -145,7 +146,8 @@ function App() {
       const list = await sys.fs.readdir(target);
       setCwd(target);
       setEntries(list);
-      setSelected(null);
+      setSelected([]);
+      setAnchor(null);
       setRenaming(null);
       setNotice(null);
       void sys.win.setTitle(target === '/' ? '磁盘' : path.basename(target));
@@ -159,7 +161,7 @@ function App() {
     try {
       const list = await sys.fs.readdir(cwd);
       setEntries(list);
-      setSelected((current) => (current && list.some((entry) => entry.name === current) ? current : null));
+      setSelected((current) => current.filter((name) => list.some((entry) => entry.name === name)));
       void refreshFree();
     } catch (err) {
       showError(err);
@@ -273,14 +275,14 @@ function App() {
         const name = await uniqueName('未命名文件夹', true);
         await sys.fs.mkdir(join(cwd, name));
         await refresh();
-        setSelected(name);
+        setSelected([name]);
         setRenaming({ original: name, value: name });
       } else {
         const name = await uniqueName('未命名.txt', false);
         const fd = await sys.fs.open(join(cwd, name), 'w');
         await sys.fs.close(fd);
         await refresh();
-        setSelected(name);
+        setSelected([name]);
         setRenaming({ original: name, value: name });
       }
     } catch (err) {
@@ -308,7 +310,7 @@ function App() {
       await sys.fs.rename(join(cwd, renaming.original), join(cwd, name));
       setRenaming(null);
       await refresh();
-      setSelected(name);
+      setSelected([name]);
     } catch (err) {
       showError(err);
     } finally {
@@ -326,15 +328,17 @@ function App() {
     }
   };
 
-  const removeEntry = async (entry: DirEntry): Promise<void> => {
+  const removeMany = async (names: string[]): Promise<void> => {
     setMenu(null);
-    const target = join(cwd, entry.name);
-    if (PROTECTED.has(target)) {
-      void sys.dialog.message({ title: '不能修改', message: '系统文件夹不能修改。', kind: 'warning' });
-      return;
+    if (names.length === 0) return;
+    for (const name of names) {
+      if (PROTECTED.has(join(cwd, name))) {
+        void sys.dialog.message({ title: '不能修改', message: '系统文件夹不能修改。', kind: 'warning' });
+        return;
+      }
     }
     const choice = await sys.dialog.message({
-      title: `要删除“${entry.name}”吗？`,
+      title: names.length === 1 ? `要删除“${names[0]}”吗？` : `要删除这 ${names.length} 项吗？`,
       message: '此操作无法撤销。',
       buttons: ['取消', '删除'],
       kind: 'warning',
@@ -342,11 +346,33 @@ function App() {
     if (choice !== 1) return;
 
     try {
-      await removeTree(target);
+      for (const name of names) await removeTree(join(cwd, name));
+      setSelected([]);
       await refresh();
     } catch (err) {
       showError(err);
     }
+  };
+
+  const handleRowClick = (entry: DirEntry, event: React.MouseEvent): void => {
+    if (event.ctrlKey || event.metaKey) {
+      setSelected((previous) =>
+        previous.includes(entry.name) ? previous.filter((name) => name !== entry.name) : [...previous, entry.name],
+      );
+      setAnchor(entry.name);
+      return;
+    }
+    if (event.shiftKey && anchor) {
+      const from = sorted.findIndex((item) => item.name === anchor);
+      const to = sorted.findIndex((item) => item.name === entry.name);
+      if (from >= 0 && to >= 0) {
+        const [start, end] = from < to ? [from, to] : [to, from];
+        setSelected(sorted.slice(start, end + 1).map((item) => item.name));
+        return;
+      }
+    }
+    setSelected([entry.name]);
+    setAnchor(entry.name);
   };
 
   const startRename = (entry: DirEntry): void => {
@@ -368,31 +394,44 @@ function App() {
 
       if (modifier && event.code === 'KeyO') {
         event.preventDefault();
-        const entry = sorted.find((item) => item.name === selected);
-        if (entry) void openEntry(entry);
+        if (selected.length === 1) {
+          const entry = sorted.find((item) => item.name === selected[0]);
+          if (entry) void openEntry(entry);
+        }
+        return;
+      }
+      if (modifier && event.code === 'KeyA') {
+        event.preventDefault();
+        setSelected(sorted.map((item) => item.name));
+        setAnchor(sorted[0]?.name ?? null);
         return;
       }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         if (sorted.length === 0) return;
-        const index = sorted.findIndex((item) => item.name === selected);
+        const index = sorted.findIndex((item) => item.name === selected[0]);
         const next = event.key === 'ArrowDown' ? Math.min(sorted.length - 1, index + 1) : Math.max(0, index < 0 ? 0 : index - 1);
-        setSelected(sorted[next]?.name ?? null);
+        const target = sorted[next];
+        if (target) {
+          setSelected([target.name]);
+          setAnchor(target.name);
+        }
         return;
       }
       if (event.key === 'Enter') {
-        const entry = sorted.find((item) => item.name === selected);
-        if (entry) {
-          event.preventDefault();
-          startRename(entry);
+        if (selected.length === 1) {
+          const entry = sorted.find((item) => item.name === selected[0]);
+          if (entry) {
+            event.preventDefault();
+            startRename(entry);
+          }
         }
         return;
       }
       if (event.key === 'Delete' || event.key === 'Backspace') {
-        const entry = sorted.find((item) => item.name === selected);
-        if (entry) {
+        if (selected.length > 0) {
           event.preventDefault();
-          void removeEntry(entry);
+          void removeMany(selected);
         }
       }
     };
@@ -497,13 +536,16 @@ function App() {
               sorted.map((entry) => (
                 <div
                   key={entry.name}
-                  className={`fm-row${selected === entry.name ? ' is-selected' : ''}`}
-                  onClick={() => setSelected(entry.name)}
+                  className={`fm-row${selected.includes(entry.name) ? ' is-selected' : ''}`}
+                  onClick={(event) => handleRowClick(entry, event)}
                   onDoubleClick={() => void openEntry(entry)}
                   onContextMenu={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    setSelected(entry.name);
+                    if (!selected.includes(entry.name)) {
+                      setSelected([entry.name]);
+                      setAnchor(entry.name);
+                    }
                     setMenu(clampMenu(event.clientX, event.clientY, entry.name));
                   }}
                 >
@@ -549,6 +591,7 @@ function App() {
       <div className="fm-status">
         <span>
           {sorted.length} 项，可用 {formatSize(free)}
+          {selected.length > 1 ? ` · 已选 ${selected.length} 项` : ''}
         </span>
         {notice ? <span className="fm-notice">{notice}</span> : null}
       </div>
@@ -622,12 +665,11 @@ function App() {
                 type="button"
                 className="menu-item"
                 onClick={() => {
-                  const entry = sorted.find((item) => item.name === menu.name);
-                  setMenu(null);
-                  if (entry) void removeEntry(entry);
+                  const names = menu.name && selected.includes(menu.name) ? selected : menu.name ? [menu.name] : [];
+                  void removeMany(names);
                 }}
               >
-                删除
+                {selected.length > 1 && menu.name && selected.includes(menu.name) ? `删除 ${selected.length} 项` : '删除'}
               </button>
             </>
           ) : (
