@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { documentLanguage } from '../../shared/i18n';
 import { Screen } from './ansi';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
@@ -61,6 +62,22 @@ function parseAnsi(text: string): { segments: Segment[]; clear: boolean } {
   return { segments, clear };
 }
 
+const EN = (): boolean => documentLanguage() === 'en';
+
+const ERROR_TEXT_EN: Record<string, string> = {
+  ENOENT: 'No such file or directory',
+  EEXIST: 'Already exists',
+  ENOTDIR: 'Not a directory',
+  EISDIR: 'Is a directory',
+  ENOTEMPTY: 'Directory not empty',
+  EACCES: 'Permission denied',
+  ENOSPC: 'No space left on device',
+  ENAMETOOLONG: 'Name too long',
+  EINVAL: 'Invalid argument',
+  EBADF: 'Bad file descriptor',
+  EBUSY: 'Device or resource busy',
+};
+
 const ERROR_TEXT: Record<string, string> = {
   ENOENT: '没有这个文件或目录',
   EEXIST: '已经存在',
@@ -112,6 +129,43 @@ const HELP = [
   '管道：ls /home | wc',
 ];
 
+const HELP_EN = [
+  'help                show this help',
+  'pwd                 print the working directory',
+  'ls [-l] [dir]       list a directory; -l shows modification times',
+  'cd [dir]            change directory: ~ is home, - is the previous directory',
+  'cat [file]          print a file; reads piped input without arguments',
+  'mkdir <dir>         create a directory',
+  'touch <file>        create an empty file',
+  'rm [-r] <path>      remove a file or directory',
+  'mv <src> <dst>      move or rename',
+  'cp <src> <dst>      copy a file',
+  'echo <text> [>|>> file]  print text, optionally redirected',
+  'open <path>         open with a suitable app',
+  'grep [-i] [-v] [-n] <pattern> [file]  filter lines: ignore case/invert/line numbers',
+  'history [-c]        show or clear command history; !! repeats the last command',
+  'wc                  count lines, words and bytes',
+  'sort                sort input lines',
+  'uniq                drop adjacent duplicate lines',
+  'head [-n N]         show the first lines (default 10)',
+  'tail [-n N]         show the last lines (default 10)',
+  'tree [dir]          print a directory tree',
+  'du [dir]            show bytes used per directory/file',
+  'find [dir] [-name pattern] [-type f|d]  search recursively; * and ? supported',
+  'export NAME=value   set an environment variable; export lists them',
+  'source [file]       run a config file, /home/.shellrc by default',
+  'unset NAME          remove an environment variable',
+  'alias name=command  define an alias; alias lists them',
+  'unalias name        remove an alias',
+  'df                  show disk usage',
+  'date                show the current time',
+  'whoami              show the current process',
+  'clear               clear the screen',
+  'exit                close the terminal',
+  '',
+  'pipes: ls /home | wc',
+];
+
 const COMMANDS = [
   'alias',
   'cat',
@@ -150,8 +204,9 @@ const COMMANDS = [
 ];
 
 function describe(err: unknown): string {
-  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? '操作失败'}（${err.code}）`;
-  return err instanceof Error ? err.message : '操作失败';
+  const table = EN() ? ERROR_TEXT_EN : ERROR_TEXT;
+  if (err instanceof SysError) return `${table[err.code] ?? (EN() ? 'Operation failed' : '操作失败')}（${err.code}）`;
+  return err instanceof Error ? err.message : EN() ? 'Operation failed' : '操作失败';
 }
 
 /** Split on spaces but remember quoted runs so `echo "a b"` keeps its spaces. */
@@ -212,7 +267,10 @@ const linesOf = (text: string): string[] => (text === '' ? [] : text.replace(/\n
 function App() {
   const [cwd, setCwd] = useState('/home');
   const [lines, setLines] = useState<Line[]>([
-    { kind: 'out', text: 'JS Anything 终端。输入 help 查看命令。' },
+    {
+      kind: 'out',
+      text: EN() ? 'JS Anything terminal. Type help for commands.' : 'JS Anything 终端。输入 help 查看命令。',
+    },
   ]);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState<{ index: number } | null>(null);
@@ -415,14 +473,16 @@ function App() {
 
     switch (command) {
       case 'help':
-        return HELP.join('\n');
+        return (EN() ? HELP_EN : HELP).join('\n');
       case 'clear':
         setLines([]);
         return '';
       case 'pwd':
         return cwdRef.current;
       case 'whoami':
-        return `pid ${sys.pid} · ${sys.appId} · 参数 ${sys.args.length} 个`;
+        return EN()
+          ? `pid ${sys.pid} · ${sys.appId} · ${sys.args.length} args`
+          : `pid ${sys.pid} · ${sys.appId} · 参数 ${sys.args.length} 个`;
       case 'ttytest': {
         const id = await sys.tty.alloc();
         await sys.tty.write(id, 'tty hello\n');
