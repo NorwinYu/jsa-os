@@ -8,6 +8,8 @@ const MAX_PHOTOS = 80;
 
 interface Photo {
   name: string;
+  path: string;
+  dir: string;
   size: number;
   mtime: number;
   url: string;
@@ -25,6 +27,7 @@ function App() {
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [cell, setCell] = useState(150);
+  const [folder, setFolder] = useState('');
 
   const urlsRef = useRef<string[]>([]);
   const tokenRef = useRef(0);
@@ -33,26 +36,43 @@ function App() {
     const token = ++tokenRef.current;
     setLoading(true);
     const next: Photo[] = [];
-    let entries: { name: string; type: 'file' | 'dir'; size: number; mtime: number }[] = [];
-    try {
-      entries = await sys.fs.readdir(DIR);
-    } catch {
-      setStatus(`${DIR} 不存在`);
-    }
+    const found: { name: string; path: string; dir: string; size: number; mtime: number }[] = [];
 
-    const names = entries
-      .filter((entry) => entry.type === 'file' && /\.png$/i.test(entry.name))
-      .map((entry) => ({ name: entry.name, size: entry.size, mtime: entry.mtime }))
-      .slice(0, MAX_PHOTOS);
-
-    for (const item of names) {
+    const walk = async (dir: string, relative: string, depth: number): Promise<void> => {
+      if (depth > 3 || found.length >= MAX_PHOTOS) return;
+      let entries: { name: string; type: 'file' | 'dir'; size: number; mtime: number }[] = [];
       try {
-        const bytes = await sys.fs.readFile(path.join(DIR, item.name));
+        entries = await sys.fs.readdir(dir);
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (found.length >= MAX_PHOTOS) return;
+        if (entry.type === 'dir') {
+          await walk(path.join(dir, entry.name), relative === '' ? entry.name : `${relative}/${entry.name}`, depth + 1);
+        } else if (/\.png$/i.test(entry.name)) {
+          found.push({
+            name: entry.name,
+            path: path.join(dir, entry.name),
+            dir: relative,
+            size: entry.size,
+            mtime: entry.mtime,
+          });
+        }
+      }
+    };
+
+    await walk(DIR, '', 0);
+    found.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true }));
+
+    for (const item of found) {
+      try {
+        const bytes = await sys.fs.readFile(item.path);
         if (token !== tokenRef.current) return;
         const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
         const url = URL.createObjectURL(new Blob([buffer], { type: 'image/png' }));
         urlsRef.current.push(url);
-        next.push({ name: item.name, size: item.size, mtime: item.mtime, url });
+        next.push({ ...item, url });
       } catch {
         // Skip files that cannot be decoded.
       }
@@ -66,7 +86,7 @@ function App() {
       return next;
     });
     urlsRef.current = next.map((photo) => photo.url);
-    if (selected && !next.some((photo) => photo.name === selected)) setSelected(null);
+    if (selected && !next.some((photo) => photo.path === selected)) setSelected(null);
     setLoading(false);
     if (next.length === 0) setStatus(`${DIR} 里还没有图片，可以用画图存一张`);
     else setStatus('');
@@ -100,28 +120,43 @@ function App() {
     return list;
   }, [photos, sortKey, sortDir]);
 
+  const folders = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const photo of sortedPhotos) counts.set(photo.dir, (counts.get(photo.dir) ?? 0) + 1);
+    return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b, 'zh-Hans-CN'));
+  }, [sortedPhotos]);
+
+  const visible = useMemo(
+    () => sortedPhotos.filter((photo) => folder === '' || photo.dir === folder),
+    [sortedPhotos, folder],
+  );
+
+  useEffect(() => {
+    if (folder !== '' && !folders.some(([dir]) => dir === folder)) setFolder('');
+  }, [folder, folders]);
+
   const step = (delta: number): void => {
-    if (sortedPhotos.length === 0) return;
-    const current = sortedPhotos.findIndex((photo) => photo.name === selected);
-    const next = (current + delta + sortedPhotos.length) % sortedPhotos.length;
-    const target = sortedPhotos[next];
-    if (target) setSelected(target.name);
+    if (visible.length === 0) return;
+    const current = visible.findIndex((photo) => photo.path === selected);
+    const next = (current + delta + visible.length) % visible.length;
+    const target = visible[next];
+    if (target) setSelected(target.path);
   };
 
   const startSlideshow = (): void => {
-    if (sortedPhotos.length === 0) return;
-    const index = sortedPhotos.findIndex((photo) => photo.name === selected);
+    if (visible.length === 0) return;
+    const index = visible.findIndex((photo) => photo.path === selected);
     setSlideIndex(index >= 0 ? index : 0);
     setPlaying(true);
   };
 
   useEffect(() => {
-    if (slideIndex === null || !playing || photos.length < 2) return;
+    if (slideIndex === null || !playing || visible.length < 2) return;
     const timer = setInterval(() => {
-      setSlideIndex((index) => (index === null ? index : (index + 1) % sortedPhotos.length));
+      setSlideIndex((index) => (index === null ? index : (index + 1) % visible.length));
     }, 3000);
     return () => clearInterval(timer);
-  }, [slideIndex, playing, sortedPhotos.length]);
+  }, [slideIndex, playing, visible.length]);
 
   useEffect(() => {
     if (slideIndex === null) return;
@@ -132,10 +167,10 @@ function App() {
         setSlideIndex(null);
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
-        setSlideIndex((index) => (index === null ? index : (index + 1) % sortedPhotos.length));
+        setSlideIndex((index) => (index === null ? index : (index + 1) % visible.length));
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        setSlideIndex((index) => (index === null ? index : (index - 1 + sortedPhotos.length) % sortedPhotos.length));
+        setSlideIndex((index) => (index === null ? index : (index - 1 + visible.length) % visible.length));
       } else if (event.key === ' ') {
         event.preventDefault();
         setPlaying((value) => !value);
@@ -143,12 +178,12 @@ function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [slideIndex, sortedPhotos.length]);
+  }, [slideIndex, visible.length]);
 
   const openSelected = async (): Promise<void> => {
     if (!selected) return;
     try {
-      await sys.proc.open(path.join(DIR, selected));
+      await sys.proc.open(selected);
     } catch {
       setStatus('无法打开');
     }
@@ -156,14 +191,15 @@ function App() {
 
   const removeSelected = async (): Promise<void> => {
     if (!selected) return;
+    const name = path.basename(selected);
     const answer = await sys.dialog.message({
       title: '删除图片',
-      message: `要删除“${selected}”吗？`,
+      message: `要删除“${name}”吗？`,
       buttons: ['取消', '删除'],
     });
     if (answer !== 1) return;
     try {
-      await sys.fs.unlink(path.join(DIR, selected));
+      await sys.fs.unlink(selected);
       setSelected(null);
       await refresh();
     } catch {
@@ -235,6 +271,28 @@ function App() {
         <span className="photos-count">{photos.length} 张</span>
       </div>
 
+      {folders.length > 1 ? (
+        <div className="photos-folders">
+          <button
+            type="button"
+            className={`photos-folder${folder === '' ? ' is-active' : ''}`}
+            onClick={() => setFolder('')}
+          >
+            全部 ({sortedPhotos.length})
+          </button>
+          {folders.map(([dir, count]) => (
+            <button
+              key={dir}
+              type="button"
+              className={`photos-folder${folder === dir ? ' is-active' : ''}`}
+              onClick={() => setFolder(dir)}
+            >
+              {dir === '' ? '根目录' : dir} ({count})
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {photos.length === 0 ? (
         <div className="photos-empty">
           <div>{loading ? '正在读取…' : `${DIR} 里还没有图片`}</div>
@@ -242,35 +300,35 @@ function App() {
         </div>
       ) : (
         <div className="photos-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cell}px, 1fr))` }}>
-          {sortedPhotos.map((photo) => (
+          {visible.map((photo) => (
             <button
-              key={photo.name}
+              key={photo.path}
               type="button"
-              className={`photos-cell${photo.name === selected ? ' is-selected' : ''}`}
-              onClick={() => setSelected(photo.name)}
+              className={`photos-cell${photo.path === selected ? ' is-selected' : ''}`}
+              onClick={() => setSelected(photo.path)}
               onDoubleClick={() => {
-                setSelected(photo.name);
-                void sys.proc.open(path.join(DIR, photo.name)).catch(() => setStatus('无法打开'));
+                setSelected(photo.path);
+                void sys.proc.open(photo.path).catch(() => setStatus('无法打开'));
               }}
               title={`${photo.name} · ${photo.size} B`}
             >
               <img className="photos-thumb" src={photo.url} alt={photo.name} draggable={false} />
-              <span className="photos-name">{photo.name}</span>
+              <span className="photos-name">{photo.dir === '' ? photo.name : `${photo.dir}/${photo.name}`}</span>
             </button>
           ))}
         </div>
       )}
 
       <div className="photos-status">
-        <span>{status || (selected ? selected : '选中一张图片，双击用预览打开')}</span>
+        <span>{status || (selected ? path.basename(selected) : '选中一张图片，双击用预览打开')}</span>
       </div>
 
-      {slideIndex !== null && sortedPhotos[slideIndex] ? (
+      {slideIndex !== null && visible[slideIndex] ? (
         <div className="photos-slide" onClick={() => setSlideIndex(null)}>
           <img
             className="photos-slide-image"
-            src={sortedPhotos[slideIndex].url}
-            alt={sortedPhotos[slideIndex].name}
+            src={visible[slideIndex].url}
+            alt={visible[slideIndex].name}
             draggable={false}
             onClick={(event) => event.stopPropagation()}
           />
@@ -278,7 +336,7 @@ function App() {
             <button
               type="button"
               onClick={() =>
-                setSlideIndex((index) => (index === null ? index : (index - 1 + sortedPhotos.length) % sortedPhotos.length))
+                setSlideIndex((index) => (index === null ? index : (index - 1 + visible.length) % visible.length))
               }
               aria-label="上一张"
             >
@@ -290,14 +348,14 @@ function App() {
             <button
               type="button"
               onClick={() =>
-                setSlideIndex((index) => (index === null ? index : (index + 1) % sortedPhotos.length))
+                setSlideIndex((index) => (index === null ? index : (index + 1) % visible.length))
               }
               aria-label="下一张"
             >
               ›
             </button>
             <span className="photos-slide-caption">
-              {sortedPhotos[slideIndex].name} · {slideIndex + 1}/{sortedPhotos.length}
+              {visible[slideIndex].name} · {slideIndex + 1}/{visible.length}
             </span>
             <button type="button" onClick={() => setSlideIndex(null)} className="photos-slide-close">
               关闭
