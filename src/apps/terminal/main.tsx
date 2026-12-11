@@ -72,6 +72,8 @@ const COMMANDS = [
   'grep',
   'head',
   'help',
+  'pi',
+  'run',
   'history',
   'ls',
   'mkdir',
@@ -158,6 +160,8 @@ function App() {
   ]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [consoleSession, setConsoleSession] = useState<{ pid: number; ttyId: number } | null>(null);
+  const consoleRef = useRef<{ pid: number; ttyId: number } | null>(null);
 
   const cwdRef = useRef(cwd);
   cwdRef.current = cwd;
@@ -230,6 +234,35 @@ function App() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    consoleRef.current = consoleSession;
+  }, [consoleSession]);
+
+  useEffect(() => {
+    if (!consoleSession) return;
+    let stopped = false;
+    const timer = setInterval(() => {
+      void (async () => {
+        try {
+          const text = await sys.tty.read(consoleSession.ttyId);
+          if (stopped || !text) return;
+          const parts = text.split('\n');
+          const next: Line[] = parts
+            .map((part) => part.replace(/\r$/, ''))
+            .filter((part) => part !== '')
+            .map((part) => ({ kind: 'out', text: part }));
+          if (next.length > 0) setLines((previous) => [...previous, ...next]);
+        } catch {
+          setConsoleSession(null);
+        }
+      })();
+    }, 150);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [consoleSession]);
+
+  useEffect(() => {
     const element = scrollRef.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, [lines]);
@@ -299,6 +332,33 @@ function App() {
         return cwdRef.current;
       case 'whoami':
         return `pid ${sys.pid} · ${sys.appId} · 参数 ${sys.args.length} 个`;
+      case 'ttytest': {
+        const id = await sys.tty.alloc();
+        await sys.tty.write(id, 'tty hello\n');
+        const text = await sys.tty.read(id);
+        await sys.tty.input(id, 'ping\n');
+        const echoed = await sys.tty.readInput(id);
+        await sys.tty.free(id);
+        return `tty=${id} out=${JSON.stringify(text)} in=${JSON.stringify(echoed)}`;
+      }
+      case 'run': {
+        const target = args[0];
+        if (!target) throw new Error('用法：run <应用 id>');
+        const ttyId = await sys.tty.alloc();
+        const pid = await sys.proc.spawn(target, [String(ttyId)]);
+        setConsoleSession({ pid, ttyId });
+        print(`已启动 ${target}（pid ${pid}，tty ${ttyId}），输入 exit 结束`);
+        return '';
+      }
+      case 'pi': {
+        try {
+          await sys.proc.spawn('agent');
+          print('已在新窗口启动智能体 TUI');
+        } catch (err) {
+          print(`pi: ${err instanceof Error ? err.message : String(err)}`);
+        }
+        return '';
+      }
       case 'date':
         return new Date().toLocaleString('zh-CN', { hour12: false });
       case 'cd': {
@@ -704,6 +764,22 @@ function App() {
     if (busy) return;
     const value = input;
     setInput('');
+    const session = consoleRef.current;
+    if (session) {
+      if (value.trim() === 'exit') {
+        try {
+          await sys.proc.kill(session.pid);
+        } catch {
+          // Already gone.
+        }
+        await sys.tty.free(session.ttyId).catch(() => undefined);
+        setConsoleSession(null);
+        print('控制台程序已结束');
+      } else if (value.trim() !== '') {
+        await sys.tty.input(session.ttyId, `${value}\n`);
+      }
+      return;
+    }
     setBusy(true);
     try {
       await run(value);
@@ -723,7 +799,7 @@ function App() {
         ))}
       </div>
       <div className="term-input-row">
-        <span className="term-prompt">{cwd} $</span>
+        <span className="term-prompt">{consoleSession ? 'console >' : `${cwd} $`}</span>
         <input
           ref={inputRef}
           className="term-input"

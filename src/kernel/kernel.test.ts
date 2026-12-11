@@ -39,6 +39,8 @@ class FakeHost implements WindowHost {
   fullscreenToggles = 0;
   private dialogs: ((value: number | string | null) => void)[] = [];
 
+  createConsole(): void {}
+
   createWindow(pid: number): void {
     this.created.push(pid);
   }

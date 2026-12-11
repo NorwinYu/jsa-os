@@ -6,6 +6,8 @@ import type { DialogRequest, DialogResult, Manifest } from '../shared/protocol';
  */
 export interface WindowHost {
   createWindow(pid: number, manifest: Manifest): void;
+  /** Console programs get a hidden container instead of a window. */
+  createConsole(pid: number, manifest: Manifest): void;
   destroyWindow(pid: number): void;
   setTitle(pid: number, title: string): void;
   focusWindow(pid: number): void;

@@ -127,10 +127,21 @@ export const sys = {
   appId: state.appId,
   args: state.args as readonly string[],
 
+  tty: {
+    alloc: (): Promise<number> => call<number>('tty.alloc', []),
+    write: (id: number, text: string): Promise<void> => call<void>('tty.write', [id, text]),
+    read: (id: number): Promise<string> => call<string>('tty.read', [id]),
+    readInput: (id: number): Promise<string> => call<string>('tty.readInput', [id]),
+    input: (id: number, text: string): Promise<void> => call<void>('tty.input', [id, text]),
+    resize: (id: number, cols: number, rows: number): Promise<void> => call<void>('tty.resize', [id, cols, rows]),
+    free: (id: number): Promise<void> => call<void>('tty.free', [id]),
+  },
+
   proc: {
     spawn: (appId: string, args?: string[]): Promise<number> =>
       call<number>('proc.spawn', args === undefined ? [appId] : [appId, args]),
     open: (target: string): Promise<number> => call<number>('proc.open', [target]),
+    kill: (pid: number): Promise<void> => call<void>('proc.kill', [pid]),
     exit: (code?: number): Promise<never> =>
       call<never>('proc.exit', code === undefined ? [] : [code]),
   },

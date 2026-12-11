@@ -139,11 +139,63 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     }
   });
 
+  const ownedTty = (proc: Process, id: unknown): number => {
+    const value = typeof id === 'number' ? id : -1;
+    const allowed = kernel.ttyOwners.get(value) === proc.pid || kernel.ttyClients.get(value) === proc.pid;
+    if (!allowed) throw new SysError('EACCES', 'tty is not yours');
+    return value;
+  };
+
+  table.set('tty.alloc', async (proc) => {
+    const tty = kernel.ttys.alloc();
+    kernel.ttyOwners.set(tty.id, proc.pid);
+    return tty.id;
+  });
+
+  table.set('tty.write', async (proc, args) => {
+    const id = ownedTty(proc, args[0]);
+    const text = argString(args, 1, 'text');
+    kernel.ttys.get(id).write(text);
+    return undefined;
+  });
+
+  table.set('tty.read', async (proc, args) => kernel.ttys.get(ownedTty(proc, args[0])).read());
+
+  table.set('tty.readInput', async (proc, args) => kernel.ttys.get(ownedTty(proc, args[0])).readInput());
+
+  table.set('tty.input', async (proc, args) => {
+    const id = ownedTty(proc, args[0]);
+    kernel.ttys.get(id).feedInput(argString(args, 1, 'text'));
+    return undefined;
+  });
+
+  table.set('tty.resize', async (proc, args) => {
+    const id = ownedTty(proc, args[0]);
+    const cols = typeof args[1] === 'number' ? args[1] : 0;
+    const rows = typeof args[2] === 'number' ? args[2] : 0;
+    kernel.ttys.get(id).resize(cols, rows);
+    return undefined;
+  });
+
+  table.set('tty.free', async (proc, args) => {
+    const id = ownedTty(proc, args[0]);
+    kernel.ttyOwners.delete(id);
+    kernel.ttys.free(id);
+    return undefined;
+  });
+
   table.set('proc.spawn', async (proc, args) => {
     const appId = argString(args, 0, 'appId');
     const spawnArgs = args[1] === undefined ? [] : stringArray(args[1], 'args', MAX_ARGS);
     if (proc.manifest.permissions?.spawn !== true) throw new SysError('EACCES', 'spawn is not permitted');
     return kernel.spawn(appId, spawnArgs, proc.pid);
+  });
+
+  table.set('proc.kill', (proc, args) => {
+    if (proc.manifest.permissions?.spawn !== true) throw new SysError('EACCES', 'spawn is not permitted');
+    const pid = argInt(args, 0, 'pid');
+    kernel.kill(pid, 'killed');
+    return undefined;
   });
 
   table.set('proc.exit', (proc, args) => {

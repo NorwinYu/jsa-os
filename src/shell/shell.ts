@@ -7,6 +7,7 @@ import { accentColor } from '../shared/accent';
 import { tr, type Language } from '../shared/i18n';
 import { imageMime } from '../shared/image-utils';
 import { focusFrame } from './frame-registry';
+import { LOADER_HTML } from '../kernel/loader';
 import { WindowManager, type SavedRect, type ScreenSize } from './window-manager';
 
 export type BootPhase = 'booting' | 'ready' | 'error';
@@ -68,6 +69,7 @@ export class Shell implements WindowHost {
   private readonly listeners = new Set<() => void>();
   private readonly saved = new Map<string, SavedRect>();
   private readonly dialogResolvers = new Map<number, (result: DialogResult) => void>();
+  private readonly consoleFrames = new Map<number, HTMLIFrameElement>();
   private readonly prompts: PromptRequest[] = [];
   private screenEl: HTMLElement | null = null;
   private inspectorBeforeFullscreen = true;
@@ -308,12 +310,29 @@ export class Shell implements WindowHost {
 
   // ---- WindowHost -------------------------------------------------------
 
+  createConsole(pid: number): void {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:0;height:0;border:0';
+    frame.srcdoc = LOADER_HTML;
+    frame.addEventListener('load', () => {
+      if (frame.contentWindow) this.kernel.containerLoaded(pid, frame.contentWindow);
+    });
+    document.body.appendChild(frame);
+    this.consoleFrames.set(pid, frame);
+  }
+
   createWindow(pid: number, manifest: Manifest): void {
     this.wm.createWindow(pid, manifest, this.saved.get(manifest.id) ?? null);
   }
 
   destroyWindow(pid: number): void {
     this.dialogResolvers.delete(pid);
+    const frame = this.consoleFrames.get(pid);
+    if (frame) {
+      frame.remove();
+      this.consoleFrames.delete(pid);
+    }
     this.wm.destroyWindow(pid);
   }
 

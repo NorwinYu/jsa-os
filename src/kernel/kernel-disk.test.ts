@@ -23,6 +23,8 @@ const FILES: Record<string, string> = {
 };
 
 class FakeHost implements WindowHost {
+  createConsole(): void {}
+
   titles = new Map<number, string>();
   destroyWindow(): void {}
   createWindow(): void {}

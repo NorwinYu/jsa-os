@@ -20,6 +20,7 @@ import { GLOBAL_SHORTCUTS, InputDevice } from '../devices/input';
 import { CachedDisk, type BlockCache } from '../fs/block-cache';
 import { JsFs } from '../fs/jsfs';
 import { DiskImageSource, StaticImageSource, installImages, validateManifest, type ImageSource } from './images';
+import { TtyTable } from './tty';
 import { LOADER_HTML } from './loader';
 import { Processes, type Process } from './process';
 import { computeGrants, requirePath } from './permissions';
@@ -47,6 +48,10 @@ export interface KernelOptions {
 export class Kernel {
   readonly bus: Bus;
   readonly procs = new Processes();
+  readonly ttys = new TtyTable();
+  readonly ttyOwners = new Map<number, number>();
+  /** Console program allowed to use a terminal's tty. */
+  readonly ttyClients = new Map<number, number>();
   readonly input: InputDevice;
   readonly clock: Clock;
 
@@ -305,7 +310,7 @@ export class Kernel {
   }
 
   /** spec-kernel 4.3. Resolves with the pid; the container loads asynchronously. */
-  async spawn(appId: string, args: string[], parentPid: number): Promise<number> {
+  async spawn(appId: string, args: string[], parentPid: number, options?: { console?: boolean }): Promise<number> {
     const image = await this.imageSource.load(appId);
     const manifest = validateManifest(image.manifest);
     const parent = parentPid === 0 ? null : this.procs.get(parentPid) ?? null;
@@ -331,7 +336,12 @@ export class Kernel {
     this.imagesByPid.set(pid, image);
     this.procs.add(proc);
     this.bus.emit('proc.spawn', pid, { appId, args });
-    this.host.createWindow(pid, manifest);
+    if (options?.console === true || manifest.console === true) {
+      const ttyId = Number(args[0] ?? '-1');
+      if (Number.isInteger(ttyId) && this.ttyOwners.get(ttyId) === parentPid) this.ttyClients.set(ttyId, pid);
+      this.host.createConsole(pid, manifest);
+    }
+    else this.host.createWindow(pid, manifest);
 
     const timer = setTimeout(() => {
       this.kill(pid, 'crashed', '应用启动超时');
@@ -492,6 +502,12 @@ export class Kernel {
   }
 
   /** spec-kernel 4.3 step 5: the iframe is in the DOM and can receive the boot message. */
+  /** Feed keystrokes from the terminal into a console program's tty. */
+  ttyInput(pid: number, ttyId: number, text: string): void {
+    if (this.ttyOwners.get(ttyId) !== pid) throw new SysError('EACCES', 'tty is not yours');
+    this.ttys.get(ttyId).feedInput(text);
+  }
+
   containerLoaded(pid: number, target: Window): void {
     const proc = this.procs.get(pid);
     const image = this.imagesByPid.get(pid);
