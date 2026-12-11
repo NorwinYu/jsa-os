@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { path, sys } from '@js-anything/sdk';
 import './style.css';
@@ -9,8 +9,11 @@ const MAX_PHOTOS = 80;
 interface Photo {
   name: string;
   size: number;
+  mtime: number;
   url: string;
 }
+
+type SortKey = 'name' | 'mtime' | 'size';
 
 function App() {
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -19,6 +22,9 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [slideIndex, setSlideIndex] = useState<number | null>(null);
   const [playing, setPlaying] = useState(true);
+  const [sortKey, setSortKey] = useState<SortKey>('name');
+  const [sortDir, setSortDir] = useState<1 | -1>(1);
+  const [cell, setCell] = useState(150);
 
   const urlsRef = useRef<string[]>([]);
   const tokenRef = useRef(0);
@@ -27,7 +33,7 @@ function App() {
     const token = ++tokenRef.current;
     setLoading(true);
     const next: Photo[] = [];
-    let entries: { name: string; type: 'file' | 'dir'; size: number }[] = [];
+    let entries: { name: string; type: 'file' | 'dir'; size: number; mtime: number }[] = [];
     try {
       entries = await sys.fs.readdir(DIR);
     } catch {
@@ -36,8 +42,7 @@ function App() {
 
     const names = entries
       .filter((entry) => entry.type === 'file' && /\.png$/i.test(entry.name))
-      .map((entry) => ({ name: entry.name, size: entry.size }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true }))
+      .map((entry) => ({ name: entry.name, size: entry.size, mtime: entry.mtime }))
       .slice(0, MAX_PHOTOS);
 
     for (const item of names) {
@@ -47,7 +52,7 @@ function App() {
         const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
         const url = URL.createObjectURL(new Blob([buffer], { type: 'image/png' }));
         urlsRef.current.push(url);
-        next.push({ name: item.name, size: item.size, url });
+        next.push({ name: item.name, size: item.size, mtime: item.mtime, url });
       } catch {
         // Skip files that cannot be decoded.
       }
@@ -82,17 +87,30 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const sortedPhotos = useMemo(() => {
+    const list = [...photos];
+    list.sort((a, b) => {
+      let result = 0;
+      if (sortKey === 'name') result = a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
+      else if (sortKey === 'mtime') result = a.mtime - b.mtime;
+      else result = a.size - b.size;
+      if (result === 0) result = a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
+      return result * sortDir;
+    });
+    return list;
+  }, [photos, sortKey, sortDir]);
+
   const step = (delta: number): void => {
-    if (photos.length === 0) return;
-    const current = photos.findIndex((photo) => photo.name === selected);
-    const next = (current + delta + photos.length) % photos.length;
-    const target = photos[next];
+    if (sortedPhotos.length === 0) return;
+    const current = sortedPhotos.findIndex((photo) => photo.name === selected);
+    const next = (current + delta + sortedPhotos.length) % sortedPhotos.length;
+    const target = sortedPhotos[next];
     if (target) setSelected(target.name);
   };
 
   const startSlideshow = (): void => {
-    if (photos.length === 0) return;
-    const index = photos.findIndex((photo) => photo.name === selected);
+    if (sortedPhotos.length === 0) return;
+    const index = sortedPhotos.findIndex((photo) => photo.name === selected);
     setSlideIndex(index >= 0 ? index : 0);
     setPlaying(true);
   };
@@ -100,10 +118,10 @@ function App() {
   useEffect(() => {
     if (slideIndex === null || !playing || photos.length < 2) return;
     const timer = setInterval(() => {
-      setSlideIndex((index) => (index === null ? index : (index + 1) % photos.length));
+      setSlideIndex((index) => (index === null ? index : (index + 1) % sortedPhotos.length));
     }, 3000);
     return () => clearInterval(timer);
-  }, [slideIndex, playing, photos.length]);
+  }, [slideIndex, playing, sortedPhotos.length]);
 
   useEffect(() => {
     if (slideIndex === null) return;
@@ -114,10 +132,10 @@ function App() {
         setSlideIndex(null);
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
-        setSlideIndex((index) => (index === null ? index : (index + 1) % photos.length));
+        setSlideIndex((index) => (index === null ? index : (index + 1) % sortedPhotos.length));
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        setSlideIndex((index) => (index === null ? index : (index - 1 + photos.length) % photos.length));
+        setSlideIndex((index) => (index === null ? index : (index - 1 + sortedPhotos.length) % sortedPhotos.length));
       } else if (event.key === ' ') {
         event.preventDefault();
         setPlaying((value) => !value);
@@ -125,7 +143,7 @@ function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [slideIndex, photos.length]);
+  }, [slideIndex, sortedPhotos.length]);
 
   const openSelected = async (): Promise<void> => {
     if (!selected) return;
@@ -190,6 +208,30 @@ function App() {
         <button type="button" onClick={startSlideshow} disabled={photos.length === 0}>
           幻灯片
         </button>
+        <select
+          className="photos-sort"
+          value={sortKey}
+          onChange={(event) => setSortKey(event.target.value as SortKey)}
+        >
+          <option value="name">按名称</option>
+          <option value="mtime">按日期</option>
+          <option value="size">按大小</option>
+        </select>
+        <button type="button" onClick={() => setSortDir((dir) => (dir === 1 ? -1 : 1))} title="切换排序方向">
+          {sortDir === 1 ? '↑' : '↓'}
+        </button>
+        <span className="photos-sizes">
+          {[110, 150, 200].map((size) => (
+            <button
+              key={size}
+              type="button"
+              className={`photos-size${cell === size ? ' is-active' : ''}`}
+              onClick={() => setCell(size)}
+            >
+              {size === 110 ? '小' : size === 150 ? '中' : '大'}
+            </button>
+          ))}
+        </span>
         <span className="photos-count">{photos.length} 张</span>
       </div>
 
@@ -199,8 +241,8 @@ function App() {
           {!loading ? <div className="photos-hint">用画图画一张，保存到“图片”目录</div> : null}
         </div>
       ) : (
-        <div className="photos-grid">
-          {photos.map((photo) => (
+        <div className="photos-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cell}px, 1fr))` }}>
+          {sortedPhotos.map((photo) => (
             <button
               key={photo.name}
               type="button"
@@ -223,19 +265,21 @@ function App() {
         <span>{status || (selected ? selected : '选中一张图片，双击用预览打开')}</span>
       </div>
 
-      {slideIndex !== null && photos[slideIndex] ? (
+      {slideIndex !== null && sortedPhotos[slideIndex] ? (
         <div className="photos-slide" onClick={() => setSlideIndex(null)}>
           <img
             className="photos-slide-image"
-            src={photos[slideIndex].url}
-            alt={photos[slideIndex].name}
+            src={sortedPhotos[slideIndex].url}
+            alt={sortedPhotos[slideIndex].name}
             draggable={false}
             onClick={(event) => event.stopPropagation()}
           />
           <div className="photos-slide-bar" onClick={(event) => event.stopPropagation()}>
             <button
               type="button"
-              onClick={() => setSlideIndex((index) => (index === null ? index : (index - 1 + photos.length) % photos.length))}
+              onClick={() =>
+                setSlideIndex((index) => (index === null ? index : (index - 1 + sortedPhotos.length) % sortedPhotos.length))
+              }
               aria-label="上一张"
             >
               ‹
@@ -245,13 +289,15 @@ function App() {
             </button>
             <button
               type="button"
-              onClick={() => setSlideIndex((index) => (index === null ? index : (index + 1) % photos.length))}
+              onClick={() =>
+                setSlideIndex((index) => (index === null ? index : (index + 1) % sortedPhotos.length))
+              }
               aria-label="下一张"
             >
               ›
             </button>
             <span className="photos-slide-caption">
-              {photos[slideIndex].name} · {slideIndex + 1}/{photos.length}
+              {sortedPhotos[slideIndex].name} · {slideIndex + 1}/{sortedPhotos.length}
             </span>
             <button type="button" onClick={() => setSlideIndex(null)} className="photos-slide-close">
               关闭
