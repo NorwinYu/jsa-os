@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>JS Anything 容器机制验证</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; }
+  iframe { width: 320px; height: 60px; border: 1px solid #ccc; display: block; margin: 8px 0; }
+  pre { background: #f5f5f5; padding: 12px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>JS Anything 容器机制验证</h1>
+<p>用任意静态服务器打开本页面，结果会显示在下方。验证的内容和上一次的结果见 docs/design.md 的“已经验证的事实”一节。第 7 项之后的键盘测试需要人工操作：点击下面第一个输入框并按键，再在控制台查看 window.__keys。</p>
+<pre id="out">running…</pre>
+<script type="module">
+const results = {};
+const out = document.getElementById('out');
+const record = (name, value) => {
+  results[name] = value;
+  out.textContent = JSON.stringify(results, null, 2);
+};
+
+const CSP = "default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:";
+
+// The loader is the only code the kernel puts into a container. It receives
+// the boot message, installs the port, and imports the application bundle.
+const loaderHtml = (csp) => `<!doctype html><html><head><meta charset="utf-8">${
+  csp ? `<meta http-equiv="Content-Security-Policy" content="${csp}">` : ''
+}</head><body><div id="root"></div><script>
+addEventListener('message', async function onBoot(e) {
+  if (!e.data || e.data.type !== 'boot') return;
+  removeEventListener('message', onBoot);
+  const port = e.ports[0];
+  globalThis.__jsa = { pid: e.data.pid, args: e.data.args, port: port };
+  if (e.data.css) {
+    const style = document.createElement('style');
+    style.textContent = e.data.css;
+    document.head.appendChild(style);
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([e.data.js], { type: 'text/javascript' }));
+    await import(url);
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    port.postMessage({ type: 'loadError', message: String(err) });
+  }
+});
+<\/script></body></html>`;
+
+const TEST_APP = `
+const { port, pid, args } = globalThis.__jsa;
+const probe = (fn) => { try { return 'ACCESSIBLE: ' + fn(); } catch (e) { return 'blocked (' + e.name + ')'; } };
+const report = {
+  pid, args,
+  origin: self.origin,
+  parentDocument: probe(() => parent.document.title),
+  localStorage: probe(() => localStorage.length),
+  cookie: probe(() => document.cookie.length),
+  background: getComputedStyle(document.body).backgroundColor,
+};
+let idb;
+try {
+  const req = indexedDB.open('probe');
+  idb = new Promise((r) => {
+    req.onsuccess = () => r('ACCESSIBLE');
+    req.onerror = () => r('blocked (' + (req.error && req.error.name) + ')');
+  });
+} catch (e) { idb = Promise.resolve('blocked (' + e.name + ')'); }
+const net = fetch(args[0], { mode: 'no-cors' }).then(() => 'ALLOWED', (e) => 'blocked (' + e.name + ')');
+const input = document.createElement('input');
+document.body.appendChild(input);
+let ticks = 0;
+setInterval(() => { ticks++; }, 20);
+let keys = 0;
+addEventListener('keydown', () => { keys++; port.postMessage({ type: 'key', keys }); });
+port.onmessage = (e) => {
+  const m = e.data;
+  if (m.type === 'echo') port.postMessage({ type: 'echoed', bytes: m.bytes }, [m.bytes.buffer]);
+  if (m.type === 'spin') {
+    const end = performance.now() + m.ms;
+    while (performance.now() < end) {}
+    port.postMessage({ type: 'spun' });
+  }
+  if (m.type === 'ticks') port.postMessage({ type: 'ticks', ticks });
+  if (m.type === 'focus') {
+    input.focus();
+    port.postMessage({ type: 'focused', inputIsActive: document.activeElement === input, hasFocus: document.hasFocus() });
+  }
+};
+Promise.all([idb, net]).then(([indexedDb, network]) =>
+  port.postMessage({ type: 'ready', report: { ...report, indexedDb, network } }));
+`;
+
+function waitFor(port, type, ms = 4000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      port.removeEventListener('message', on);
+      reject(new Error('timeout waiting for ' + type));
+    }, ms);
+    function on(e) {
+      if (e.data && (e.data.type === type || e.data.type === 'loadError')) {
+        clearTimeout(timer);
+        port.removeEventListener('message', on);
+        resolve(e.data);
+      }
+    }
+    port.addEventListener('message', on);
+  });
+}
+
+let nextPid = 1;
+function spawn({ csp, sandbox = 'allow-scripts' }) {
+  return new Promise((resolve) => {
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', sandbox);
+    iframe.srcdoc = loaderHtml(csp);
+    iframe.addEventListener('load', () => {
+      const channel = new MessageChannel();
+      const port = channel.port1;
+      const ready = waitFor(port, 'ready');
+      port.start();
+      iframe.contentWindow.postMessage(
+        { type: 'boot', pid: nextPid++, args: [location.href], js: TEST_APP, css: 'body{background:rgb(1,2,3)}' },
+        '*',
+        [channel.port2],
+      );
+      resolve({ iframe, port, ready });
+    }, { once: true });
+    document.body.appendChild(iframe);
+  });
+}
+
+async function measureSpin(proc, ms) {
+  let ticks = 0, maxGap = 0, last = performance.now();
+  const timer = setInterval(() => {
+    const now = performance.now();
+    maxGap = Math.max(maxGap, now - last);
+    last = now;
+    ticks++;
+  }, 20);
+  const spun = waitFor(proc.port, 'spun', ms + 5000);
+  const start = performance.now();
+  proc.port.postMessage({ type: 'spin', ms });
+  await spun;
+  maxGap = Math.max(maxGap, performance.now() - last);
+  clearInterval(timer);
+  return {
+    spinMs: ms,
+    elapsedMs: Math.round(performance.now() - start),
+    parentTimerTicks: ticks,
+    ticksExpectedIfParentNotBlocked: Math.floor(ms / 20),
+    parentLongestGapMs: Math.round(maxGap),
+  };
+}
+
+async function measureKill(proc, ms) {
+  const start = performance.now();
+  proc.port.postMessage({ type: 'spin', ms });
+  await new Promise((r) => setTimeout(r, 300));
+  const called = performance.now() - start;
+  proc.iframe.remove();
+  return {
+    spinMs: ms,
+    killRequestedAtMs: 300,
+    removeCalledAtMs: Math.round(called),
+    removeReturnedAtMs: Math.round(performance.now() - start),
+  };
+}
+
+window.__keys = { parent: 0, container: 0, parentBlur: 0 };
+addEventListener('keydown', () => { window.__keys.parent++; }, true);
+addEventListener('blur', () => { window.__keys.parentBlur++; });
+
+async function main() {
+  record('userAgent', navigator.userAgent);
+
+  const a = await spawn({ csp: null });
+  record('1 容器（无 CSP）', (await a.ready).report || 'load error');
+
+  const b = await spawn({ csp: CSP });
+  record('2 容器（带 CSP）', (await b.ready).report || 'load error');
+
+  const bytes = new Uint8Array(1 << 20).fill(7);
+  const echoed = waitFor(b.port, 'echoed');
+  b.port.postMessage({ type: 'echo', bytes }, [bytes.buffer]);
+  const back = await echoed;
+  record('3 缓冲区转移', {
+    senderDetached: bytes.byteLength === 0,
+    returnedLength: back.bytes.byteLength,
+    contentIntact: back.bytes[0] === 7 && back.bytes[back.bytes.length - 1] === 7,
+  });
+
+  record('4 容器死循环时父页面是否被卡住', await measureSpin(b, 2000));
+  record('5 死循环期间移除 iframe', await measureKill(a, 3000));
+
+  const c = await spawn({ csp: CSP });
+  await c.ready;
+  const askTicks = async () => {
+    const reply = waitFor(c.port, 'ticks');
+    c.port.postMessage({ type: 'ticks' });
+    return (await reply).ticks;
+  };
+  const before = await askTicks();
+  await measureSpin(b, 2000);
+  const after = await askTicks();
+  record('6 一个容器死循环时另一个容器是否被卡住', {
+    spinMs: 2000,
+    siblingTimerTicks: after - before,
+    ticksExpectedIfSiblingNotBlocked: 100,
+  });
+
+  b.port.addEventListener('message', (e) => {
+    if (e.data.type === 'key') window.__keys.container = e.data.keys;
+  });
+  b.iframe.focus();
+  const focused = waitFor(b.port, 'focused');
+  b.port.postMessage({ type: 'focus' });
+  const f = await focused;
+  record('7 焦点移入容器', {
+    inputIsActive: f.inputIsActive,
+    containerHasFocus: f.hasFocus,
+    parentActiveElementIsIframe: document.activeElement === b.iframe,
+  });
+  window.__done = true;
+}
+
+main().catch((err) => { record('error', String(err && err.stack || err)); window.__done = true; });
+</script>
+</body>
+</html>
