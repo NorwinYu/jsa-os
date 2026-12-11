@@ -6,8 +6,8 @@
   },
   "apps": [
     {
-      "mainHash": "651d2f6a2a82b64005f29bacd3c0dc9a9ecaa88d023feb7e18b0a01b32c4b897",
-      "signature": "qgjDt04QqI5uI1RUafrisjyRip4Uu4bKX92XI0+FiTADP9ujRnuD3Aav3muyGS73pviOmeqH0nv1Q4D9JbYYAg==",
+      "mainHash": "1ae194452011fd4cb578f687ef5f2ac9a98e9b294144f2e405ca446a25fbc02e",
+      "signature": "QxOVCqFMqxEOk1KCvSut0GuP+Zsb+iRCAxq4b5vX00kigKsVIIBrKbLzZYLUh/lBis2FfeBq3fE32lxcfCvZCQ==",
       "id": "pomodoro",
       "name": "番茄钟",
       "nameEn": "Pomodoro",
@@ -16,8 +16,8 @@
       "descriptionEn": "Focus for 25 minutes, rest for 5, with a notification when done."
     },
     {
-      "mainHash": "8041534cd7bb26b9f48aac430d38bcb55fc14df1936bc812dd4f99a9a107c7f3",
-      "signature": "NzME10vebGE/ybh1M2CeL9B0pqOkO/+yaveWK5abBHz1gjZLZerje6tmNtl1i0BRjxi4Mx77T1agUV8PkfpMBg==",
+      "mainHash": "c733f8c28ddd3ba172af467f97b123a8e730138a82a666490b4716d5d315b3fc",
+      "signature": "qOKUHab48Qj+HLtsm92YEKGtKVv1QzuX0jTjwFJVuYLmaL6HtCmPtMSz4l0/tY6/krvB2YWEed5FvICYYNWXAg==",
       "id": "weather",
       "name": "天气",
       "nameEn": "Weather",

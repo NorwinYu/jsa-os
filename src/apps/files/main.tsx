@@ -88,6 +88,7 @@ function App() {
   const setCwd = (next: string): void => updateActive({ cwd: next });
   const [entries, setEntries] = useState<DirEntry[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [preview, setPreview] = useState<{ name: string; path: string; kind: 'text' | 'image' | 'dir'; text?: string; url?: string; size?: number } | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
@@ -629,11 +630,57 @@ function App() {
   };
 
   // Keyboard: arrows, Enter, Ctrl+O, Delete/Backspace.
+  const openPreview = async (name: string): Promise<void> => {
+    const path = join(cwd, name);
+    const entry = sorted.find((item) => item.name === name);
+    if (entry?.type === 'dir') {
+      setPreview({ name, path, kind: 'dir' });
+      return;
+    }
+    try {
+      const stat = await sys.fs.stat(path);
+      const isImage = /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name);
+      if (isImage) {
+        const bytes = await sys.fs.readFile(path);
+        const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: 'image/*' }));
+        setPreview({ name, path, kind: 'image', url, size: stat.size });
+        return;
+      }
+      if (stat.size > 64 * 1024) {
+        setPreview({ name, path, kind: 'text', text: t('fm.previewTooLarge'), size: stat.size });
+        return;
+      }
+      const text = await sys.fs.readText(path);
+      setPreview({ name, path, kind: 'text', text, size: stat.size });
+    } catch (err) {
+      setPreview({ name, path, kind: 'text', text: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       const modifier = event.ctrlKey || event.metaKey;
+
+      if (event.code === 'Space' && !modifier && !event.altKey) {
+        if (preview) {
+          event.preventDefault();
+          setPreview(null);
+          return;
+        }
+        if (selected.length === 1) {
+          event.preventDefault();
+          const only = selected[0];
+          if (only !== undefined) void openPreview(only);
+          return;
+        }
+      }
+      if (event.key === 'Escape' && preview) {
+        event.preventDefault();
+        setPreview(null);
+        return;
+      }
 
       if (modifier && event.code === 'KeyO') {
         event.preventDefault();
@@ -742,7 +789,7 @@ function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sorted, selected, cwd]);
+  }, [sorted, selected, cwd, preview]);
 
   // Close the context menu on any outside pointer press.
   useEffect(() => {
@@ -1215,6 +1262,30 @@ function App() {
                 {t('fm.rename')}
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {preview ? (
+        <div className="fm-preview-backdrop" onPointerDown={() => setPreview(null)}>
+          <div className="fm-preview" onPointerDown={(event) => event.stopPropagation()}>
+            <div className="fm-preview-head">
+              <span className="fm-preview-name">{preview.name}</span>
+              <span className="fm-preview-size">{preview.size === undefined
+                  ? ''
+                  : preview.size < 1024
+                    ? `${preview.size} B`
+                    : `${(preview.size / 1024).toFixed(1)} KB`}</span>
+              <button type="button" className="fm-preview-close" onClick={() => setPreview(null)} aria-label="close">
+                ×
+              </button>
+            </div>
+            <div className="fm-preview-body">
+              {preview.kind === 'image' ? <img className="fm-preview-image" src={preview.url} alt={preview.name} /> : null}
+              {preview.kind === 'dir' ? <div className="fm-preview-note">{t('fm.folder')}</div> : null}
+              {preview.kind === 'text' ? <pre className="fm-preview-text">{preview.text}</pre> : null}
+            </div>
+            <div className="fm-preview-foot">{t('fm.quickLookHint')}</div>
           </div>
         </div>
       ) : null}
