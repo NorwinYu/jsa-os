@@ -74,13 +74,18 @@ function clampMenu(x: number, y: number, name: string | null): { x: number; y: n
 }
 
 function App() {
-  const [tabs, setTabs] = useState<{ key: number; cwd: string }[]>([{ key: 1, cwd: '/home' }]);
+  const [tabs, setTabs] = useState<{ key: number; cwd: string; history: string[]; index: number }[]>([
+    { key: 1, cwd: '/home', history: ['/home'], index: 0 },
+  ]);
   const [activeTab, setActiveTab] = useState(1);
-  const active = tabs.find((tab) => tab.key === activeTab) ?? tabs[0] ?? { key: 1, cwd: '/home' };
+  const active = tabs.find((tab) => tab.key === activeTab) ?? tabs[0] ?? { key: 1, cwd: '/home', history: ['/home'], index: 0 };
   const cwd = active.cwd;
-  const setCwd = (next: string): void => {
-    setTabs((previous) => previous.map((tab) => (tab.key === active.key ? { ...tab, cwd: next } : tab)));
+  const history = active.history;
+  const historyIndex = active.index;
+  const updateActive = (patch: Partial<(typeof tabs)[number]>): void => {
+    setTabs((previous) => previous.map((tab) => (tab.key === active.key ? { ...tab, ...patch } : tab)));
   };
+  const setCwd = (next: string): void => updateActive({ cwd: next });
   const [entries, setEntries] = useState<DirEntry[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -91,8 +96,6 @@ function App() {
   const [bulk, setBulk] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<{ mode: 'copy' | 'cut'; paths: string[] } | null>(null);
   const thumbCache = useRef<Map<string, string>>(new Map());
-  const [history, setHistory] = useState<string[]>(['/home']);
-  const [historyIndex, setHistoryIndex] = useState(0);
   const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; name: string | null } | null>(null);
   const [openWith, setOpenWith] = useState<{
@@ -315,22 +318,21 @@ function App() {
 
   const navigate = (dir: string): void => {
     const next = [...history.slice(0, historyIndex + 1), dir];
-    setHistory(next);
-    setHistoryIndex(next.length - 1);
+    updateActive({ history: next, index: next.length - 1, cwd: dir });
     void load(dir);
   };
 
   const back = (): void => {
     if (historyIndex <= 0) return;
     const index = historyIndex - 1;
-    setHistoryIndex(index);
+    updateActive({ index, cwd: history[index] as string });
     void load(history[index] as string);
   };
 
   const forward = (): void => {
     if (historyIndex >= history.length - 1) return;
     const index = historyIndex + 1;
-    setHistoryIndex(index);
+    updateActive({ index, cwd: history[index] as string });
     void load(history[index] as string);
   };
 
@@ -764,7 +766,7 @@ function App() {
           aria-label={t('fm.newTab')}
           onClick={() => {
             const key = Date.now();
-            setTabs((previous) => [...previous, { key, cwd }]);
+            setTabs((previous) => [...previous, { key, cwd, history: [cwd], index: 0 }]);
             setActiveTab(key);
             setSelected([]);
           }}
