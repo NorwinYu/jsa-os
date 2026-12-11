@@ -16,6 +16,9 @@ function App() {
   const [text, setText] = useState('');
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState('');
+  const [query, setQuery] = useState('');
+  const [matches, setMatches] = useState<Set<string>>(new Set());
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const currentRef = useRef(current);
   currentRef.current = current;
@@ -24,6 +27,39 @@ function App() {
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const notesRef = useRef<Note[]>([]);
+  notesRef.current = notes;
+
+  useEffect(() => {
+    const needle = query.trim().toLowerCase();
+    if (needle === '') {
+      setMatches(new Set());
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        const found = new Set<string>();
+        for (const note of notesRef.current) {
+          if (note.name.toLowerCase().includes(needle)) {
+            found.add(note.name);
+            continue;
+          }
+          try {
+            const text = await sys.fs.readText(path.join(DIR, note.name));
+            if (text.toLowerCase().includes(needle)) found.add(note.name);
+          } catch {
+            // An unreadable note simply does not match.
+          }
+        }
+        if (!cancelled) setMatches(found);
+      })();
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   const refresh = async (): Promise<void> => {
     try {
@@ -162,11 +198,28 @@ function App() {
             删除
           </button>
         </div>
+        <div className="notes-search">
+          <input
+            ref={searchRef}
+            className="notes-search-input"
+            placeholder="搜索备忘录（Ctrl+F）"
+            value={query}
+            spellCheck={false}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setQuery('');
+                event.currentTarget.blur();
+              }
+            }}
+          />
+        </div>
         <div className="notes-list">
-          {notes.length === 0 ? (
-            <div className="notes-empty">还没有备忘录</div>
+          {(query.trim() === '' ? notes : notes.filter((note) => note.name.toLowerCase().includes(query.trim().toLowerCase()) || matches.has(note.name))).length === 0 ? (
+            <div className="notes-empty">{query.trim() === '' ? '还没有备忘录' : '没有匹配的备忘录'}</div>
           ) : (
-            notes.map((note) => (
+            (query.trim() === '' ? notes : notes.filter((note) => note.name.toLowerCase().includes(query.trim().toLowerCase()) || matches.has(note.name))).map((note) => (
               <button
                 key={note.name}
                 type="button"
