@@ -9052,6 +9052,10 @@ var ee = {
 	pid: p.pid,
 	appId: p.appId,
 	args: p.args,
+	system: {
+		switchProfile: (e) => _("settings.switchProfile", [e]),
+		reload: () => _("system.reload")
+	},
 	clipboard: {
 		write: (e) => _("clipboard.write", [e.slice(0, 4e3)]),
 		read: () => _("clipboard.read")
@@ -9263,6 +9267,13 @@ var ee = {
 	"set.defaultApps": ["默认打开方式", "Default apps"],
 	"set.noFileTypes": ["没有可配置的文件类型", "No configurable file types"],
 	"set.auto": ["自动（按 id 排序）", "Automatic (by id)"],
+	"set.users": ["用户", "Users"],
+	"set.currentUser": ["当前用户", "Current user"],
+	"set.newUser": ["新用户名称", "New user name"],
+	"set.createUser": ["新建", "Create"],
+	"set.switchUser": ["切换", "Switch"],
+	"set.deleteUser": ["删除", "Delete"],
+	"set.userHint": ["切换用户会保存当前设置并重新加载桌面；文件目录目前共用。", "Switching saves the current settings and reloads the desktop; the home folder is shared."],
 	"set.shortcuts": ["快捷键", "Shortcuts"],
 	"set.shortcutInspector": ["显示或隐藏监视面板", "Show or hide the inspector"],
 	"set.shortcutFullscreen": ["进入或退出全屏", "Enter or exit full screen"],

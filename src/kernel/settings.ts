@@ -25,6 +25,10 @@ export interface Settings {
   pin: string | null;
   /** UI language (zh/en). */
   language: Language;
+  /** Current user profile name. */
+  user: string;
+  /** Known user profiles. */
+  users: string[];
   /** Apps the user uninstalled; boot skips reinstalling them. */
   disabledApps: string[];
 }
@@ -55,6 +59,8 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: 'blue',
   pin: null,
   language: 'zh',
+  user: '我',
+  users: ['我'],
   disabledApps: [],
 };
 
@@ -95,6 +101,11 @@ export function parseSettings(text: string | null): Settings {
     const accent = isAccentName(raw['accent']) ? raw['accent'] : 'blue';
     const pin = typeof raw['pin'] === 'string' && /^\d{4}$/.test(raw['pin']) ? raw['pin'] : null;
     const language: Language = isLanguage(raw['language']) ? raw['language'] : 'zh';
+    const user = typeof raw['user'] === 'string' && raw['user'].trim() !== '' ? raw['user'].slice(0, 24) : '我';
+    const users = Array.isArray(raw['users'])
+      ? (raw['users'] as unknown[]).filter((name): name is string => typeof name === 'string').slice(0, 8)
+      : [user];
+    if (!users.includes(user)) users.push(user);
     const disabledApps = Array.isArray(raw['disabledApps'])
       ? (raw['disabledApps'] as unknown[]).filter((id): id is string => typeof id === 'string').slice(0, 64)
       : [];
@@ -110,6 +121,8 @@ export function parseSettings(text: string | null): Settings {
       accent,
       pin,
       language,
+      user,
+      users,
       disabledApps,
     };
   } catch {

@@ -1,6 +1,6 @@
 {
   "id": "settings",
-  "name": "设置",
+  "name": "\u8bbe\u7f6e",
   "nameEn": "Settings",
   "version": "0.1.0",
   "window": {
@@ -13,7 +13,8 @@
   "permissions": {
     "fs": [
       "/apps",
-      "/home"
+      "/home",
+      "/system"
     ],
     "spawn": false,
     "settings": true,

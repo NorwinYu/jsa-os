@@ -24,7 +24,8 @@ export type BusEventType =
   | 'win.close'
   | 'images.change'
   | 'notify'
-  | 'clipboard.change';
+  | 'clipboard.change'
+  | 'system.reload';
 
 export interface BusEvent {
   /** Starts at 1 and grows by one for every event. */

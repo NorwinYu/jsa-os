@@ -38,6 +38,7 @@ function App() {
   const t = (key: string): string => tr(language, key);
   const [storage, setStorage] = useState<{ usage: number; quota: number } | 'unavailable' | null>(null);
   const [notice, setNotice] = useState('');
+  const [newUser, setNewUser] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -197,6 +198,41 @@ function App() {
   const totalMb = disk ? (disk.totalBlocks * disk.blockSize) / (1024 * 1024) : 0;
   const freeMb = disk ? (disk.freeBlocks * disk.blockSize) / (1024 * 1024) : 0;
   const usedMb = Math.max(0, totalMb - freeMb);
+
+  const ensureUsersDir = async (): Promise<void> => {
+    try {
+      await sys.fs.mkdir('/system/users');
+    } catch {
+      // Already there.
+    }
+  };
+
+  const switchUser = async (name: string): Promise<void> => {
+    const current = await sys.settings.get();
+    if (name === current.user) return;
+    await sys.system.switchProfile(name);
+  };
+
+  const createUser = async (): Promise<void> => {
+    const name = newUser.trim().slice(0, 24);
+    if (!name || !settings || settings.users.includes(name)) return;
+    const current = await sys.settings.get();
+    await ensureUsersDir();
+    await sys.fs.writeText(`/system/users/${name}.json`, JSON.stringify({ ...current, user: name, windows: {} }, null, 2));
+    await sys.settings.set({ users: [...settings.users, name] });
+    setNewUser('');
+    setNotice(`${t('set.createUser')}: ${name}`);
+  };
+
+  const deleteUser = async (name: string): Promise<void> => {
+    if (!settings || name === settings.user || settings.users.length <= 1) return;
+    try {
+      await sys.fs.unlink(`/system/users/${name}.json`);
+    } catch {
+      // Already gone.
+    }
+    await sys.settings.set({ users: settings.users.filter((item) => item !== name) });
+  };
 
   return (
     <div className="settings">
@@ -475,7 +511,42 @@ function App() {
         ) : (
           extensions.map((extension) => {
             const candidates = apps.filter((app) => app.opens.includes(extension));
-            return (
+            const ensureUsersDir = async (): Promise<void> => {
+    try {
+      await sys.fs.mkdir('/system/users');
+    } catch {
+      // Already there.
+    }
+  };
+
+  const switchUser = async (name: string): Promise<void> => {
+    const current = await sys.settings.get();
+    if (name === current.user) return;
+    await sys.system.switchProfile(name);
+  };
+
+  const createUser = async (): Promise<void> => {
+    const name = newUser.trim().slice(0, 24);
+    if (!name || !settings || settings.users.includes(name)) return;
+    const current = await sys.settings.get();
+    await ensureUsersDir();
+    await sys.fs.writeText(`/system/users/${name}.json`, JSON.stringify({ ...current, user: name, windows: {} }, null, 2));
+    await sys.settings.set({ users: [...settings.users, name] });
+    setNewUser('');
+    setNotice(`${t('set.createUser')}: ${name}`);
+  };
+
+  const deleteUser = async (name: string): Promise<void> => {
+    if (!settings || name === settings.user || settings.users.length <= 1) return;
+    try {
+      await sys.fs.unlink(`/system/users/${name}.json`);
+    } catch {
+      // Already gone.
+    }
+    await sys.settings.set({ users: settings.users.filter((item) => item !== name) });
+  };
+
+  return (
               <div key={extension} className="row">
                 <span>{extension}</span>
                 <select
@@ -493,6 +564,55 @@ function App() {
               </div>
             );
           })
+        )}
+      </section>
+
+      <section>
+        <h2>{t('set.users')}</h2>
+        {settings ? (
+          <>
+            <div className="row">
+              <span>{t('set.currentUser')}</span>
+              <span>{settings.user}</span>
+            </div>
+            {settings.users.map((name) => (
+              <div key={name} className="row">
+                <span>{name}</span>
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="theme-button"
+                    disabled={name === settings.user}
+                    onClick={() => void switchUser(name)}
+                  >
+                    {t('set.switchUser')}
+                  </button>
+                  <button
+                    type="button"
+                    className="theme-button"
+                    disabled={name === settings.user || settings.users.length <= 1}
+                    onClick={() => void deleteUser(name)}
+                  >
+                    {t('set.deleteUser')}
+                  </button>
+                </span>
+              </div>
+            ))}
+            <div className="row">
+              <input
+                className="picker"
+                value={newUser}
+                placeholder={t('set.newUser')}
+                onChange={(event) => setNewUser(event.target.value)}
+              />
+              <button type="button" className="theme-button" onClick={() => void createUser()}>
+                {t('set.createUser')}
+              </button>
+            </div>
+            <div className="muted">{t('set.userHint')}</div>
+          </>
+        ) : (
+          <div className="muted">{t('set.loading')}</div>
         )}
       </section>
 

@@ -26,6 +26,8 @@ export interface AppSettings {
   accent: AccentName;
   pin: string | null;
   language: Language;
+  user: string;
+  users: string[];
   disabledApps: string[];
 }
 
@@ -128,6 +130,12 @@ export const sys = {
   appId: state.appId,
   args: state.args as readonly string[],
 
+  system: {
+    switchProfile: (name: string): Promise<void> => call<void>('settings.switchProfile', [name]),
+    /** Ask the shell to reload the whole desktop (used after switching profiles). */
+    reload: (): Promise<void> => call<void>('system.reload'),
+  },
+
   clipboard: {
     write: (text: string): Promise<void> => call<void>('clipboard.write', [text.slice(0, 4000)]),
     read: (): Promise<string> => call<string>('clipboard.read'),
@@ -190,6 +198,8 @@ export const sys = {
       accent?: AccentName;
       pin?: string | null;
       language?: Language;
+      user?: string;
+      users?: string[];
       disabledApps?: string[];
     }): Promise<void> =>
       call<void>('settings.set', [patch]),

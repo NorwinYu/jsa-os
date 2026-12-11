@@ -172,6 +172,8 @@ export class Kernel {
       accent: this.settingsValue.accent,
       pin: this.settingsValue.pin,
       language: this.settingsValue.language,
+      user: this.settingsValue.user,
+      users: [...this.settingsValue.users],
       disabledApps: [...this.settingsValue.disabledApps],
     };
   }
@@ -236,6 +238,20 @@ export class Kernel {
       next.disabledApps = [...new Set(list as string[])];
     }
 
+    if ('user' in record) {
+      const user = record['user'];
+      if (typeof user !== 'string' || user.trim() === '' || user.length > 24) throw new SysError('EINVAL', 'bad user');
+      next.user = user;
+    }
+
+    if ('users' in record) {
+      const users = record['users'];
+      if (!Array.isArray(users) || users.length > 8 || users.some((name) => typeof name !== 'string' || name === '')) {
+        throw new SysError('EINVAL', 'bad users');
+      }
+      next.users = [...new Set(users as string[])];
+    }
+
     if ('language' in record) {
       const language = record['language'];
       if (!isLanguage(language)) throw new SysError('EINVAL', 'bad language');
@@ -270,6 +286,29 @@ export class Kernel {
   }
 
   /** Write pending settings right away (app-initiated changes should not wait for the debounce). */
+  /** Save the current profile and load another one, then restart the desktop. */
+  async switchProfile(name: string): Promise<void> {
+    if (!this.vfsImpl) throw new SysError('EIO', 'no disk');
+    const trimmed = name.slice(0, 24);
+    if (trimmed === '') throw new SysError('EINVAL', 'bad user');
+    if (!(await this.vfsImpl.exists('/system/users'))) await this.vfsImpl.mkdir(null, '/system/users');
+
+    const current = serializeSettings({ ...this.settingsValue, users: [...this.settingsValue.users] });
+    await this.vfsImpl.writeFile(`/system/users/${this.settingsValue.user}.json`, current);
+
+    let next = { ...this.settingsValue, user: trimmed, windows: {} };
+    try {
+      const raw = await this.vfsImpl.readFile(`/system/users/${trimmed}.json`);
+      next = { ...parseSettings(new TextDecoder().decode(raw)), user: trimmed };
+    } catch {
+      // No saved profile yet: start this user from the current settings.
+    }
+    this.settingsValue = next;
+    await this.flushSettings();
+    this.bus.emit('settings.change', 0, { settings: this.getAppSettings() });
+    this.bus.emit('system.reload', 0, {});
+  }
+
   async flushSettings(): Promise<void> {
     if (this.settingsTimer !== null) {
       clearTimeout(this.settingsTimer);

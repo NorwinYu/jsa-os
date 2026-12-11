@@ -117,6 +117,8 @@ export class Shell implements WindowHost {
         this.applyLanguage();
         void this.applyWallpaper();
         this.patch({});
+      } else if (event.type === 'system.reload') {
+        window.location.reload();
       } else if (event.type === 'images.change') {
         const id = (event.data as { id?: string } | undefined)?.id;
         if (id && !this.kernel.settings.dock.includes(id) && this.kernel.settings.dock.length < 24) {

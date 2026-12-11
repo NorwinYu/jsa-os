@@ -146,6 +146,18 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     return value;
   };
 
+  table.set('settings.switchProfile', async (proc, args) => {
+    const name = argString(args, 0, 'user');
+    if (proc.manifest.permissions?.settings !== true) throw new SysError('EACCES', 'this app may not change settings');
+    await kernel.switchProfile(name);
+    return undefined;
+  });
+
+  table.set('system.reload', (proc) => {
+    kernel.bus.emit('system.reload', proc.pid, {});
+    return undefined;
+  });
+
   table.set('clipboard.write', (proc, args) => {
     kernel.clipboardWrite(proc.pid, argString(args, 0, 'text'));
     return undefined;
