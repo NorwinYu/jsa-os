@@ -17,6 +17,7 @@ body {
 }
 
 .fm {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -78,6 +79,103 @@ body {
 
 .fm-crumb-sep {
   color: #b0b0b5;
+}
+
+.fm-action:disabled {
+  opacity: 0.45;
+}
+
+.fm-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.fm-modal-card {
+  width: 320px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fm-modal-card h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.fm-modal-hint {
+  margin: 0;
+  color: #8e8e93;
+  font-size: 11.5px;
+}
+
+.fm-modal-input {
+  padding: 5px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.fm-modal-preview {
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: #6e6e73;
+  font-size: 11.5px;
+  max-height: 80px;
+  overflow: auto;
+}
+
+.fm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fm-modal-actions button {
+  padding: 4px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: default;
+}
+
+.fm-modal-actions .is-primary {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #fff;
+}
+
+:root[data-theme='dark'] .fm-modal-card {
+  background: #2c2c2e;
+  color: #f5f5f7;
+}
+
+:root[data-theme='dark'] .fm-modal-input {
+  background: #1c1c1e;
+  color: #f5f5f7;
+  border-color: #48484a;
+}
+
+:root[data-theme='dark'] .fm-modal-actions button {
+  background: #3a3a3c;
+  color: #f5f5f7;
+  border-color: #48484a;
+}
+
+:root[data-theme='dark'] .fm-modal-actions .is-primary {
+  background: #0a84ff;
+  border-color: #0a84ff;
 }
 
 .fm-action.is-on {

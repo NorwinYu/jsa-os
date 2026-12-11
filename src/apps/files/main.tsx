@@ -79,6 +79,7 @@ function App() {
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [showHidden, setShowHidden] = useState(false);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [bulk, setBulk] = useState<string | null>(null);
   const thumbCache = useRef<Map<string, string>>(new Map());
   const [history, setHistory] = useState<string[]>(['/home']);
   const [historyIndex, setHistoryIndex] = useState(0);
@@ -438,6 +439,40 @@ function App() {
     }
   };
 
+  const bulkPreview = (names: string[]): string[] => {
+    if (bulk === null || !bulk.includes('{n}')) return [];
+    const pad = Math.max(2, String(names.length).length);
+    return names.map((name, index) => {
+      const extension = path.extname(name);
+      return `${bulk.replace(/\{n\}/g, String(index + 1).padStart(pad, '0'))}${extension}`;
+    });
+  };
+
+  const commitBulk = async (): Promise<void> => {
+    if (bulk === null || selected.length < 2) return;
+    if (!bulk.includes('{n}')) {
+      setNotice('模式里要包含 {n}，否则所有文件会重名');
+      return;
+    }
+    const names = [...selected].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true }));
+    const targets = bulkPreview(names);
+    let failures = 0;
+    for (let index = 0; index < names.length; index += 1) {
+      const from = names[index] as string;
+      const to = targets[index] as string;
+      if (from === to) continue;
+      try {
+        await sys.fs.rename(join(cwd, from), join(cwd, to));
+      } catch {
+        failures += 1;
+      }
+    }
+    setBulk(null);
+    setSelected([]);
+    setNotice(failures === 0 ? `已重命名 ${names.length} 项` : `${failures} 项重命名失败`);
+    await load(cwd);
+  };
+
   const removeMany = async (names: string[]): Promise<void> => {
     setMenu(null);
     if (names.length === 0) return;
@@ -660,6 +695,14 @@ function App() {
           onClick={() => setShowHidden((value) => !value)}
         >
           {showHidden ? '隐藏文件' : '显示隐藏'}
+        </button>
+        <button
+          type="button"
+          className="fm-action"
+          disabled={selected.length < 2}
+          onClick={() => setBulk('文件-{n}')}
+        >
+          批量重命名
         </button>
         <button type="button" className="fm-action" onClick={() => void createNew('dir')}>
           新建文件夹
@@ -918,6 +961,47 @@ function App() {
               </button>
             </>
           )}
+        </div>
+      ) : null}
+
+      {bulk !== null ? (
+        <div className="fm-modal">
+          <div className="fm-modal-card">
+            <h3>批量重命名 {selected.length} 项</h3>
+            <p className="fm-modal-hint">用 {"{n}"} 表示序号，扩展名保持不变。</p>
+            <input
+              className="fm-modal-input"
+              value={bulk}
+              autoFocus
+              spellCheck={false}
+              onFocus={(event) => event.currentTarget.select()}
+              onChange={(event) => setBulk(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void commitBulk();
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  setBulk(null);
+                }
+              }}
+            />
+            <ul className="fm-modal-preview">
+              {bulkPreview([...selected].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true })))
+                .slice(0, 4)
+                .map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+            </ul>
+            <div className="fm-modal-actions">
+              <button type="button" onClick={() => setBulk(null)}>
+                取消
+              </button>
+              <button type="button" className="is-primary" onClick={() => void commitBulk()}>
+                重命名
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
     </div>
