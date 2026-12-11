@@ -78,6 +78,8 @@ function App() {
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [showHidden, setShowHidden] = useState(false);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const thumbCache = useRef<Map<string, string>>(new Map());
   const [history, setHistory] = useState<string[]>(['/home']);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
@@ -259,6 +261,46 @@ function App() {
     });
     return list;
   }, [entries, sortKey, sortDir, showHidden]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const images = entries
+      .filter((entry) => entry.type === 'file' && isImageName(entry.name) && entry.size <= 8 * 1024 * 1024)
+      .slice(0, 40);
+    void (async () => {
+      const next: Record<string, string> = {};
+      for (const entry of images) {
+        const full = join(cwd, entry.name);
+        const cached = thumbCache.current.get(full);
+        if (cached) {
+          next[entry.name] = cached;
+          continue;
+        }
+        try {
+          const bytes = await sys.fs.readFile(full);
+          if (cancelled) return;
+          const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+          const url = URL.createObjectURL(new Blob([buffer], { type: imageMime(entry.name) }));
+          thumbCache.current.set(full, url);
+          next[entry.name] = url;
+        } catch {
+          // Leave the generic icon for files that cannot be decoded.
+        }
+      }
+      if (!cancelled) setThumbs(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, cwd]);
+
+  useEffect(() => {
+    return () => {
+      for (const url of thumbCache.current.values()) URL.revokeObjectURL(url);
+      thumbCache.current.clear();
+    };
+  }, []);
 
   const navigate = (dir: string): void => {
     const next = [...history.slice(0, historyIndex + 1), dir];
@@ -726,7 +768,11 @@ function App() {
                   }}
                 >
                   <span className="fm-col fm-col-name">
-                    <span className={`fm-kind ${entry.type === 'dir' ? 'is-dir' : ''}`} />
+                    {thumbs[entry.name] ? (
+                      <img className="fm-thumb" src={thumbs[entry.name]} alt="" />
+                    ) : (
+                      <span className={`fm-kind ${entry.type === 'dir' ? 'is-dir' : ''}`} />
+                    )}
                     {renaming?.original === entry.name ? (
                       <input
                         className="fm-rename"
