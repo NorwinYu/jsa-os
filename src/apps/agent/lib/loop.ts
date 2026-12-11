@@ -24,7 +24,7 @@ export const runAgent = async (
     const reply = await provider.complete(messages, tools, (delta) => hooks.onUpdate?.(delta));
     const current = reply.text.trim();
     if (current !== '') hooks.onAssistant(current);
-    messages.push({ role: 'assistant', content: reply.text });
+    messages.push({ role: 'assistant', content: reply.text, toolCalls: reply.toolCalls });
     if (reply.toolCalls.length === 0) return;
     for (const call of reply.toolCalls) {
       let result: string;
@@ -34,7 +34,7 @@ export const runAgent = async (
         result = `错误：${err instanceof Error ? err.message : String(err)}`;
       }
       hooks.onTool(call.name, result);
-      messages.push({ role: 'tool', content: result });
+      messages.push({ role: 'tool', content: result, toolCallId: call.id, toolName: call.name });
     }
   }
 };

@@ -1,12 +1,43 @@
 import { sys } from '@js-anything/sdk';
 import type { ChatMessage } from '../agent/lib/types';
 import { createMockProvider } from '../agent/lib/mock';
+import { createOpenAiProvider } from '../agent/lib/openai';
+import type { ModelProvider } from '../agent/lib/types';
 import { runAgent } from '../agent/lib/loop';
 import { TOOL_SPECS, runTool } from '../agent/lib/tools';
 
 // `pi` as a console program: it owns a tty, so the terminal can run it inline.
 const ttyId = Number(sys.args[0] ?? '-1');
 const history: ChatMessage[] = [];
+
+const cyan = (text: string): string => `\u001b[36m${text}\u001b[0m`;
+const green = (text: string): string => `\u001b[32m${text}\u001b[0m`;
+const dim = (text: string): string => `\u001b[90m${text}\u001b[0m`;
+
+interface AgentConfig {
+  provider?: string;
+  baseUrl?: string;
+  model?: string;
+  apiKey?: string;
+}
+
+const loadProvider = async (): Promise<{ provider: ModelProvider; label: string }> => {
+  try {
+    const text = await sys.fs.readText('/home/.agent.json');
+    const config = JSON.parse(text) as AgentConfig;
+    if (config.apiKey && config.provider !== 'mock') {
+      const provider = createOpenAiProvider({
+        baseUrl: config.baseUrl || 'https://api.deepseek.com',
+        model: config.model || 'deepseek-flash',
+        apiKey: config.apiKey,
+      });
+      return { provider, label: `${config.provider} · ${config.model}` };
+    }
+  } catch (err) {
+    await write(dim(`[config] 读取失败：${err instanceof Error ? err.message : String(err)}`));
+  }
+  return { provider: createMockProvider(), label: '本地演示模型' };
+};
 
 const write = async (text: string): Promise<void> => {
   await sys.tty.write(ttyId, text.endsWith('\n') ? text : `${text}\n`);
@@ -16,12 +47,12 @@ const runTask = async (task: string): Promise<void> => {
   history.push({ role: 'user', content: task });
   const events: string[] = [];
   await runAgent(
-    createMockProvider(),
+    agent.provider,
     history,
     TOOL_SPECS,
     {
       onAssistant: (text) => events.push(text),
-      onTool: (name, result) => events.push(`\u25cf ${name} \u2192 ${result.split('\n')[0]}`),
+      onTool: (name, result) => events.push(cyan(`\u25cf ${name} \u2192 ${result.split('\n')[0]}`)),
     },
     runTool,
   );
@@ -31,8 +62,25 @@ const runTask = async (task: string): Promise<void> => {
   }
 };
 
+const agent = { provider: createMockProvider() as ModelProvider, label: '本地演示模型' };
+
 const main = async (): Promise<void> => {
-  await write('pi (console) · 本地演示模型 · 输入任务，exit 退出');
+  try {
+    await runMain();
+  } catch (err) {
+    try {
+      await write(`\u001b[31m[pi-console error] ${err instanceof Error ? err.message : String(err)}\u001b[0m`);
+    } catch {
+      // Nothing else we can do.
+    }
+  }
+};
+
+const runMain = async (): Promise<void> => {
+  const loaded = await loadProvider();
+  agent.provider = loaded.provider;
+  agent.label = loaded.label;
+  await write(green('pi (console)') + dim(` · ${agent.label} · 输入任务，exit 退出`));
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 120));
     const input = await sys.tty.readInput(ttyId);

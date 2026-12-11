@@ -1,6 +1,11 @@
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'tool' | 'system';
   content: string;
+  /** Present on assistant turns that requested tools, so providers can round-trip them. */
+  toolCalls?: ToolCall[];
+  /** Present on tool results: which call they answer. */
+  toolCallId?: string;
+  toolName?: string;
 }
 
 export interface ToolCall {

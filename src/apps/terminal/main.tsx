@@ -3,7 +3,62 @@ import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import './style.css';
 
-type Line = { kind: 'out' | 'err' | 'cmd'; text: string };
+type Segment = { text: string; color?: string };
+type Line = { kind: 'out' | 'err' | 'cmd'; text: string; segments?: Segment[] };
+
+const ANSI_COLORS: Record<number, string> = {
+  30: '#8e8e93',
+  31: '#ff453a',
+  32: '#30d158',
+  33: '#ffd60a',
+  34: '#0a84ff',
+  35: '#bf5af2',
+  36: '#64d2ff',
+  37: '#f2f2f7',
+  90: '#636366',
+  91: '#ff6961',
+  92: '#4cd964',
+  93: '#ffe066',
+  94: '#5ac8fa',
+  95: '#da8fff',
+  96: '#8be9fd',
+  97: '#ffffff',
+};
+
+/** Parse the small ANSI subset the console programs use: SGR colours and clear screen. */
+function parseAnsi(text: string): { segments: Segment[]; clear: boolean } {
+  const segments: Segment[] = [];
+  let clear = false;
+  let color: string | undefined;
+  let index = 0;
+  const push = (value: string): void => {
+    if (value !== '') segments.push(color ? { text: value, color } : { text: value });
+  };
+  while (index < text.length) {
+    const start = text.indexOf('\u001b[', index);
+    if (start === -1) {
+      push(text.slice(index));
+      break;
+    }
+    push(text.slice(index, start));
+    const end = text.indexOf('m', start);
+    const bracketEnd = text.indexOf('J', start);
+    if (bracketEnd !== -1 && (end === -1 || bracketEnd < end)) {
+      if (text.slice(start, bracketEnd + 1) === '\u001b[2J') clear = true;
+      index = bracketEnd + 1;
+      continue;
+    }
+    if (end === -1) {
+      push(text.slice(start));
+      break;
+    }
+    const code = Number(text.slice(start + 2, end));
+    if (code === 0 || code === 39) color = undefined;
+    else if (ANSI_COLORS[code]) color = ANSI_COLORS[code];
+    index = end + 1;
+  }
+  return { segments, clear };
+}
 
 const ERROR_TEXT: Record<string, string> = {
   ENOENT: '没有这个文件或目录',
@@ -246,11 +301,19 @@ function App() {
           const text = await sys.tty.read(consoleSession.ttyId);
           if (stopped || !text) return;
           const parts = text.split('\n');
+          const clear = text.includes('\u001b[2J');
           const next: Line[] = parts
             .map((part) => part.replace(/\r$/, ''))
             .filter((part) => part !== '')
-            .map((part) => ({ kind: 'out', text: part }));
-          if (next.length > 0) setLines((previous) => [...previous, ...next]);
+            .map((part) => {
+              const parsed = parseAnsi(part);
+              const plain = parsed.segments.map((segment) => segment.text).join('');
+              return { kind: 'out' as const, text: plain, segments: parsed.segments };
+            });
+          setLines((previous) => {
+            const base = clear ? [] : previous;
+            return next.length > 0 ? [...base, ...next] : base;
+          });
         } catch {
           setConsoleSession(null);
         }
@@ -794,7 +857,13 @@ function App() {
       <div className="term-output" ref={scrollRef}>
         {lines.map((line, index) => (
           <div key={index} className={`term-line term-${line.kind}`}>
-            {line.text}
+            {line.segments
+              ? line.segments.map((segment, segmentIndex) => (
+                  <span key={segmentIndex} style={{ color: segment.color }}>
+                    {segment.text}
+                  </span>
+                ))
+              : line.text}
           </div>
         ))}
       </div>

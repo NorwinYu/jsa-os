@@ -1,10 +1,24 @@
 {
   "id": "pi-console",
-  "name": "Pi 控制台",
+  "name": "Pi \u63a7\u5236\u53f0",
   "nameEn": "Pi console",
   "version": "0.1.0",
   "console": true,
-  "window": { "width": 640, "height": 400 },
+  "window": {
+    "width": 640,
+    "height": 400
+  },
   "opens": [],
-  "permissions": { "fs": ["/home"], "spawn": false }
+  "permissions": {
+    "fs": [
+      "/home"
+    ],
+    "spawn": false,
+    "net": [
+      "api.deepseek.com",
+      "*.deepseek.com",
+      "api.openai.com",
+      "*.openai.com"
+    ]
+  }
 }

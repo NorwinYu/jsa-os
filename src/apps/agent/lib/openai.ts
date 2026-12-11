@@ -16,11 +16,23 @@ const toWire = (messages: ChatMessage[], tools: ToolSpec[]): unknown[] => {
   const system = '你是运行在 JS Anything 中的编程智能体，可以读写 /home 下的文件。';
   return [
     { role: 'system', content: system },
-    ...messages.map((message) =>
-      message.role === 'tool'
-        ? { role: 'tool', content: message.content }
-        : { role: message.role, content: message.content },
-    ),
+    ...messages.map((message) => {
+      if (message.role === 'tool') {
+        return { role: 'tool', tool_call_id: message.toolCallId ?? 'unknown', content: message.content };
+      }
+      if (message.role === 'assistant' && message.toolCalls && message.toolCalls.length > 0) {
+        return {
+          role: 'assistant',
+          content: message.content || null,
+          tool_calls: message.toolCalls.map((call) => ({
+            id: call.id,
+            type: 'function',
+            function: { name: call.name, arguments: JSON.stringify(call.args ?? {}) },
+          })),
+        };
+      }
+      return { role: message.role, content: message.content };
+    }),
     { ...{ tools: tools.map((tool) => ({ type: 'function', function: tool })) } },
   ];
 };
