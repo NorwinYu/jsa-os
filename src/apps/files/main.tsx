@@ -57,6 +57,17 @@ function describe(err: unknown): string {
 
 const join = (dir: string, name: string): string => (dir === '/' ? `/${name}` : `${dir}/${name}`);
 
+/** Keep a 140x76 menu inside the window (spec-ui 7.5). */
+function clampMenu(x: number, y: number, name: string | null): { x: number; y: number; name: string | null } {
+  const width = 150;
+  const height = name ? 84 : 60;
+  return {
+    x: Math.max(4, Math.min(x, window.innerWidth - width)),
+    y: Math.max(4, Math.min(y, window.innerHeight - height)),
+    name,
+  };
+}
+
 function App() {
   const [cwd, setCwd] = useState('/home');
   const [entries, setEntries] = useState<DirEntry[]>([]);
@@ -425,7 +436,7 @@ function App() {
           ref={listRef}
           onContextMenu={(event) => {
             event.preventDefault();
-            setMenu({ x: event.clientX, y: event.clientY, name: null });
+            setMenu(clampMenu(event.clientX, event.clientY, null));
           }}
         >
           <div className="fm-list">
@@ -457,7 +468,7 @@ function App() {
                     event.preventDefault();
                     event.stopPropagation();
                     setSelected(entry.name);
-                    setMenu({ x: event.clientX, y: event.clientY, name: entry.name });
+                    setMenu(clampMenu(event.clientX, event.clientY, entry.name));
                   }}
                 >
                   <span className="fm-col fm-col-name">

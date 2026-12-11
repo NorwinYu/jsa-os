@@ -1,9 +1,65 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { Kernel } from '../kernel/kernel';
+
+const GRID = 128;
+const MAP_SIZE = 256;
+const CELL = MAP_SIZE / GRID;
+
+interface Tip {
+  text: string;
+  left: number;
+  top: number;
+}
 
 /** The 128x128 block map (spec-ui 12.3). Every render repaints it; the inspector runs at ~8fps. */
 export function DiskMap({ kernel }: { kernel: Kernel }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
+
+  const showTip = (event: ReactMouseEvent<HTMLCanvasElement>): void => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    let fs;
+    try {
+      fs = kernel.fs;
+    } catch {
+      return;
+    }
+
+    const layout = fs.layout();
+    const rect = canvas.getBoundingClientRect();
+    const scale = MAP_SIZE / rect.width;
+    const x = (event.clientX - rect.left) * scale;
+    const y = (event.clientY - rect.top) * scale;
+    const column = Math.floor(x / CELL);
+    const row = Math.floor(y / CELL);
+    const block = row * GRID + column;
+    if (block < 0 || block >= layout.blockCount) {
+      setTip(null);
+      return;
+    }
+
+    const bitmap = fs.bitmapSnapshot();
+    const used = ((bitmap[block >> 3] ?? 0) & (1 << (block & 7))) !== 0;
+
+    let region = '数据区';
+    if (block === 0) region = '超级块';
+    else if (block >= layout.bitmapStart && block < layout.bitmapStart + layout.bitmapBlocks) region = '块位图';
+    else if (block >= layout.dataStart) region = '数据区';
+    else region = '索引节点表';
+
+    let text = `块 ${block} · ${region} · ${used ? '已使用' : '空闲'}`;
+    if (region === '索引节点表') {
+      const first = (block - layout.inodeTableStart) * 32;
+      text += ` · 索引节点 ${first}–${first + 31}`;
+    }
+
+    setTip({
+      text,
+      left: Math.min(Math.max(x, 70), MAP_SIZE - 70),
+      top: Math.max(y - 8, 12),
+    });
+  };
 
   useEffect(() => {
     const canvas = ref.current;
@@ -58,5 +114,20 @@ export function DiskMap({ kernel }: { kernel: Kernel }) {
     }
   });
 
-  return <canvas ref={ref} className="insp-diskmap" style={{ width: 256, height: 256 }} />;
+  return (
+    <div className="insp-diskmap-wrap">
+      <canvas
+        ref={ref}
+        className="insp-diskmap"
+        style={{ width: MAP_SIZE, height: MAP_SIZE }}
+        onMouseMove={showTip}
+        onMouseLeave={() => setTip(null)}
+      />
+      {tip ? (
+        <div className="insp-diskmap-tip" style={{ left: tip.left, top: tip.top }}>
+          {tip.text}
+        </div>
+      ) : null}
+    </div>
+  );
 }
