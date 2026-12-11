@@ -355,6 +355,7 @@ export class Kernel {
 
       this.step('settings.load');
       await this.loadSettings();
+      await this.ensureUserHomes();
     }
 
     this.step('shell.start');
@@ -388,6 +389,7 @@ export class Kernel {
       state: 'starting',
       port: null,
       fds: new Map(),
+      home: this.currentHome(),
       grants: computeGrants(parent, args),
       watches: new Set(),
       dialogOpen: false,
@@ -568,10 +570,58 @@ export class Kernel {
     return manifest;
   }
 
+  /** Create a home directory for every profile that does not use the shared /home. */
+  private async ensureUserHomes(): Promise<void> {
+    if (!this.vfsImpl) return;
+    try {
+      if (!(await this.vfsImpl.exists('/users'))) await this.vfsImpl.mkdir(null, '/users');
+    } catch {
+      // Already there.
+    }
+    for (const user of this.settingsValue.users) {
+      if (user === '我') continue;
+      const root = `/users/${user.replace(/[\/\0]/g, '_')}`;
+      for (const dir of [root, `${root}/文档`, `${root}/图片`]) {
+        try {
+          if (!(await this.vfsImpl.exists(dir))) await this.vfsImpl.mkdir(null, dir);
+        } catch {
+          // Already exists or not creatable; apps surface the error.
+        }
+      }
+      const welcome = `${root}/文档/欢迎.txt`;
+      try {
+        if (!(await this.vfsImpl.exists(welcome))) {
+          await this.vfsImpl.writeFile(
+            welcome,
+            new TextEncoder().encode(`这是 ${user} 的主目录。\n`),
+          );
+        }
+      } catch {
+        // Ignore seeding errors.
+      }
+    }
+  }
+
+  /** Real directory the current user sees as `/home`. */
+  currentHome(): string {
+    const user = this.settingsValue.user;
+    if (user === '' || user === '我') return '/home';
+    return `/users/${user.replace(/[\/\0]/g, '_')}`;
+  }
+
+  /** Translate a virtual `/home/...` path into the current user's real path. */
+  homePath(path: string): string {
+    const home = this.currentHome();
+    if (home === '/home') return path;
+    if (path === '/home') return home;
+    if (path.startsWith('/home/')) return home + path.slice('/home'.length);
+    return path;
+  }
+
   /** The trusted shell opens a path without an app's permission checks (Spotlight). */
   async openPathAsShell(path: string, parentPid = 0): Promise<number> {
     const normalized = normalize(path);
-    const stat = await this.vfs.stat(null, normalized);
+    const stat = await this.vfs.stat(null, this.homePath(normalized));
     if (stat.type === 'dir') return this.spawn('files', [normalized], parentPid);
 
     const extension = extname(normalized);

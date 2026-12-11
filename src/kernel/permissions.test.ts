@@ -3,7 +3,7 @@ import { SysError } from '../shared/errors';
 import { computeGrants, pathAllowed, requirePath } from './permissions';
 import type { Process } from './process';
 
-const base = (fs: string[]): Pick<Process, 'manifest' | 'grants'> => ({
+const base = (fs: string[]): Pick<Process, 'manifest' | 'grants' | 'home'> => ({
   manifest: {
     id: 'app',
     name: 'App',
@@ -12,6 +12,7 @@ const base = (fs: string[]): Pick<Process, 'manifest' | 'grants'> => ({
     permissions: { fs },
   },
   grants: new Set<string>(),
+  home: '/home',
 });
 
 describe('pathAllowed', () => {
@@ -45,6 +46,20 @@ describe('pathAllowed', () => {
   it('normalizes before matching', () => {
     const proc = base(['/home']);
     expect(pathAllowed(proc, '/home//文档/../a.txt')).toBe(true);
+  });
+});
+
+describe('per-user home', () => {
+  it('maps /home onto the process home directory', () => {
+    const proc = { ...base(['/home', '/tmp']), home: '/users/测试用户' };
+    expect(requirePath(proc, '/home/文档/a.txt')).toBe('/users/测试用户/文档/a.txt');
+    expect(requirePath(proc, '/home')).toBe('/users/测试用户');
+    expect(requirePath(proc, '/tmp/x')).toBe('/tmp/x');
+  });
+
+  it('still checks permissions against the virtual path', () => {
+    const proc = { ...base(['/home']), home: '/users/x' };
+    expect(() => requirePath(proc, '/etc/passwd')).toThrowError(/EACCES|no access/);
   });
 });
 

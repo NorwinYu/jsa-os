@@ -27,6 +27,8 @@ export interface Process {
   fds: Map<number, OpenFile>;
   /** Extra path grants from dialogs and spawn arguments. */
   grants: Set<string>;
+  /** Absolute directory this process sees as `/home` (per-user home). */
+  home: string;
   /** Directories this process watches. */
   watches: Set<string>;
   dialogOpen: boolean;

@@ -18,6 +18,7 @@ const MANIFEST: Manifest = {
 function makeProcess(overrides: Partial<Process> = {}): Process {
   return {
     pid: 1,
+    home: '/home',
     appId: 'textedit',
     manifest: MANIFEST,
     args: [],

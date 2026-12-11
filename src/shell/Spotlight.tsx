@@ -44,7 +44,10 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
 
   useEffect(() => {
     const list: string[] = [];
-    void walk(kernel, '/home', 3, list).then(() => setFiles(list));
+    const root = kernel.currentHome();
+    void walk(kernel, root, 3, list).then(() =>
+      setFiles(list.map((path) => (root === '/home' ? path : '/home' + path.slice(root.length)))),
+    );
     inputRef.current?.focus();
   }, [kernel]);
 

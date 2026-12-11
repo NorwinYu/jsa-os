@@ -24,10 +24,25 @@ export function pathAllowed(
   return false;
 }
 
-export function requirePath(proc: Pick<Process, 'manifest' | 'grants'>, path: string): string {
+/** Map the virtual `/home` of a process onto its real per-user directory. */
+export function realPath(proc: Pick<Process, 'home'>, path: string): string {
   const p = normalize(path);
-  if (!pathAllowed(proc, p)) throw new SysError('EACCES', `no access to ${p}`);
+  const home = proc.home ?? '/home';
+  if (home === '/home') return p;
+  if (p === '/home') return home;
+  if (p.startsWith('/home/')) return home + p.slice('/home'.length);
   return p;
+}
+
+export function requirePath(
+  proc: Pick<Process, 'manifest' | 'grants' | 'home'>,
+  path: string,
+): string {
+  const p = normalize(path);
+  const real = realPath(proc, p);
+  const granted = proc.grants.has(p) || proc.grants.has(real);
+  if (!granted && !pathAllowed(proc, p)) throw new SysError('EACCES', `no access to ${p}`);
+  return real;
 }
 
 /**
