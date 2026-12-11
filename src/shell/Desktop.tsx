@@ -690,24 +690,40 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                           {collapsed
                             ? null
                             : group.map((note) => (
-                                <button
-                                  type="button"
-                                  key={note.id}
-                                  className="notify-item"
-                                  onClick={() => {
-                                    if (app) shell.launch(app.id);
-                                    setCenterOpen(false);
-                                  }}
-                                >
-                                  <div className="notify-item-title">{note.title}</div>
-                                  {note.body ? <div className="notify-body">{note.body}</div> : null}
-                                  <div className="notify-time">
-                                    {new Date(note.at).toLocaleTimeString(
-                                      state.language === 'en' ? 'en-US' : 'zh-CN',
-                                      { hour12: false },
-                                    )}
-                                  </div>
-                                </button>
+                                <div key={note.id} className="notify-row">
+                                  <button
+                                    type="button"
+                                    className="notify-item"
+                                    onClick={() => {
+                                      if (app) shell.launch(app.id);
+                                      setCenterOpen(false);
+                                    }}
+                                  >
+                                    <div className="notify-item-title">{note.title}</div>
+                                    {note.body ? <div className="notify-body">{note.body}</div> : null}
+                                    <div className="notify-time">
+                                      {new Date(note.at).toLocaleTimeString(
+                                        state.language === 'en' ? 'en-US' : 'zh-CN',
+                                        { hour12: false },
+                                      )}
+                                    </div>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="notify-dismiss"
+                                    aria-label="dismiss"
+                                    onClick={() => {
+                                      setNotes((previous) => {
+                                        const next = previous.filter((item) => item.id !== note.id);
+                                        persistNotes(next);
+                                        return next;
+                                      });
+                                      setToastIds((previous) => previous.filter((id) => id !== note.id));
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
                               ))}
                         </div>
                       );

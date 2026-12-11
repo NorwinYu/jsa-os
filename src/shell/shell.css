@@ -1968,3 +1968,27 @@ html[data-theme='dark'] .fd-replace {
   font-size: 10px;
   opacity: 0.7;
 }
+
+.notify-row {
+  display: flex;
+  align-items: stretch;
+}
+
+.notify-row .notify-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.notify-dismiss {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.45;
+  font-size: 13px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.notify-dismiss:hover {
+  opacity: 1;
+}
