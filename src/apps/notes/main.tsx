@@ -110,6 +110,24 @@ function App() {
     }
   };
 
+  const exportNote = async (): Promise<void> => {
+    const name = currentRef.current;
+    if (!name) return;
+    try {
+      const base = name.replace(/\.txt$/i, '');
+      const chosen = await sys.dialog.saveFile({
+        defaultName: `${base}.md`,
+        extensions: ['.md'],
+        startDir: '/home/文档',
+      });
+      if (!chosen) return;
+      await sys.fs.writeText(chosen, `# ${base}\n\n${textRef.current}`);
+      setStatus(`已导出到 ${chosen}`);
+    } catch {
+      setStatus('导出失败');
+    }
+  };
+
   const create = async (): Promise<void> => {
     let index = 1;
     let name = '新建备忘录.txt';
@@ -240,6 +258,9 @@ function App() {
             <div className="notes-header">
               <span className="notes-title">{current}</span>
               <span className="notes-status">{status || (dirty ? '未保存' : '已保存')}</span>
+              <button type="button" className="notes-save notes-export" onClick={() => void exportNote()}>
+                导出
+              </button>
               <button type="button" className="notes-save" onClick={() => void save()} disabled={!dirty}>
                 保存
               </button>
