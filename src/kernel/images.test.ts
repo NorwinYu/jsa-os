@@ -7,19 +7,30 @@ const valid = {
   version: '0.1.0',
   window: { width: 640, height: 480, minWidth: 320, minHeight: 200 },
   opens: ['.txt', '.md'],
-  permissions: { fs: ['/home'], spawn: false, settings: true },
+  permissions: { fs: ['/home'], spawn: false, settings: true, net: ['example.com'] },
 };
 
 describe('validateManifest', () => {
   it('accepts a valid manifest and fills in defaults', () => {
     const manifest = validateManifest({ id: 'hello', name: 'Hello', version: '1', window: { width: 400, height: 300 } });
     expect(manifest.opens).toEqual([]);
-    expect(manifest.permissions).toEqual({ fs: [], spawn: false, settings: false });
+    expect(manifest.permissions).toEqual({ fs: [], spawn: false, settings: false, net: [] });
     expect(manifest.window).toEqual({ width: 400, height: 300 });
   });
 
   it('keeps the optional fields it was given', () => {
     expect(validateManifest(valid)).toEqual(valid);
+  });
+
+  it('accepts and rejects net host patterns', () => {
+    expect(validateManifest({ ...valid, permissions: { net: ['example.com', '*.openai.com'] } }).permissions?.net).toEqual([
+      'example.com',
+      '*.openai.com',
+    ]);
+    expect(() => validateManifest({ ...valid, permissions: { net: ['https://example.com'] } })).toThrowError(
+      /permissions\.net/,
+    );
+    expect(() => validateManifest({ ...valid, permissions: { net: ['a b'] } })).toThrowError(/permissions\.net/);
   });
 
   it('rejects a bad id', () => {

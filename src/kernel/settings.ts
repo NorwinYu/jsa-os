@@ -27,6 +27,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   dock: [
+    'agent',
     'files',
     'terminal',
     'textedit',

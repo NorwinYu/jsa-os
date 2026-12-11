@@ -1,0 +1,12 @@
+{
+  "id": "agent",
+  "name": "智能体",
+  "version": "0.1.0",
+  "window": { "width": 760, "height": 600, "minWidth": 480, "minHeight": 400 },
+  "opens": [],
+  "permissions": {
+    "fs": ["/home"],
+    "spawn": true,
+    "net": ["example.com", "httpbin.org", "*.openai.com", "api.openai.com", "*.anthropic.com"]
+  }
+}

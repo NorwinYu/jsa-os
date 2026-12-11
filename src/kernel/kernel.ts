@@ -2,7 +2,9 @@ import { EventBus, type Bus } from '../shared/bus';
 import { SysError } from '../shared/errors';
 import { extname } from '../shared/path';
 import { isAccentName } from '../shared/accent';
+import { isAllowedUrl, type NetRequest } from '../shared/net';
 import type {
+  AppEventName,
   BootMessage,
   Image,
   KeyReport,
@@ -63,6 +65,8 @@ export class Kernel {
   private cacheImpl: BlockCache | null = null;
   private fsImpl: JsFs | null = null;
   private vfsImpl: Vfs | null = null;
+  private netSeq = 0;
+  private readonly netAborts = new Map<number, AbortController>();
   private settingsValue: Settings = { ...DEFAULT_SETTINGS, windows: {} };
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -328,6 +332,104 @@ export class Kernel {
     return pid;
   }
 
+  /**
+   * `net.fetch`: the kernel performs the request on the app's behalf, restricted to the
+   * manifest's host allowlist. Streaming responses arrive as `net.data` / `net.end` events.
+   */
+  async netFetch(pid: number, raw: unknown): Promise<unknown> {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new SysError('EINVAL', 'bad net request');
+    const request = raw as Partial<NetRequest>;
+    if (typeof request.url !== 'string' || request.url.length > 2048) throw new SysError('EINVAL', 'bad url');
+    const allowed = proc.manifest.permissions?.net ?? [];
+    if (!isAllowedUrl(allowed, request.url)) {
+      throw new SysError('EACCES', `net access to ${request.url} is not permitted`);
+    }
+    const method = typeof request.method === 'string' ? request.method.toUpperCase() : 'GET';
+    if (!/^[A-Z]{1,10}$/.test(method)) throw new SysError('EINVAL', 'bad method');
+    const headers: Record<string, string> = {};
+    if (request.headers && typeof request.headers === 'object' && !Array.isArray(request.headers)) {
+      for (const [key, value] of Object.entries(request.headers)) {
+        if (typeof value !== 'string' || key.length > 64 || value.length > 2048) throw new SysError('EINVAL', 'bad header');
+        headers[key] = value;
+      }
+    }
+    if (request.body !== undefined && typeof request.body !== 'string') throw new SysError('EINVAL', 'bad body');
+    if (typeof request.body === 'string' && request.body.length > 1024 * 1024) throw new SysError('EINVAL', 'body too large');
+    const timeout = Math.min(Math.max(Number(request.timeoutMs) || 30000, 1000), 120000);
+
+    const id = ++this.netSeq;
+    const controller = new AbortController();
+    this.netAborts.set(id, controller);
+    const timer = setTimeout(() => controller.abort(), timeout);
+    const limit = 4 * 1024 * 1024;
+
+    try {
+      const response = await fetch(request.url, {
+        method,
+        headers,
+        body: method === 'GET' || method === 'HEAD' ? undefined : (request.body ?? undefined),
+        signal: controller.signal,
+      });
+      const responseHeaders: Record<string, string> = {};
+      response.headers.forEach((value, key) => {
+        responseHeaders[key] = value;
+      });
+
+      if (request.stream === true) {
+        void this.pumpNet(pid, id, response, limit).finally(() => {
+          this.netAborts.delete(id);
+          clearTimeout(timer);
+        });
+        return { id, status: response.status, headers: responseHeaders };
+      }
+
+      const text = await response.text();
+      this.netAborts.delete(id);
+      clearTimeout(timer);
+      if (text.length > limit) throw new SysError('EINVAL', 'response too large');
+      return { id, status: response.status, headers: responseHeaders, body: text };
+    } catch (err) {
+      this.netAborts.delete(id);
+      clearTimeout(timer);
+      if (err instanceof SysError) throw err;
+      throw new SysError('EIO', `network request failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  private async pumpNet(pid: number, id: number, response: Response, limit: number): Promise<void> {
+    const proc = this.procs.get(pid);
+    if (!proc || !response.body) return;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let total = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > limit) {
+          this.sendEvent(proc, 'net.end', { id, status: response.status, ok: false, error: 'response too large' });
+          await reader.cancel();
+          return;
+        }
+        const text = decoder.decode(value, { stream: true });
+        if (text) this.sendEvent(proc, 'net.data', { id, text });
+      }
+      const tail = decoder.decode();
+      if (tail) this.sendEvent(proc, 'net.data', { id, text: tail });
+      this.sendEvent(proc, 'net.end', { id, status: response.status, ok: true });
+    } catch (err) {
+      this.sendEvent(proc, 'net.end', {
+        id,
+        status: response.status,
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
   /** `proc.open`: pick an installed app for the path and start it (spec-kernel 7.1). */
   async openPath(pid: number, path: string): Promise<number> {
     const proc = this.procs.get(pid);
@@ -546,11 +648,7 @@ export class Kernel {
     }
   }
 
-  private sendEvent(
-    proc: Process,
-    event: 'win.closeRequest' | 'win.focus' | 'win.blur' | 'fs.change' | 'theme.change',
-    data: unknown,
-  ): void {
+  private sendEvent(proc: Process, event: AppEventName, data: unknown): void {
     this.post(proc, { type: 'event', event, data });
   }
 

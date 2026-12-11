@@ -32,6 +32,9 @@ export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowPr
 
   const rect = win.state === 'maximized' ? wm.workspace() : win.rect;
   const hidden = win.state === 'minimized';
+  const screen = wm.size;
+  const dockX = screen.width / 2 - (rect.x + rect.width / 2);
+  const dockY = screen.height - 34 - (rect.y + rect.height / 2);
 
   const beginDrag = (event: ReactPointerEvent<HTMLDivElement>): void => {
     if (event.button !== 0) return;
@@ -122,8 +125,9 @@ export function WindowView({ win, wm, kernel, active, onDialogResult }: WindowPr
         width: rect.width,
         height: rect.height,
         zIndex: win.z,
-        visibility: hidden ? 'hidden' : 'visible',
         pointerEvents: hidden ? 'none' : 'auto',
+        opacity: hidden ? 0 : 1,
+        transform: hidden ? `translate(${dockX}px, ${dockY}px) scale(0.18)` : 'none',
       }}
       onPointerDown={() => wm.focus(win.pid)}
     >

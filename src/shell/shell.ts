@@ -245,6 +245,15 @@ export class Shell implements WindowHost {
   }
 
   launch(appId: string): void {
+    // Dock clicks bring an existing window forward (and restore it) like a real desktop.
+    const existing = this.wm
+      .getState()
+      .windows.filter((win) => win.appId === appId)
+      .sort((a, b) => b.z - a.z)[0];
+    if (existing) {
+      this.wm.focus(existing.pid);
+      return;
+    }
     void this.kernel.spawn(appId, [], 0).catch((err) => {
       console.error('spawn failed', err);
     });

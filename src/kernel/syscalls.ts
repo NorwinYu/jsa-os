@@ -236,6 +236,8 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     return kernel.getAppSettings();
   });
 
+  table.set('net.fetch', async (proc, args) => kernel.netFetch(proc.pid, args[0]));
+
   table.set('settings.set', async (proc, args) => {
     await kernel.updateAppSettings(proc.pid, args[0]);
     return null;

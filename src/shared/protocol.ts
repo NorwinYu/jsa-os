@@ -7,7 +7,7 @@ export interface Manifest {
   version: string;
   window: { width: number; height: number; minWidth?: number; minHeight?: number };
   opens?: string[];
-  permissions?: { fs?: string[]; spawn?: boolean; settings?: boolean };
+  permissions?: { fs?: string[]; spawn?: boolean; settings?: boolean; net?: string[] };
 }
 
 export interface Rect {
@@ -120,7 +120,14 @@ export type ToKernel =
   | { type: 'syscall'; id: number; call: string; args: unknown[] }
   | { type: 'input'; input: ContainerInput };
 
-export type AppEventName = 'win.closeRequest' | 'win.focus' | 'win.blur' | 'fs.change' | 'theme.change';
+export type AppEventName =
+  | 'win.closeRequest'
+  | 'win.focus'
+  | 'win.blur'
+  | 'fs.change'
+  | 'theme.change'
+  | 'net.data'
+  | 'net.end';
 
 /** Kernel -> container. */
 export type ToContainer =

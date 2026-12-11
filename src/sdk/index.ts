@@ -132,6 +132,25 @@ export const sys = {
       call<never>('proc.exit', code === undefined ? [] : [code]),
   },
 
+  net: {
+    fetch: (options: {
+      url: string;
+      method?: string;
+      headers?: Record<string, string>;
+      body?: string;
+      timeoutMs?: number;
+    }): Promise<{ id: number; status: number; headers: Record<string, string>; body: string }> =>
+      call('net.fetch', [options]),
+    open: (options: {
+      url: string;
+      method?: string;
+      headers?: Record<string, string>;
+      body?: string;
+      timeoutMs?: number;
+    }): Promise<{ id: number; status: number; headers: Record<string, string> }> =>
+      call('net.fetch', [{ ...options, stream: true }]),
+  },
+
   settings: {
     get: (): Promise<AppSettings> => call<AppSettings>('settings.get'),
     set: (patch: {

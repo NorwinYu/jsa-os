@@ -56,6 +56,7 @@ export function validateManifest(raw: unknown): Manifest {
     const fs = permissions['fs'];
     const spawn = permissions['spawn'];
     const settings = permissions['settings'];
+    const net = permissions['net'];
     if (fs !== undefined && (!Array.isArray(fs) || fs.some((p) => typeof p !== 'string' || !p.startsWith('/')))) {
       throw new SysError('EINVAL', 'bad manifest.permissions.fs');
     }
@@ -65,10 +66,14 @@ export function validateManifest(raw: unknown): Manifest {
     if (settings !== undefined && typeof settings !== 'boolean') {
       throw new SysError('EINVAL', 'bad manifest.permissions.settings');
     }
+    if (net !== undefined && (!Array.isArray(net) || net.some((h) => typeof h !== 'string' || h.length > 128 || /\s|\//.test(h)))) {
+      throw new SysError('EINVAL', 'bad manifest.permissions.net');
+    }
     perms = {
       fs: fs as string[] | undefined,
       spawn: spawn as boolean | undefined,
       settings: settings as boolean | undefined,
+      net: net as string[] | undefined,
     };
   }
 
@@ -83,7 +88,12 @@ export function validateManifest(raw: unknown): Manifest {
       ...(minHeight === undefined ? {} : { minHeight }),
     },
     opens: openList ?? [],
-    permissions: { fs: perms?.fs ?? [], spawn: perms?.spawn ?? false, settings: perms?.settings ?? false },
+    permissions: {
+      fs: perms?.fs ?? [],
+      spawn: perms?.spawn ?? false,
+      settings: perms?.settings ?? false,
+      net: perms?.net ?? [],
+    },
   };
 }
 
