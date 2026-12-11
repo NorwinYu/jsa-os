@@ -1,30 +1,33 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import type { DirEntry } from '@js-anything/sdk';
 import { IMAGE_EXTENSIONS, imageKind, imageMime, isImageName } from '../../shared/image-utils';
 import './style.css';
 
-const SIDEBAR: { label: string; path: string }[] = [
-  { label: '个人', path: '/home' },
-  { label: '文档', path: '/home/文档' },
-  { label: '图片', path: '/home/图片' },
-  { label: '应用', path: '/apps' },
-  { label: '磁盘', path: '/' },
+const t = (key: string): string => tr(documentLanguage(), key);
+
+const SIDEBAR: { key: string; path: string }[] = [
+  { key: 'fm.personal', path: '/home' },
+  { key: 'fm.documents', path: '/home/文档' },
+  { key: 'fm.pictures', path: '/home/图片' },
+  { key: 'fm.apps', path: '/apps' },
+  { key: 'fm.disk', path: '/' },
 ];
 
 const PROTECTED = new Set(['/', '/apps', '/home', '/system', '/tmp']);
 
 const ERROR_TEXT: Record<string, string> = {
-  ENOENT: '文件或文件夹不存在',
-  EEXIST: '已有同名的项目',
-  EACCES: '没有访问权限',
-  ENOSPC: '磁盘空间不足',
-  ENOTEMPTY: '文件夹不为空',
-  EBUSY: '文件正在被使用',
-  ENAMETOOLONG: '名称太长',
-  ENOTDIR: '这不是文件夹',
-  EISDIR: '这是一个文件夹',
+  ENOENT: t('fm.notFound'),
+  EEXIST: t('fm.exists'),
+  EACCES: t('fm.noAccess'),
+  ENOSPC: t('fm.noSpace'),
+  ENOTEMPTY: t('fm.notEmpty'),
+  EBUSY: t('fm.busy'),
+  ENAMETOOLONG: t('fm.nameTooLong'),
+  ENOTDIR: t('fm.notDir'),
+  EISDIR: t('fm.isDir'),
 };
 
 type SortKey = 'name' | 'mtime' | 'size' | 'kind';
@@ -43,18 +46,18 @@ function formatSize(bytes: number): string {
 }
 
 function kindOf(entry: DirEntry): string {
-  if (entry.type === 'dir') return '文件夹';
+  if (entry.type === 'dir') return t('fm.folder');
   const extension = path.extname(entry.name);
-  if (extension === '.txt' || extension === '.md') return '文本';
+  if (extension === '.txt' || extension === '.md') return t('fm.text');
   const image = imageKind(entry.name);
   if (image) return image;
   if (extension === '.json') return 'JSON';
-  return '文稿';
+  return t('fm.document');
 }
 
 function describe(err: unknown): string {
-  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? '操作失败'}（${err.code}）`;
-  return '操作失败';
+  if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? t('fm.failed')}（${err.code}）`;
+  return t('fm.failed');
 }
 
 const join = (dir: string, name: string): string => (dir === '/' ? `/${name}` : `${dir}/${name}`);
@@ -140,7 +143,7 @@ function App() {
       else defaultApps[openWith.extension] = appId;
       await sys.settings.set({ defaultApps });
       setOpenWith({ ...openWith, defaultId: appId });
-      setNotice(appId === null ? '已恢复自动选择' : '已设为默认打开方式');
+      setNotice(appId === null ? t('fm.defaultRestored') : t('fm.defaultSet'));
     } catch (err) {
       showError(err);
     }
@@ -156,7 +159,7 @@ function App() {
   };
 
   const showError = (err: unknown): void => {
-    void sys.dialog.message({ title: '操作失败', message: describe(err), kind: 'error' });
+    void sys.dialog.message({ title: t('fm.failed'), message: describe(err), kind: 'error' });
   };
 
   const refreshFree = async (): Promise<void> => {
@@ -184,7 +187,7 @@ function App() {
       setAnchor(null);
       setRenaming(null);
       setNotice(null);
-      void sys.win.setTitle(target === '/' ? '磁盘' : path.basename(target));
+      void sys.win.setTitle(target === '/' ? t('fm.disk') : path.basename(target));
     } catch (err) {
       showError(err);
     }
@@ -338,7 +341,7 @@ function App() {
       await sys.proc.open(join(cwd, entry.name));
     } catch (err) {
       if (err instanceof SysError && err.code === 'ENOAPP') {
-        void sys.dialog.message({ title: '无法打开', message: '没有可以打开此文件的应用。', kind: 'warning' });
+        void sys.dialog.message({ title: t('fm.cannotOpen'), message: t('fm.noAppForFile'), kind: 'warning' });
         return;
       }
       showError(err);
@@ -362,13 +365,13 @@ function App() {
     setMenu(null);
     try {
       if (kind === 'dir') {
-        const name = await uniqueName('未命名文件夹', true);
+        const name = await uniqueName(t('fm.untitledFolder'), true);
         await sys.fs.mkdir(join(cwd, name));
         await refresh();
         setSelected([name]);
         setRenaming({ original: name, value: name });
       } else {
-        const name = await uniqueName('未命名.txt', false);
+        const name = await uniqueName(`${t('fm.untitled')}.txt`, false);
         const fd = await sys.fs.open(join(cwd, name), 'w');
         await sys.fs.close(fd);
         await refresh();
@@ -392,7 +395,7 @@ function App() {
       return;
     }
     if (name === '' || name.includes('/')) {
-      setNotice('名称不能为空，也不能包含 /');
+      setNotice(t('fm.emptyName'));
       return;
     }
     renamingBusy.current = true;
@@ -427,7 +430,7 @@ function App() {
         if (source === target) continue;
         const entry = entries.find((item) => item.name === name);
         if (entry?.type === 'dir' && (targetDir === source || targetDir.startsWith(`${source}/`))) {
-          await sys.dialog.message({ title: '无法移动', message: '不能把文件夹移动到它自己里面。', kind: 'warning' });
+          await sys.dialog.message({ title: t('fm.cannotMove'), message: t('fm.moveIntoSelf'), kind: 'warning' });
           continue;
         }
         await sys.fs.rename(source, target);
@@ -452,17 +455,17 @@ function App() {
     setMenu(null);
     try {
       const manifest = await sys.images.install(join(cwd, name));
-      setNotice(`已安装应用「${manifest.name}」`);
+      setNotice(`${t('fm.installed')}「${manifest.name}」`);
       await load(cwd);
     } catch (err) {
-      setNotice(err instanceof Error ? `安装失败：${err.message}` : '安装失败');
+      setNotice(err instanceof Error ? `${t('fm.installFailed')}：${err.message}` : t('fm.installFailed'));
     }
   };
 
   const commitBulk = async (): Promise<void> => {
     if (bulk === null || selected.length < 2) return;
     if (!bulk.includes('{n}')) {
-      setNotice('模式里要包含 {n}，否则所有文件会重名');
+      setNotice(t('fm.needNumber'));
       return;
     }
     const names = [...selected].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true }));
@@ -480,7 +483,11 @@ function App() {
     }
     setBulk(null);
     setSelected([]);
-    setNotice(failures === 0 ? `已重命名 ${names.length} 项` : `${failures} 项重命名失败`);
+    setNotice(
+      failures === 0
+        ? `${t('fm.renamed')} ${names.length} ${t('fm.items')}`
+        : `${failures} ${t('fm.items')} ${t('fm.renameFailed')}`,
+    );
     await load(cwd);
   };
 
@@ -489,14 +496,17 @@ function App() {
     if (names.length === 0) return;
     for (const name of names) {
       if (PROTECTED.has(join(cwd, name))) {
-        void sys.dialog.message({ title: '不能修改', message: '系统文件夹不能修改。', kind: 'warning' });
+        void sys.dialog.message({ title: t('fm.cannotModify'), message: t('fm.systemFolder'), kind: 'warning' });
         return;
       }
     }
     const choice = await sys.dialog.message({
-      title: names.length === 1 ? `要删除“${names[0]}”吗？` : `要删除这 ${names.length} 项吗？`,
-      message: '此操作无法撤销。',
-      buttons: ['取消', '删除'],
+      title:
+        names.length === 1
+          ? t('fm.deleteOne').replace('{name}', names[0] ?? '')
+          : t('fm.deleteMany').replace('{count}', String(names.length)),
+      message: t('fm.deleteUndo'),
+      buttons: [t('fm.cancel'), t('fm.delete')],
       kind: 'warning',
     });
     if (choice !== 1) return;
@@ -535,7 +545,7 @@ function App() {
     setMenu(null);
     const target = join(cwd, entry.name);
     if (PROTECTED.has(target)) {
-      void sys.dialog.message({ title: '不能修改', message: '系统文件夹不能修改。', kind: 'warning' });
+      void sys.dialog.message({ title: t('fm.cannotModify'), message: t('fm.systemFolder'), kind: 'warning' });
       return;
     }
     setRenaming({ original: entry.name, value: entry.name });
@@ -636,13 +646,13 @@ function App() {
   return (
     <div className="fm" onContextMenu={(event) => event.preventDefault()}>
       <div className="fm-toolbar">
-        <button type="button" className="fm-nav" disabled={historyIndex <= 0} onClick={back} title="后退">
+        <button type="button" className="fm-nav" disabled={historyIndex <= 0} onClick={back} title={t('fm.back')}>
           ‹
         </button>
-        <button type="button" className="fm-nav" disabled={historyIndex >= history.length - 1} onClick={forward} title="前进">
+        <button type="button" className="fm-nav" disabled={historyIndex >= history.length - 1} onClick={forward} title={t('fm.forward')}>
           ›
         </button>
-        <button type="button" className="fm-nav" disabled={atRoot} onClick={up} title="上一级">
+        <button type="button" className="fm-nav" disabled={atRoot} onClick={up} title={t('fm.up')}>
           ↑
         </button>
         <div className="fm-path">
@@ -666,7 +676,7 @@ function App() {
               void moveInto(names, '/');
             }}
           >
-            磁盘
+            {t('fm.disk')}
           </button>
           {crumbs.map((segment, index) => {
             const target = '/' + crumbs.slice(0, index + 1).join('/');
@@ -702,21 +712,21 @@ function App() {
         <button
           type="button"
           className={`fm-action${showHidden ? ' is-on' : ''}`}
-          title="显示隐藏文件（Cmd/Ctrl+Shift+H）"
+          title={t('fm.showHiddenTitle')}
           onClick={() => setShowHidden((value) => !value)}
         >
-          {showHidden ? '隐藏文件' : '显示隐藏'}
+          {showHidden ? t('fm.hiddenFiles') : t('fm.showHidden')}
         </button>
         <button
           type="button"
           className="fm-action"
           disabled={selected.length < 2}
-          onClick={() => setBulk('文件-{n}')}
+          onClick={() => setBulk(`${t('fm.file')}-{n}`)}
         >
-          批量重命名
+          {t('fm.bulkRename')}
         </button>
         <button type="button" className="fm-action" onClick={() => void createNew('dir')}>
-          新建文件夹
+          {t('fm.newFolder')}
         </button>
       </div>
 
@@ -744,7 +754,7 @@ function App() {
                 void moveInto(names, item.path);
               }}
             >
-              {item.label}
+              {t(item.key)}
             </button>
           ))}
         </div>
@@ -760,21 +770,21 @@ function App() {
           <div className="fm-list">
             <div className="fm-row fm-row-head">
               <button type="button" className="fm-col fm-col-name" onClick={() => toggleSort('name')}>
-                名称 {sortKey === 'name' ? (sortDir === 1 ? '▲' : '▼') : ''}
+                {t('fm.name')} {sortKey === 'name' ? (sortDir === 1 ? '▲' : '▼') : ''}
               </button>
               <button type="button" className="fm-col fm-col-date" onClick={() => toggleSort('mtime')}>
-                修改日期 {sortKey === 'mtime' ? (sortDir === 1 ? '▲' : '▼') : ''}
+                {t('fm.modified')} {sortKey === 'mtime' ? (sortDir === 1 ? '▲' : '▼') : ''}
               </button>
               <button type="button" className="fm-col fm-col-size" onClick={() => toggleSort('size')}>
-                大小 {sortKey === 'size' ? (sortDir === 1 ? '▲' : '▼') : ''}
+                {t('fm.size')} {sortKey === 'size' ? (sortDir === 1 ? '▲' : '▼') : ''}
               </button>
               <button type="button" className="fm-col fm-col-kind" onClick={() => toggleSort('kind')}>
-                种类
+                {t('fm.kind')}
               </button>
             </div>
 
             {sorted.length === 0 ? (
-              <div className="fm-empty">这个文件夹是空的</div>
+              <div className="fm-empty">{t('fm.emptyFolder')}</div>
             ) : (
               sorted.map((entry) => (
                 <div
@@ -866,8 +876,8 @@ function App() {
 
       <div className="fm-status">
         <span>
-          {sorted.length} 项，可用 {formatSize(free)}
-          {selected.length > 1 ? ` · 已选 ${selected.length} 项` : ''}
+          {sorted.length} {t('fm.items')}, {t('fm.available')} {formatSize(free)}
+          {selected.length > 1 ? ` · ${t('fm.selectedCount')} ${selected.length}` : ''}
         </span>
         {notice ? <span className="fm-notice">{notice}</span> : null}
       </div>
@@ -875,9 +885,9 @@ function App() {
       {openWith ? (
         <div className="fm-picker-backdrop" onClick={() => setOpenWith(null)}>
           <div className="fm-picker" onClick={(event) => event.stopPropagation()}>
-            <div className="fm-picker-title">打开“{openWith.name}”</div>
+            <div className="fm-picker-title">{t('fm.openWithTitle').replace('{name}', openWith.name)}</div>
             {openWith.apps.length === 0 ? (
-              <div className="fm-picker-empty">没有应用声明可以打开这种文件</div>
+              <div className="fm-picker-empty">{t('fm.noApps')}</div>
             ) : (
               openWith.apps.map((app) => (
                 <div key={app.id} className="fm-picker-row">
@@ -888,13 +898,13 @@ function App() {
                   >
                     <span>
                       {app.name}
-                      {openWith.defaultId === app.id ? <span className="fm-picker-default">默认</span> : null}
+                      {openWith.defaultId === app.id ? <span className="fm-picker-default">{t('fm.default')}</span> : null}
                     </span>
                     <span className="fm-picker-id">{app.id}</span>
                   </button>
                   {openWith.defaultId === app.id ? null : (
                     <button type="button" className="fm-picker-set" onClick={() => void setDefaultApp(app.id)}>
-                      设为默认
+                      {t('fm.setDefault')}
                     </button>
                   )}
                 </div>
@@ -902,11 +912,11 @@ function App() {
             )}
             {openWith.defaultId ? (
               <button type="button" className="fm-picker-set fm-picker-reset" onClick={() => void setDefaultApp(null)}>
-                恢复自动选择
+                {t('fm.restoreAuto')}
               </button>
             ) : null}
             <button type="button" className="fm-picker-cancel" onClick={() => setOpenWith(null)}>
-              取消
+              {t('fm.cancel')}
             </button>
           </div>
         </div>
@@ -925,7 +935,7 @@ function App() {
                   if (entry) void openEntry(entry);
                 }}
               >
-                打开
+                {t('fm.open')}
               </button>
               <button
                 type="button"
@@ -936,7 +946,7 @@ function App() {
                   if (entry) startRename(entry);
                 }}
               >
-                重命名
+                {t('fm.rename')}
               </button>
               <button
                 type="button"
@@ -949,11 +959,11 @@ function App() {
                   if (entry && entry.type === 'file') void openWithMenu(name);
                 }}
               >
-                打开方式…
+                {t('fm.openWith')}
               </button>
               {menu.name && selected.length === 1 && sorted.some((item) => item.name === menu.name && item.type === 'dir') ? (
                 <button type="button" className="menu-item" onClick={() => void installApp(menu.name as string)}>
-                  安装为应用
+                  {t('fm.installAsApp')}
                 </button>
               ) : null}
               <button
@@ -964,16 +974,18 @@ function App() {
                   void removeMany(names);
                 }}
               >
-                {selected.length > 1 && menu.name && selected.includes(menu.name) ? `删除 ${selected.length} 项` : '删除'}
+                {selected.length > 1 && menu.name && selected.includes(menu.name)
+                  ? `${t('fm.delete')} ${selected.length}`
+                  : t('fm.delete')}
               </button>
             </>
           ) : (
             <>
               <button type="button" className="menu-item" onClick={() => void createNew('dir')}>
-                新建文件夹
+                {t('fm.newFolder')}
               </button>
               <button type="button" className="menu-item" onClick={() => void createNew('file')}>
-                新建文本文件
+                {t('fm.newTextFile')}
               </button>
             </>
           )}
@@ -983,8 +995,10 @@ function App() {
       {bulk !== null ? (
         <div className="fm-modal">
           <div className="fm-modal-card">
-            <h3>批量重命名 {selected.length} 项</h3>
-            <p className="fm-modal-hint">用 {"{n}"} 表示序号，扩展名保持不变。</p>
+            <h3>
+              {t('fm.bulkRename')} {selected.length}
+            </h3>
+            <p className="fm-modal-hint">{t('fm.patternHint')}</p>
             <input
               className="fm-modal-input"
               value={bulk}
@@ -1011,10 +1025,10 @@ function App() {
             </ul>
             <div className="fm-modal-actions">
               <button type="button" onClick={() => setBulk(null)}>
-                取消
+                {t('fm.cancel')}
               </button>
               <button type="button" className="is-primary" onClick={() => void commitBulk()}>
-                重命名
+                {t('fm.rename')}
               </button>
             </div>
           </div>
