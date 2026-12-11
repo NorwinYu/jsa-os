@@ -1,0 +1,132 @@
+.auto {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface, #fff);
+  color: var(--text, #1d1d1f);
+  font-size: 12px;
+}
+
+.auto-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+
+.auto-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auto-hint {
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}
+
+.auto-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
+
+.auto-input,
+.auto-select,
+.auto-number {
+  height: 28px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  padding: 0 7px;
+}
+
+.auto-input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.auto-number {
+  width: 82px;
+}
+
+.auto-button {
+  height: 28px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  padding: 0 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.auto-list {
+  flex: 1;
+  overflow: auto;
+}
+
+.auto-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.06));
+}
+
+.auto-item.is-off {
+  opacity: 0.55;
+}
+
+.auto-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.auto-name {
+  font-weight: 600;
+}
+
+.auto-meta {
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.auto-toggle {
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.auto-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.5;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.auto-empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--muted, #6b6b70);
+}
+
+.auto-foot {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}

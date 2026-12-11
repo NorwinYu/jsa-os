@@ -128,7 +128,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
       setToastIds((previous) => [note.id, ...previous].slice(0, 3));
       setUnread((value) => value + 1);
       window.setTimeout(() => {
-        setNotes((previous) => previous.filter((item) => item.id !== note.id));
+        // Only hide the toast; the notification stays in the centre.
         setToastIds((previous) => previous.filter((id) => id !== note.id));
       }, 4500);
     });

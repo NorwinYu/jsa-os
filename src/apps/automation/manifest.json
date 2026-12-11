@@ -1,0 +1,9 @@
+{
+  "id": "automation",
+  "name": "自动化",
+  "nameEn": "Automations",
+  "version": "0.1.0",
+  "window": { "width": 620, "height": 480, "minWidth": 460, "minHeight": 340 },
+  "opens": [],
+  "permissions": { "fs": ["/home"], "spawn": true }
+}
