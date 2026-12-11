@@ -2,133 +2,171 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-type Op = '+' | '-' | '×' | '÷';
+interface Key {
+  label: string;
+  kind: 'num' | 'op' | 'fn' | 'eq';
+  span?: number;
+  action: string;
+}
 
-const BUTTONS: { label: string; kind: 'num' | 'op' | 'fn' | 'eq'; span?: number; key: string }[] = [
-  { label: 'C', kind: 'fn', key: 'clear' },
-  { label: '±', kind: 'fn', key: 'sign' },
-  { label: '%', kind: 'fn', key: 'percent' },
-  { label: '÷', kind: 'op', key: 'op:÷' },
-  { label: '7', kind: 'num', key: 'digit:7' },
-  { label: '8', kind: 'num', key: 'digit:8' },
-  { label: '9', kind: 'num', key: 'digit:9' },
-  { label: '×', kind: 'op', key: 'op:×' },
-  { label: '4', kind: 'num', key: 'digit:4' },
-  { label: '5', kind: 'num', key: 'digit:5' },
-  { label: '6', kind: 'num', key: 'digit:6' },
-  { label: '−', kind: 'op', key: 'op:-' },
-  { label: '1', kind: 'num', key: 'digit:1' },
-  { label: '2', kind: 'num', key: 'digit:2' },
-  { label: '3', kind: 'num', key: 'digit:3' },
-  { label: '+', kind: 'op', key: 'op:+' },
-  { label: '0', kind: 'num', key: 'digit:0', span: 2 },
-  { label: '.', kind: 'num', key: 'decimal' },
-  { label: '=', kind: 'eq', key: 'equals' },
+const KEYS: Key[] = [
+  { label: 'C', kind: 'fn', action: 'clear' },
+  { label: '(', kind: 'fn', action: 'append:(' },
+  { label: ')', kind: 'fn', action: 'append:)' },
+  { label: '⌫', kind: 'fn', action: 'back' },
+  { label: '7', kind: 'num', action: 'append:7' },
+  { label: '8', kind: 'num', action: 'append:8' },
+  { label: '9', kind: 'num', action: 'append:9' },
+  { label: '÷', kind: 'op', action: 'append:÷' },
+  { label: '4', kind: 'num', action: 'append:4' },
+  { label: '5', kind: 'num', action: 'append:5' },
+  { label: '6', kind: 'num', action: 'append:6' },
+  { label: '×', kind: 'op', action: 'append:×' },
+  { label: '1', kind: 'num', action: 'append:1' },
+  { label: '2', kind: 'num', action: 'append:2' },
+  { label: '3', kind: 'num', action: 'append:3' },
+  { label: '−', kind: 'op', action: 'append:-' },
+  { label: '0', kind: 'num', action: 'append:0' },
+  { label: '.', kind: 'num', action: 'append:.' },
+  { label: '%', kind: 'op', action: 'append:%' },
+  { label: '+', kind: 'op', action: 'append:+' },
+  { label: '=', kind: 'eq', span: 4, action: 'equals' },
 ];
 
-function compute(a: number, b: number, op: Op): number {
-  switch (op) {
-    case '+':
-      return a + b;
-    case '-':
-      return a - b;
-    case '×':
-      return a * b;
-    case '÷':
-      return b === 0 ? Number.NaN : a / b;
-  }
+/** Recursive-descent evaluator: + - × ÷, parentheses, unary minus and a postfix %. */
+function evaluate(source: string): number {
+  let index = 0;
+  const input = source.replace(/\s+/g, '');
+  const peek = (): string => input[index] ?? '';
+
+  const primary = (): number => {
+    const character = peek();
+    if (character === '-' || character === '+') {
+      index += 1;
+      const value = primary();
+      return character === '-' ? -value : value;
+    }
+    if (character === '(') {
+      index += 1;
+      const value = expression();
+      if (peek() !== ')') throw new Error('缺少右括号');
+      index += 1;
+      return percent(value);
+    }
+    let number = '';
+    while (/[0-9.]/.test(peek())) {
+      number += input[index];
+      index += 1;
+    }
+    if (number === '' || number === '.' || (number.match(/\./g) ?? []).length > 1) {
+      throw new Error('表达式不完整');
+    }
+    return percent(Number.parseFloat(number));
+  };
+
+  const percent = (value: number): number => {
+    let result = value;
+    while (peek() === '%') {
+      index += 1;
+      result /= 100;
+    }
+    return result;
+  };
+
+  const term = (): number => {
+    let value = primary();
+    for (;;) {
+      const character = peek();
+      if (character !== '×' && character !== '÷') return value;
+      index += 1;
+      const right = primary();
+      if (character === '÷' && right === 0) throw new Error('不能除以 0');
+      value = character === '×' ? value * right : value / right;
+    }
+  };
+
+  const expression = (): number => {
+    let value = term();
+    for (;;) {
+      const character = peek();
+      if (character !== '+' && character !== '-') return value;
+      index += 1;
+      const right = term();
+      value = character === '+' ? value + right : value - right;
+    }
+  };
+
+  if (input === '') throw new Error('空表达式');
+  const value = expression();
+  if (index !== input.length) throw new Error('无法解析');
+  if (!Number.isFinite(value)) throw new Error('结果无效');
+  return value;
 }
 
 function format(value: number): string {
-  if (!Number.isFinite(value)) return '错误';
   const rounded = Number(value.toPrecision(12));
+  if (Math.abs(rounded) >= 1e12 || (rounded !== 0 && Math.abs(rounded) < 1e-9)) return rounded.toExponential(6);
   return String(rounded);
 }
 
 function App() {
-  const [display, setDisplay] = useState('0');
-  const [acc, setAcc] = useState<number | null>(null);
-  const [op, setOp] = useState<Op | null>(null);
-  const [fresh, setFresh] = useState(true);
+  const [expression, setExpression] = useState('');
+  const [result, setResult] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [settled, setSettled] = useState(false);
+  const [history, setHistory] = useState<{ expression: string; result: string }[]>([]);
 
-  const stateRef = useRef({ display, acc, op, fresh });
-  stateRef.current = { display, acc, op, fresh };
+  const stateRef = useRef({ expression, result, settled });
+  stateRef.current = { expression, result, settled };
 
-  const press = (key: string): void => {
-    const { display: current, acc, op, fresh } = stateRef.current;
+  const press = (action: string): void => {
+    const { expression, settled } = stateRef.current;
 
-    if (key.startsWith('digit:')) {
-      const digit = key.slice(6);
-      if (fresh) {
-        setDisplay(digit);
-        setFresh(false);
-      } else {
-        const next = current === '0' ? digit : current + digit;
-        if (next.replace(/[-.]/g, '').length <= 14) setDisplay(next);
+    if (action === 'clear') {
+      setExpression('');
+      setResult(null);
+      setError(null);
+      setSettled(false);
+      return;
+    }
+
+    if (action === 'back') {
+      if (settled) {
+        setExpression('');
+        setResult(null);
+        setSettled(false);
+        return;
+      }
+      setExpression(expression.slice(0, -1));
+      setError(null);
+      return;
+    }
+
+    if (action === 'equals') {
+      if (expression.trim() === '') return;
+      try {
+        const value = evaluate(expression);
+        const text = format(value);
+        setResult(text);
+        setError(null);
+        setSettled(true);
+        setHistory((previous) => [{ expression, result: text }, ...previous].slice(0, 6));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '无法计算');
+        setSettled(false);
       }
       return;
     }
 
-    if (key === 'decimal') {
-      if (fresh) {
-        setDisplay('0.');
-        setFresh(false);
-      } else if (!current.includes('.')) {
-        setDisplay(`${current}.`);
+    if (action.startsWith('append:')) {
+      const token = action.slice(7);
+      const base = settled ? '' : expression;
+      if (settled) {
+        setResult(null);
+        setSettled(false);
       }
-      return;
-    }
-
-    if (key.startsWith('op:')) {
-      const nextOp = key.slice(3) as Op;
-      const value = Number.parseFloat(current);
-      if (acc === null || op === null) {
-        setAcc(value);
-      } else if (!fresh) {
-        const result = compute(acc, value, op);
-        setAcc(Number.isFinite(result) ? result : null);
-        setDisplay(format(result));
-      }
-      setOp(nextOp);
-      setFresh(true);
-      return;
-    }
-
-    if (key === 'equals') {
-      if (acc === null || op === null) return;
-      const result = compute(acc, Number.parseFloat(current), op);
-      setDisplay(format(result));
-      setAcc(null);
-      setOp(null);
-      setFresh(true);
-      return;
-    }
-
-    if (key === 'clear') {
-      setDisplay('0');
-      setAcc(null);
-      setOp(null);
-      setFresh(true);
-      return;
-    }
-
-    if (key === 'sign') {
-      if (current === '0' || current === '错误') return;
-      setDisplay(current.startsWith('-') ? current.slice(1) : `-${current}`);
-      return;
-    }
-
-    if (key === 'percent') {
-      const value = Number.parseFloat(current);
-      setDisplay(format(value / 100));
-      setFresh(true);
-      return;
-    }
-
-    if (key === 'backspace') {
-      if (fresh) return;
-      const next = current.slice(0, -1);
-      setDisplay(next === '' || next === '-' ? '0' : next);
+      setError(null);
+      setExpression(base + token);
     }
   };
 
@@ -139,57 +177,77 @@ function App() {
     const onKey = (event: KeyboardEvent): void => {
       if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       const { key } = event;
-      if (/^[0-9]$/.test(key)) {
+      const map: Record<string, string> = {
+        Enter: 'equals',
+        '=': 'equals',
+        Escape: 'clear',
+        Backspace: 'back',
+        '(': 'append:(',
+        ')': 'append:)',
+        '+': 'append:+',
+        '-': 'append:-',
+        '*': 'append:×',
+        x: 'append:×',
+        X: 'append:×',
+        '/': 'append:÷',
+        '%': 'append:%',
+        '.': 'append:.',
+      };
+      if (map[key]) {
         event.preventDefault();
-        pressRef.current(`digit:${key}`);
-      } else if (key === '.') {
+        pressRef.current(map[key] as string);
+      } else if (/^[0-9]$/.test(key)) {
         event.preventDefault();
-        pressRef.current('decimal');
-      } else if (key === '+' || key === '-') {
-        event.preventDefault();
-        pressRef.current(`op:${key}`);
-      } else if (key === '*' || key === 'x') {
-        event.preventDefault();
-        pressRef.current('op:×');
-      } else if (key === '/') {
-        event.preventDefault();
-        pressRef.current('op:÷');
-      } else if (key === 'Enter' || key === '=') {
-        event.preventDefault();
-        pressRef.current('equals');
-      } else if (key === 'Escape') {
-        event.preventDefault();
-        pressRef.current('clear');
-      } else if (key === 'Backspace') {
-        event.preventDefault();
-        pressRef.current('backspace');
-      } else if (key === '%') {
-        event.preventDefault();
-        pressRef.current('percent');
+        pressRef.current(`append:${key}`);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const display = result ?? expression;
+
   return (
     <div className="calc">
       <div className="calc-display">
-        <div className="calc-expr">
-          {acc !== null ? `${format(acc)} ${op ?? ''}` : '\u00a0'}
-        </div>
-        <div className="calc-value">{display}</div>
+        <div className="calc-expr">{settled ? expression : '\u00a0'}</div>
+        <div className={`calc-value${display.length > 12 ? ' is-small' : ''}`}>{display || '0'}</div>
+        <div className="calc-error">{error ?? '\u00a0'}</div>
       </div>
+
+      <div className="calc-history">
+        {history.length === 0 ? (
+          <span className="calc-history-empty">支持括号和优先级，例如 (1+2)×3</span>
+        ) : (
+          history.map((item, index) => (
+            <button
+              key={`${item.expression}-${index}`}
+              type="button"
+              className="calc-history-row"
+              onClick={() => {
+                setExpression(item.expression);
+                setResult(null);
+                setError(null);
+                setSettled(false);
+              }}
+            >
+              <span>{item.expression}</span>
+              <span>= {item.result}</span>
+            </button>
+          ))
+        )}
+      </div>
+
       <div className="calc-pad">
-        {BUTTONS.map((button) => (
+        {KEYS.map((item) => (
           <button
-            key={button.key}
+            key={item.label}
             type="button"
-            className={`calc-key calc-${button.kind}`}
-            style={button.span ? { gridColumn: `span ${button.span}` } : undefined}
-            onClick={() => press(button.key)}
+            className={`calc-key calc-${item.kind}`}
+            style={item.span ? { gridColumn: `span ${item.span}` } : undefined}
+            onClick={() => press(item.action)}
           >
-            {button.label}
+            {item.label}
           </button>
         ))}
       </div>

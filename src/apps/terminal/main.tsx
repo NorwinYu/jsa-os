@@ -38,6 +38,9 @@ const HELP = [
   'uniq                去掉相邻重复行',
   'head [-n 行数]      显示前几行（默认 10）',
   'tail [-n 行数]      显示后几行（默认 10）',
+  'tree [目录]         递归显示目录结构',
+  'du [目录]           统计各目录/文件占用的字节数',
+  'find <目录> [模式]  递归查找，模式支持 * 和 ?',
   'df                  显示磁盘用量',
   'date                显示当前时间',
   'whoami              显示当前进程',
@@ -303,6 +306,70 @@ function App() {
         const input = linesOf(await readStdinOrFile(file, stdin));
         const slice = command === 'head' ? input.slice(0, count) : input.slice(-count);
         return slice.join('\n');
+      }
+      case 'tree': {
+        const target = absolute(args[0] ?? '.');
+        const rows: string[] = [target];
+        const walk = async (dir: string, prefix: string, depth: number): Promise<void> => {
+          if (depth > 12) return;
+          const entries = await sys.fs.readdir(dir);
+          entries.sort((a, b) => {
+            if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+            return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
+          });
+          for (let index = 0; index < entries.length; index += 1) {
+            const entry = entries[index];
+            if (!entry) continue;
+            const last = index === entries.length - 1;
+            rows.push(`${prefix}${last ? '└── ' : '├── '}${entry.name}${entry.type === 'dir' ? '/' : ''}`);
+            if (entry.type === 'dir') await walk(path.join(dir, entry.name), prefix + (last ? '    ' : '│   '), depth + 1);
+          }
+        };
+        await walk(target, '', 0);
+        return rows.join('\n');
+      }
+      case 'du': {
+        const target = absolute(args[0] ?? '.');
+        const measure = async (entryPath: string): Promise<number> => {
+          const stat = await sys.fs.stat(entryPath);
+          if (stat.type === 'file') return stat.size;
+          let total = 0;
+          for (const child of await sys.fs.readdir(entryPath)) total += await measure(path.join(entryPath, child.name));
+          return total;
+        };
+        const rows: string[] = [];
+        let grand = 0;
+        for (const entry of await sys.fs.readdir(target)) {
+          const full = path.join(target, entry.name);
+          const bytes = await measure(full);
+          grand += bytes;
+          rows.push(`${String(bytes).padStart(10)} B  ${entry.name}${entry.type === 'dir' ? '/' : ''}`);
+        }
+        rows.push(`${String(grand).padStart(10)} B  合计`);
+        return rows.join('\n');
+      }
+      case 'find': {
+        const start = absolute(args[0] ?? '.');
+        const pattern = args[1];
+        const matcher = pattern
+          ? new RegExp(
+              '^' +
+                pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') +
+                '$',
+              'i',
+            )
+          : null;
+        const found: string[] = [];
+        const walk = async (dir: string, depth: number): Promise<void> => {
+          if (depth > 16) return;
+          for (const entry of await sys.fs.readdir(dir)) {
+            const full = path.join(dir, entry.name);
+            if (!matcher || matcher.test(entry.name)) found.push(full);
+            if (entry.type === 'dir') await walk(full, depth + 1);
+          }
+        };
+        await walk(start, 0);
+        return found.length === 0 ? '（没有匹配）' : found.join('\n');
       }
       case 'df': {
         const stat = await sys.fs.statfs();

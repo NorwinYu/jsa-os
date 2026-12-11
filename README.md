@@ -30,8 +30,8 @@ npm run dev
 - 多窗口桌面：拖动、八向缩放、最小化/最大化、窗口层级、Dock、菜单栏、系统对话框、崩溃提示。
 - 虚拟磁盘：64 MiB、块缓存、JSFS（超级块、位图、索引节点、直接/一级/二级间接块）、`fsck`。
 - 文件管理器：浏览、新建、重命名、删除、排序、目录订阅自动刷新。
-- 终端：ls / cd / cat / mkdir / touch / rm / mv / cp / echo 重定向 / open / df / date / grep / wc / sort / uniq / head / tail 等，支持历史、Tab 补全、相对路径和管道（`ls /home | wc`）。
-- 计算器：四则运算、百分比、正负号，支持键盘输入。
+- 终端：ls / cd / cat / mkdir / touch / rm / mv / cp / echo 重定向 / open / df / date / grep / wc / sort / uniq / head / tail / tree / du / find 等，支持历史、Tab 补全、相对路径和管道（`ls /home | wc`）。
+- 计算器：表达式求值（括号、优先级、百分比）、结果历史，支持键盘输入。
 - 预览：打开 PNG，适应窗口 / 实际大小 / 缩放，状态栏显示尺寸。
 - 相册：扫描 `/home/图片` 显示缩略图，双击用预览打开，支持删除。
 - 备忘录：左侧列表、右侧编辑，自动保存到 `/home/备忘录`，Ctrl+S 保存。
