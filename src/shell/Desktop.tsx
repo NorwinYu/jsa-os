@@ -77,6 +77,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [deskMenu, setDeskMenu] = useState<{ x: number; y: number } | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
   const [toastIds, setToastIds] = useState<number[]>([]);
+  const [switcher, setSwitcher] = useState<{ open: boolean; index: number; pids: number[] }>({
+    open: false,
+    index: 0,
+    pids: [],
+  });
 
 
   useEffect(() => {
@@ -183,6 +188,50 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Alt+Tab window switcher: Alt+Tab cycles, releasing Alt or Enter focuses.
+  useEffect(() => {
+    const order = (): number[] =>
+      [...shell.wm.getState().windows].sort((a, b) => b.focusSeq - a.focusSeq).map((win) => win.pid);
+
+    const onDown = (event: KeyboardEvent): void => {
+      if (event.altKey && event.key === 'Tab') {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        setSwitcher((previous) => {
+          const pids = previous.open ? previous.pids : order();
+          if (pids.length === 0) return previous;
+          const step = event.shiftKey ? -1 : 1;
+          const index = previous.open ? (previous.index + step + pids.length) % pids.length : step > 0 ? 1 % pids.length : 0;
+          return { open: true, index, pids };
+        });
+        return;
+      }
+      if (!switcher.open) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSwitcher({ open: false, index: 0, pids: [] });
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        commitSwitcher();
+      }
+    };
+    const onUp = (event: KeyboardEvent): void => {
+      if (event.key === 'Alt' && switcher.open) commitSwitcher();
+    };
+    const commitSwitcher = (): void => {
+      const pid = switcher.pids[switcher.index];
+      setSwitcher({ open: false, index: 0, pids: [] });
+      if (pid !== undefined) shell.focusWindow(pid);
+    };
+    window.addEventListener('keydown', onDown, true);
+    window.addEventListener('keyup', onUp, true);
+    return () => {
+      window.removeEventListener('keydown', onDown, true);
+      window.removeEventListener('keyup', onUp, true);
+    };
+  }, [shell, switcher]);
 
   const computerRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -643,7 +692,29 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 </div>
               </div>
             ) : null}
-            <Dock kernel={kernel} shell={shell} apps={dockApps} icons={state.icons} running={running} language={state.language} />
+            {switcher.open ? (
+          <div className="switcher">
+            {switcher.pids.map((pid, index) => {
+              const win = shell.wm.getState().windows.find((item) => item.pid === pid);
+              if (!win) return null;
+              const manifest = state.apps.find((app) => app.id === win.appId);
+              const label =
+                state.language === 'en' && manifest?.nameEn ? manifest.nameEn : (manifest?.name ?? win.appId);
+              return (
+                <div key={pid} className={`switcher-item${index === switcher.index ? ' is-active' : ''}`}>
+                  {state.icons[win.appId] ? (
+                    <img className="switcher-icon" src={state.icons[win.appId]} alt="" />
+                  ) : (
+                    <span className="switcher-icon switcher-icon-fallback" />
+                  )}
+                  <span className="switcher-name">{label}</span>
+                  <span className="switcher-title">{win.title}</span>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+        <Dock kernel={kernel} shell={shell} apps={dockApps} icons={state.icons} running={running} language={state.language} />
 
             <Menubar
               bus={kernel.bus}
