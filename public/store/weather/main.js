@@ -9107,6 +9107,7 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"act.app": ["应用", "App"],
 	"act.state": ["状态", "State"],
 	"act.calls": ["调用", "Calls"],
+	"act.rate": ["速率", "Rate"],
 	"act.files": ["文件", "Files"],
 	"act.uptime": ["运行时长", "Uptime"],
 	"act.empty": ["没有进程", "No processes"],
