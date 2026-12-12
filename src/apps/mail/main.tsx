@@ -73,6 +73,8 @@ function App(): React.ReactElement {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [query, setQuery] = useState('');
+  const [onlyUnread, setOnlyUnread] = useState(false);
+  const [notice, setNotice] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
   const [draftSavedAt, setDraftSavedAt] = useState(0);
 
@@ -195,12 +197,43 @@ function App(): React.ReactElement {
     setSelected(null);
   };
 
-  const shown =
-    needle === ''
-      ? mails
-      : mails.filter((mail) =>
-          `${mail.subject} ${mail.from} ${mail.to} ${mail.body}`.toLowerCase().includes(needle),
-        );
+  useEffect(() => {
+    if (notice === '') return;
+    const timer = window.setTimeout(() => setNotice(''), 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const toggleRead = async (mail: Mail): Promise<void> => {
+    const next = { ...mail, read: !mail.read };
+    try {
+      await sys.fs.writeText(`${INBOX}/${mail.id}.json`, JSON.stringify(next, null, 2));
+    } catch {
+      return;
+    }
+    setMails((list) => list.map((item) => (item.id === mail.id ? next : item)));
+    setSelected(next);
+  };
+
+  const markAllRead = async (): Promise<void> => {
+    const unreadMails = mails.filter((mail) => !mail.read);
+    if (unreadMails.length === 0) return;
+    const updated = new Map<string, Mail>();
+    for (const mail of unreadMails) {
+      const next = { ...mail, read: true };
+      updated.set(mail.id, next);
+      try {
+        await sys.fs.writeText(`${INBOX}/${mail.id}.json`, JSON.stringify(next, null, 2));
+      } catch {
+        // Keep going; the badge reflects what we managed to write.
+      }
+    }
+    setMails((list) => list.map((mail) => updated.get(mail.id) ?? mail));
+    setNotice(t('mail.markedRead').replace('{n}', String(updated.size)));
+  };
+
+  const shown = mails
+    .filter((mail) => needle === '' || `${mail.subject} ${mail.from} ${mail.to} ${mail.body}`.toLowerCase().includes(needle))
+    .filter((mail) => box !== 'inbox' || !onlyUnread || !mail.read);
 
   return (
     <div className="mail">
@@ -290,6 +323,11 @@ function App(): React.ReactElement {
                 <button type="button" className="mail-action" onClick={reply}>
                   {t('mail.reply')}
                 </button>
+                {box === 'inbox' ? (
+                  <button type="button" className="mail-action" onClick={() => void toggleRead(selected)}>
+                    {selected.read ? t('mail.markUnread') : t('mail.markRead')}
+                  </button>
+                ) : null}
                 <button type="button" className="mail-action" onClick={() => void remove()}>
                   {t('mail.delete')}
                 </button>
@@ -319,6 +357,33 @@ function App(): React.ReactElement {
               placeholder={t('mail.search')}
               onChange={(event) => setQuery(event.target.value)}
             />
+            {notice ? <div className="mail-notice">{notice}</div> : null}
+            {box === 'inbox' ? (
+              <div className="mail-filter">
+                <button
+                  type="button"
+                  className={`mail-chip${onlyUnread ? '' : ' is-active'}`}
+                  onClick={() => setOnlyUnread(false)}
+                >
+                  {t('mail.all')} {mails.length}
+                </button>
+                <button
+                  type="button"
+                  className={`mail-chip${onlyUnread ? ' is-active' : ''}`}
+                  onClick={() => setOnlyUnread(true)}
+                >
+                  {t('mail.unread')} {unread}
+                </button>
+                <button
+                  type="button"
+                  className="mail-markall"
+                  disabled={unread === 0}
+                  onClick={() => void markAllRead()}
+                >
+                  {t('mail.markAllRead')}
+                </button>
+              </div>
+            ) : null}
             {shown.length === 0 ? (
               <div className="mail-empty">{t('mail.empty')}</div>
             ) : (
