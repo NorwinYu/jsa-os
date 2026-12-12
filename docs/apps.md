@@ -54,3 +54,48 @@
 - 验证记录：`docs/progress.md` 里「真实模型跑通（DeepSeek）」与「真实模型进终端」两行记录了用 `deepseek-flash` 跑通工具调用（写文件/列目录）与终端内对话；当时 Key 只写入测试浏览器的虚拟磁盘 `/home/.agent.json`，**从未进入仓库**。
 - 需要 Key 才能用真实模型；没填 Key 时自动回退到「本地演示模型」（mock），工具循环仍可跑。
 - Key 的存储位置：`/home/.agent.json`（虚拟磁盘，明文，仅本机浏览器）；仓库内没有任何 `sk-` 开头的密钥（`git grep sk-` 为空）。
+
+## 模拟层审计（2026-12）
+
+问题：是不是所有应用都走模拟层？有没有偷偷用浏览器原生能力？
+
+扫描范围：`src/apps/**` 全部 TS/TSX，检查 `localStorage` / `sessionStorage` / `indexedDB` /
+`document.cookie` / `navigator.clipboard` / 文件选择器 / `WebSocket` / `XMLHttpRequest` /
+原生 `fetch` / `navigator.storage` / `canvas` / `AudioContext`。
+
+结论：**数据通路全部走内核系统调用**，没有应用自己读写浏览器存储或直连网络。
+
+| 项目 | 结果 |
+|---|---|
+| 浏览器存储（localStorage/IndexedDB/cookie） | 0 处 |
+| 原生剪贴板、文件选择器、Worker、WebSocket、XHR | 0 处 |
+| 原生 `fetch` | 仅 `agent`（已从构建中排除）的自检按钮；其余网络都走 `sys.net.fetch` |
+| `navigator.storage.estimate` | 1 处：设置页「存储」显示浏览器配额（只读展示，不存数据） |
+| `canvas` | 画图、预览、地图、终端：纯渲染（像素、图片、地图、字符网格） |
+| `AudioContext` | 音乐：WebAudio 合成音色（模拟系统没有音频设备调用） |
+
+### 应用分类（30 个镜像）
+
+- **走系统调用：25 个**（23 个窗口应用 + `console-demo` / `pi-console` 两个控制台程序）。
+- **纯前端、零系统调用：5 个**：单位换算、词典、地图、扫雷、音乐。它们不需要文件/进程，
+  但仍运行在同一个 sandbox iframe + CSP 里，生命周期、窗口与主题由内核管理。
+- **示例镜像**：`hello`、`console-demo`、`pi-console`，默认不在 Dock / Launchpad。
+
+## pi 在终端里的能力（对照已移除的图形版）
+
+| 能力 | 图形版（已移除） | 终端 `pi`（pi-console） |
+|---|---|---|
+| 真实模型（pi-ai / DeepSeek） | ✅ | ✅ 读取 `/home/.agent.json`，默认 `deepseek-flash` |
+| 工具调用（读写文件、列目录等） | ✅ | ✅ 同一套 `TOOL_SPECS` / `runTool` |
+| 流式输出 | ✅ | ✅ |
+| 切换模型 | `/model`、下拉框 | `/model <name>` |
+| 切换 provider | 下拉框（mock / pi / pi-openai / pi-deepseek / openai） | `/provider mock\|openai`（真实模型走 OpenAI 兼容端点） |
+| 清屏 / 新会话 | `/clear`、`/new` | `/clear`；**没有 `/new`** |
+| 多会话列表 / 恢复 | `/sessions`、`/resume` | **没有**；只保存最近 40 条到 `/home/.pi-console-history.json` |
+| 工具清单 | `/tools` | **没有** |
+| 自检 | 按钮 | **没有** |
+| 完成后通知 | ✅ | ✅ `sys.notify` |
+
+实测（2026-12-12，开发实例）：终端输入 `pi` → 横幅 `pi · pi-deepseek · deepseek-flash`；
+输入「列出 /home 目录，用一句话总结」→ 模型先调用 `list_dir`（输出 `● list_dir → d 文档`），
+再用中文总结目录内容。说明真实模型 + 工具回环在终端里可用。
