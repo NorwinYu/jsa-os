@@ -141,7 +141,25 @@ export function Desktop({ kernel, shell }: DesktopProps) {
 
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastTimers = useRef<Map<number, number>>(new Map());
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('jsa.notify.collapsed') ?? '{}') as Record<string, unknown>;
+      const clean: Record<string, boolean> = {};
+      for (const [key, value] of Object.entries(raw)) if (typeof value === 'boolean') clean[key] = value;
+      return clean;
+    } catch {
+      return {};
+    }
+  });
+
+  const persistCollapsed = (next: Record<string, boolean>): void => {
+    try {
+      localStorage.setItem('jsa.notify.collapsed', JSON.stringify(next));
+    } catch {
+      // Storage may be unavailable; the in-memory state still works.
+    }
+  };
+
   const [switcher, setSwitcher] = useState<{ open: boolean; index: number; pids: number[] }>({
     open: false,
     index: 0,
@@ -873,7 +891,11 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                               type="button"
                               className="notify-group-head"
                               onClick={() =>
-                                setCollapsedGroups((previous) => ({ ...previous, [appId]: !previous[appId] }))
+                                setCollapsedGroups((previous) => {
+                                  const next = { ...previous, [appId]: !previous[appId] };
+                                  persistCollapsed(next);
+                                  return next;
+                                })
                               }
                             >
                               <span className="notify-app-dot" style={{ background: `hsl(${hue} 62% 56%)` }} />
