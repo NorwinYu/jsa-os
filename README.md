@@ -159,4 +159,5 @@ npm test
 - [docs/spec-ui.md](docs/spec-ui.md)：外观、外壳、窗口管理器、对话框、三个应用、监视面板。
 - [docs/plan.md](docs/plan.md)：工程搭建、目录结构、任务拆分、验收标准。
 - [docs/progress.md](docs/progress.md)：每个阶段的实现状态和验收记录。
+- [docs/apps.md](docs/apps.md)：每个应用的系统集成度（哪些真用内核、哪些是纯本地 UI）与 pi 的真实接入情况。
 - [docs/acceptance.md](docs/acceptance.md)：可勾选的验收清单，区分已自动验证和需要人工确认的项。

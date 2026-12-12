@@ -326,7 +326,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   };
 
   const running = new Set(procs.map((proc) => proc.appId));
-  const dockOrder = kernel.settings.dock;
+  const dockOrder = [...new Set(kernel.settings.dock)];
   const byId = new Map(state.apps.map((app) => [app.id, app]));
   // Pinned apps plus running apps that are not pinned; installed but idle apps
   // outside the pinned list (such as the `hello` debug image) stay off the Dock.

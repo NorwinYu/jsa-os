@@ -17,6 +17,9 @@ const sizeOf = async (id: string): Promise<number> => {
   }
 };
 
+/** Development images; they stay installed but are hidden from the store grid. */
+const DEMO_APPS = new Set(['hello', 'console-demo', 'pi-console']);
+
 const compareVersions = (left: string, right: string): number => {
   const parse = (value: string): number[] => value.split(/[.-]/).map((part) => Number.parseInt(part, 10) || 0);
   const a = parse(left);
@@ -299,7 +302,7 @@ function App(): React.ReactElement {
           <div className="store-section">{t('store.recommended')}</div>
           <div className="store-recommended-row">
             {catalog
-              .filter((entry) => missing.includes(entry.id))
+              .filter((entry) => missing.includes(entry.id) && !remote.some((item) => item.id === entry.id))
               .map((entry) => (
                 <div key={entry.id} className="store-card store-card-rec">
                   <div className="store-name">{language === 'en' ? entry.nameEn : entry.name}</div>
@@ -423,7 +426,9 @@ function App(): React.ReactElement {
         </div>
       ) : null}
       <div className="store-grid">
-        {apps.map((app) => {
+        {apps
+          .filter((app) => !DEMO_APPS.has(app.id))
+          .map((app) => {
           const inDock = dock.includes(app.id);
           const name = language === 'en' && app.nameEn ? app.nameEn : app.name;
           return (
@@ -443,9 +448,9 @@ function App(): React.ReactElement {
                   {t('store.uninstall')}
                 </button>
               </div>
-            </div>
-          );
-        })}
+              </div>
+            );
+          })}
       </div>
 
       <footer className="store-foot">{notice || t('store.hint')}</footer>

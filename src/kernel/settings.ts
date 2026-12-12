@@ -96,9 +96,11 @@ export function parseSettings(text: string | null): Settings {
     const raw = JSON.parse(text) as unknown;
     if (!isRecord(raw) || raw['version'] !== 1) return { ...DEFAULT_SETTINGS, windows: {} };
 
-    const dock = Array.isArray(raw['dock']) && raw['dock'].every((id) => typeof id === 'string')
-      ? (raw['dock'] as string[])
-      : [...DEFAULT_SETTINGS.dock];
+    const dock =
+      Array.isArray(raw['dock']) && raw['dock'].every((id) => typeof id === 'string')
+        // Older builds could append the same app twice; keep the first occurrence.
+        ? [...new Set(raw['dock'] as string[])]
+        : [...DEFAULT_SETTINGS.dock];
 
     const windows: Record<string, SavedWindow> = {};
     if (isRecord(raw['windows'])) {
