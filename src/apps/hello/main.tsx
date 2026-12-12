@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
+import { documentLanguage, tr } from '../../shared/i18n';
 import './style.css';
+
+const t = (key: string): string => tr(documentLanguage(), key);
 
 function App() {
   const [lines, setLines] = useState<string[]>([]);
@@ -17,14 +20,14 @@ function App() {
     try {
       log(`${name} → ${await action()}`);
     } catch (err) {
-      log(`${name} → 失败：${err instanceof Error ? err.message : String(err)}`);
+      log(`${name} → ${t('hello.failed')}: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
   return (
     <div className="hello">
       <h1>Hello</h1>
-      <p className="hello-hint">点击下面的按钮调用系统调用，右侧监视面板会记录每一条。</p>
+      <p className="hello-hint">{t('hello.hint')}</p>
 
       <div className="hello-buttons">
         <button type="button" onClick={() => void run('time.now', async () => String(await sys.time.now()))}>
@@ -36,8 +39,8 @@ function App() {
             void run('win.setTitle', async () => {
               const next = titleCount + 1;
               setTitleCount(next);
-              await sys.win.setTitle(`Hello · 第 ${next} 次`);
-              return '已设置';
+              await sys.win.setTitle(`Hello · ${next}`);
+              return t('hello.titleSet');
             })
           }
         >
@@ -48,11 +51,11 @@ function App() {
           onClick={() =>
             void run('dialog.message', async () => {
               const choice = await sys.dialog.message({
-                title: '来自应用',
-                message: '这是运行在容器里的应用显示的对话框。',
-                buttons: ['好', '取消'],
+                title: t('hello.dialogTitle'),
+                message: t('hello.dialogBody'),
+                buttons: [t('hello.ok'), t('hello.cancel')],
               });
-              return `点击了第 ${choice + 1} 个按钮`;
+              return t('hello.picked').replace('{n}', String(choice + 1));
             })
           }
         >
@@ -63,9 +66,9 @@ function App() {
           onClick={() =>
             void run('dialog.openFile', async () => {
               const chosen = await sys.dialog.openFile({ startDir: '/home/文档' });
-              if (!chosen) return '已取消';
+              if (!chosen) return t('hello.cancelled');
               await sys.fs.stat(chosen);
-              return `${chosen}（已授权）`;
+              return `${chosen} ${t('hello.authorized')}`;
             })
           }
         >
@@ -75,8 +78,8 @@ function App() {
           type="button"
           onClick={() =>
             void run('dialog.saveFile', async () => {
-              const chosen = await sys.dialog.saveFile({ defaultName: '未命名.txt', extensions: ['.txt'] });
-              return chosen ?? '已取消';
+              const chosen = await sys.dialog.saveFile({ defaultName: t('hello.untitled'), extensions: ['.txt'] });
+              return chosen ?? t('hello.cancelled');
             })
           }
         >
@@ -86,9 +89,9 @@ function App() {
           type="button"
           onClick={() =>
             void run('fs.writeFile', async () => {
-              await sys.fs.writeText('/home/hello.txt', `来自 Hello 的 ${new Date().toISOString()}\n`);
+              await sys.fs.writeText('/home/hello.txt', `Hello ${new Date().toISOString()}\n`);
               const text = await sys.fs.readText('/home/hello.txt');
-              return `已写入并读回 ${text.length} 个字符`;
+              return t('hello.wrote').replace('{n}', String(text.length));
             })
           }
         >
@@ -99,7 +102,7 @@ function App() {
           onClick={() =>
             void run('proc.spawn', async () => {
               const pid = await sys.proc.spawn('hello');
-              return `新进程 ${pid}`;
+              return `${t('hello.newProcess')} ${pid}`;
             })
           }
         >
@@ -113,27 +116,27 @@ function App() {
           onClick={() => {
             if (spinning.current) return;
             spinning.current = true;
-            log('开始死循环 5 秒…');
+            log(t('hello.spinStart'));
             const end = Date.now() + 5000;
             while (Date.now() < end) {
               // Deliberately block this container.
             }
             spinning.current = false;
-            log('死循环结束');
+            log(t('hello.spinEnd'));
           }}
         >
-          死循环 5 秒
+          {t('hello.spin')}
         </button>
       </div>
 
       <textarea
         className="hello-textarea"
         value={text}
-        placeholder="在这里输入文字，切换到别的窗口再回来，内容应该还在。"
+        placeholder={t('hello.placeholder')}
         onChange={(event) => setText(event.target.value)}
       />
 
-      <pre className="hello-log">{lines.join('\n') || '还没有调用'}</pre>
+      <pre className="hello-log">{lines.join('\n') || t('hello.noCalls')}</pre>
     </div>
   );
 }
