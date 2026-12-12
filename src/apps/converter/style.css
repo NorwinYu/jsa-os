@@ -88,3 +88,98 @@
   font-size: 12px;
   cursor: pointer;
 }
+
+/* Visual polish: clear result, inline formula, round swap button. */
+.conv {
+  padding: 16px 18px;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.conv-categories {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.055);
+  width: fit-content;
+}
+
+.conv-category {
+  padding: 4px 11px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+}
+
+.conv-category.is-active {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: #1d1d1f;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.conv-row {
+  display: flex;
+  gap: 8px;
+}
+
+.conv-input,
+.conv-select {
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(0, 0, 0, 0.13);
+  font-size: 13px;
+}
+
+.conv-input {
+  flex: 1;
+  padding: 0 10px;
+}
+
+.conv-select {
+  width: 112px;
+  background: #fff;
+}
+
+.conv-output {
+  flex: 1;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent, #0a84ff) 10%, transparent);
+  color: var(--accent, #0a84ff);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.conv-equals {
+  margin: -4px 0;
+  font-size: 13px;
+  color: #8e8e93;
+}
+
+.conv-formula {
+  font-size: 11.5px;
+  color: #8e8e93;
+}
+
+.conv-swap {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.conv-swap button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+  font-size: 12px;
+}

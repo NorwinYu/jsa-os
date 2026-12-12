@@ -76,6 +76,14 @@ function App(): React.ReactElement {
         </select>
       </div>
 
+      <div className="conv-formula">
+        {t('conv.formula')
+          .replace('{a}', format(1))
+          .replace('{from}', label(fromUnit, en))
+          .replace('{b}', format(convert(category, 1, fromUnit, toUnit)))
+          .replace('{to}', label(toUnit, en))}
+      </div>
+
       <div className="conv-swap">
         <button
           type="button"

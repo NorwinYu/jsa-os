@@ -9663,6 +9663,7 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"conv.data": ["数据", "Data"],
 	"conv.time": ["时间", "Time"],
 	"conv.value": ["数值", "Value"],
+	"conv.formula": ["1 {from} = {b} {to}", "1 {from} = {b} {to}"],
 	"conv.swap": ["交换单位", "Swap units"],
 	"desk.newFolder": ["新建文件夹", "New folder"],
 	"desk.newFile": ["新建文本.txt", "New note.txt"],
