@@ -10,6 +10,7 @@ import { Menubar } from './Menubar';
 import { MessageBox } from './dialogs/MessageBox';
 import type { Shell } from './shell';
 import { WindowView } from './Window';
+import { readSnoozed, writeSnoozed } from './snooze';
 
 export interface DesktopProps {
   kernel: Kernel;
@@ -726,6 +727,29 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                                         { hour12: false },
                                       )}
                                     </div>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="notify-snooze"
+                                    aria-label="snooze"
+                                    title={tr(state.language, 'notify.snooze')}
+                                    onClick={() => {
+                                      void (async () => {
+                                        const list = await readSnoozed(kernel);
+                                        await writeSnoozed(kernel, [
+                                          ...list,
+                                          { id: note.id, title: note.title, body: note.body, at: Date.now() + 5 * 60_000 },
+                                        ]);
+                                        setNotes((previous) => {
+                                          const next = previous.filter((item) => item.id !== note.id);
+                                          persistNotes(next);
+                                          return next;
+                                        });
+                                        setToastIds((previous) => previous.filter((id) => id !== note.id));
+                                      })();
+                                    }}
+                                  >
+                                    ⏰
                                   </button>
                                   <button
                                     type="button"

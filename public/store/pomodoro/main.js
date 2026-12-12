@@ -9836,6 +9836,7 @@ var ee = {
 	"spot.apps": ["应用", "Apps"],
 	"spot.files": ["文件", "Files"],
 	"spot.search": ["搜索", "Search"],
+	"notify.snooze": ["5 分钟后再提醒", "Remind me in 5 minutes"],
 	"notify.mute": ["静音此应用的通知吐司", "Mute toasts from this app"],
 	"notify.center": ["通知", "Notifications"],
 	"notify.clear": ["清空", "Clear"],

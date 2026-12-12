@@ -2015,3 +2015,16 @@ html[data-theme='dark'] .fd-replace {
 .notify-group-mute.is-muted {
   opacity: 1;
 }
+
+.notify-snooze {
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  padding: 0 6px;
+  cursor: pointer;
+  opacity: 0.5;
+}
+
+.notify-snooze:hover {
+  opacity: 1;
+}

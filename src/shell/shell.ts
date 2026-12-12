@@ -14,6 +14,7 @@ import { fireDueTimers } from './timers';
 import { fireDueReminders } from './reminder-scheduler';
 import { fireDueAlarms } from './alarms';
 import { cleanTrash } from './trash-cleaner';
+import { fireSnoozed } from './snooze';
 
 export type BootPhase = 'booting' | 'ready' | 'error';
 
@@ -276,6 +277,9 @@ export class Shell implements WindowHost {
       window.setInterval(() => {
         void fireDueAlarms(this.kernel).catch(() => undefined);
       }, 20_000);
+      window.setInterval(() => {
+        void fireSnoozed(this.kernel).catch(() => undefined);
+      }, 5_000);
       window.setInterval(() => {
         void cleanTrash(this.kernel, this.kernel.settings.trashRetentionDays).catch(() => undefined);
       }, 6 * 60 * 60 * 1000);
