@@ -76,7 +76,7 @@ function App(): React.ReactElement {
         ctx.stroke();
       }
 
-      for (const city of CITIES) {
+      CITIES.forEach((city, index) => {
         const point = toXY(city.lon, city.lat, width, height);
         const active = selected?.id === city.id;
         ctx.beginPath();
@@ -90,10 +90,20 @@ function App(): React.ReactElement {
           ctx.arc(point.x, point.y, 11, 0, Math.PI * 2);
           ctx.stroke();
         }
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        ctx.font = '11px system-ui, sans-serif';
-        ctx.fillText(en ? city.nameEn : city.nameZh, point.x + 8, point.y + 3);
-      }
+        // Alternate label sides so nearby cities (London/Paris) stay readable.
+        const label = en ? city.nameEn : city.nameZh;
+        const above = index % 2 === 0;
+        const labelX = point.x;
+        const labelY = point.y + (above ? -12 : 18);
+        ctx.font = active ? '600 11.5px system-ui, sans-serif' : '11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(6, 16, 28, 0.85)';
+        ctx.strokeText(label, labelX, labelY);
+        ctx.fillStyle = active ? '#ffe066' : 'rgba(235, 243, 252, 0.92)';
+        ctx.fillText(label, labelX, labelY);
+        ctx.textAlign = 'start';
+      });
       ctx.restore();
     };
     draw();

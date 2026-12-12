@@ -70,3 +70,72 @@
   min-width: 38px;
   text-align: center;
 }
+
+/* Visual polish: layered ocean, softer land, glass controls, readable labels. */
+.maps {
+  box-sizing: border-box;
+  background: #0b1a2b;
+}
+
+.maps-canvas-wrap {
+  position: relative;
+  background:
+    radial-gradient(1200px 600px at 20% 10%, rgba(56, 189, 248, 0.18), transparent 60%),
+    linear-gradient(180deg, #0a1624, #0d2137);
+}
+
+.maps-canvas {
+  filter: saturate(1.05);
+}
+
+.maps-bar {
+  padding: 10px 14px;
+  gap: 10px;
+  background: rgba(10, 20, 32, 0.86);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.maps-city {
+  font-size: 13px;
+  font-weight: 650;
+  color: #f2f6fb;
+}
+
+.maps-coord {
+  font-size: 11px;
+  color: rgba(226, 238, 250, 0.6);
+}
+
+.maps-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.maps-button {
+  height: 24px;
+  min-width: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #e6eef8;
+  font-size: 12px;
+}
+
+.maps-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.maps-zoom {
+  font-size: 11px;
+  color: rgba(226, 238, 250, 0.75);
+  min-width: 38px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
