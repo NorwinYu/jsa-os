@@ -234,3 +234,50 @@ body,
   border-color: rgba(100, 210, 255, 0.6);
   color: #64d2ff;
 }
+
+/* Live process view */
+.term-top {
+  position: absolute;
+  right: 14px;
+  bottom: 52px;
+  z-index: 12;
+  width: 360px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(28, 28, 30, 0.97);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  color: #f5f5f7;
+  font-size: 11px;
+}
+
+.term-top-meta {
+  flex: 1;
+  text-align: right;
+  margin-right: 8px;
+  opacity: 0.55;
+  font-weight: 400;
+}
+
+.term-top-head,
+.term-top-row {
+  display: grid;
+  grid-template-columns: 38px 1fr 62px 54px 56px;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.term-top-head {
+  opacity: 0.5;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 2px;
+}
+
+.term-top-app {
+  color: #64d2ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

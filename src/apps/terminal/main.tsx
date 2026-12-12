@@ -346,6 +346,34 @@ function App() {
   const [input, setInput] = useState('');
   const [search, setSearch] = useState<{ index: number } | null>(null);
   const [envOpen, setEnvOpen] = useState(false);
+  const [topOpen, setTopOpen] = useState(false);
+  const [topRows, setTopRows] = useState<{ pid: number; appId: string; state: string; cpuMs: number; memory: number }[]>([]);
+  const [topAt, setTopAt] = useState(0);
+
+  useEffect(() => {
+    if (!topOpen) return;
+    let cancelled = false;
+    const load = async (): Promise<void> => {
+      try {
+        const list = await sys.proc.list();
+        if (cancelled) return;
+        setTopRows(
+          list
+            .map((proc) => ({ pid: proc.pid, appId: proc.appId, state: proc.state, cpuMs: proc.cpuMs, memory: proc.memory }))
+            .sort((a, b) => b.cpuMs - a.cpuMs),
+        );
+        setTopAt(Date.now());
+      } catch {
+        // Keep the previous frame.
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [topOpen]);
   const [busy, setBusy] = useState(false);
   const [consoleSession, setConsoleSession] = useState<{ pid: number; ttyId: number } | null>(null);
 
@@ -587,19 +615,8 @@ function App() {
         return '';
       }
       case 'top': {
-        const procs = await sys.proc.list();
-        procs.sort((a, b) => b.calls - a.calls);
-        const rows = procs.map(
-          (proc) =>
-            `${String(proc.pid).padStart(3)}  ${proc.appId.padEnd(14)} ${proc.state.padEnd(8)} ${String(proc.calls).padStart(6)} ${String(proc.files).padStart(5)}`,
-        );
-        const totalCalls = procs.reduce((sum, proc) => sum + proc.calls, 0);
-        print(
-          `${'PID'.padStart(3)}  ${'APP'.padEnd(14)} ${'STATE'.padEnd(8)} ${'CALLS'.padStart(6)} ${'FILES'.padStart(5)}`,
-        );
-        for (const row of rows) print(row);
-        print(`— ${procs.length} 个进程 · 共 ${totalCalls} 次系统调用`);
-        return '';
+        setTopOpen(true);
+        return tf('实时进程视图已打开，按 Esc 关闭。');
       }
       case 'ps': {
         const list = await sys.proc.list();
@@ -1281,6 +1298,36 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
             tf('未找到')}
         </div>
       ) : null}
+      {topOpen ? (
+        <div className="term-top">
+          <div className="term-env-head">
+            <span>{tf('实时进程')}</span>
+            <span className="term-top-meta">
+              {topRows.length} · {new Date(topAt).toLocaleTimeString(undefined, { hour12: false })}
+            </span>
+            <button type="button" className="term-env-close" onClick={() => setTopOpen(false)} aria-label="close">
+              ×
+            </button>
+          </div>
+          <div className="term-top-head">
+            <span>PID</span>
+            <span>APP</span>
+            <span>CPU</span>
+            <span>内存</span>
+            <span>状态</span>
+          </div>
+          {topRows.map((row) => (
+            <div key={row.pid} className="term-top-row">
+              <span>{row.pid}</span>
+              <span className="term-top-app">{row.appId}</span>
+              <span>{row.cpuMs.toFixed(1)}ms</span>
+              <span>{(row.memory / 1024 / 1024).toFixed(1)}M</span>
+              <span>{row.state}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
       {envOpen ? (
         <div className="term-env-panel">
           <div className="term-env-head">
@@ -1342,6 +1389,11 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
           onClick={updateCaret}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
+            if (topOpen && event.key === 'Escape') {
+              event.preventDefault();
+              setTopOpen(false);
+              return;
+            }
             if (search) {
               const key = event.key;
               if (key === 'Escape') {
