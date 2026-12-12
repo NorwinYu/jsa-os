@@ -2736,3 +2736,26 @@ html[data-theme='dark'] .menubar-desktop-dot.is-active {
   text-transform: uppercase;
   color: #8e8e93;
 }
+
+/* Undo strip after clearing notifications */
+.notify-undo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 10px 2px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.06);
+  font-size: 11.5px;
+}
+
+.notify-undo-button {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--accent, #0a84ff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}

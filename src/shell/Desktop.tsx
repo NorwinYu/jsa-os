@@ -94,6 +94,16 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     };
   }, [kernel]);
 
+  const [clearedNotes, setClearedNotes] = useState<{ list: typeof notes; until: number } | null>(null);
+
+  useEffect(() => {
+    if (!clearedNotes) return;
+    const timer = window.setInterval(() => {
+      if (Date.now() > clearedNotes.until) setClearedNotes(null);
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [clearedNotes]);
+
   const persistNotes = (list: typeof notes): void => {
     void kernel.vfs
       .writeFile('/home/.notifications.json', new TextEncoder().encode(JSON.stringify(list.slice(0, 50), null, 2)))
@@ -772,13 +782,38 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               <div className="notify-center">
                 <div className="notify-center-head">
                   <span>{tr(state.language, 'notify.center')}</span>
-                  <button type="button" className="notify-clear" onClick={() => setNotes([])}>
+                  <button
+                    type="button"
+                    className="notify-clear"
+                    onClick={() => {
+                      if (notes.length === 0) return;
+                      setClearedNotes({ list: notes, until: Date.now() + 6000 });
+                      setNotes([]);
+                      persistNotes([]);
+                    }}
+                  >
                     {tr(state.language, 'notify.clear')}
                   </button>
                   <button type="button" className="notify-close" onClick={() => setCenterOpen(false)} aria-label="close">
                     ×
                   </button>
                 </div>
+                {clearedNotes && clearedNotes.list.length > 0 ? (
+                  <div className="notify-undo">
+                    <span>{tr(state.language, 'notify.cleared').replace('{n}', String(clearedNotes.list.length))}</span>
+                    <button
+                      type="button"
+                      className="notify-undo-button"
+                      onClick={() => {
+                        setNotes(clearedNotes.list);
+                        persistNotes(clearedNotes.list);
+                        setClearedNotes(null);
+                      }}
+                    >
+                      {tr(state.language, 'notify.undo')}
+                    </button>
+                  </div>
+                ) : null}
                 <div className="notify-list">
                   {notes.length === 0 ? (
                     <div className="notify-empty">{tr(state.language, 'notify.empty')}</div>

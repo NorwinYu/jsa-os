@@ -10035,6 +10035,8 @@ var ee = {
 	"notify.system": ["系统", "System"],
 	"notify.justNow": ["刚刚", "just now"],
 	"notify.minutesAgo": ["{n} 分钟前", "{n} min ago"],
+	"notify.cleared": ["已清除 {n} 条通知", "Cleared {n} notifications"],
+	"notify.undo": ["撤销", "Undo"],
 	"notify.clear": ["清空", "Clear"],
 	"notify.empty": ["没有通知", "No notifications"],
 	"notify.appInstalled": ["已安装应用", "App installed"],
