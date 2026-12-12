@@ -2648,3 +2648,27 @@ html[data-theme='dark'] .menubar-desktop-dot.is-active {
   background: rgba(255, 255, 255, 0.9);
   color: #1c1c1e;
 }
+
+.notify-group-mute {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.notify-group-mute:hover {
+  background: rgba(0, 0, 0, 0.06);
+  opacity: 0.9;
+}
+
+.notify-group-mute.is-muted {
+  color: #d70015;
+  opacity: 0.9;
+}

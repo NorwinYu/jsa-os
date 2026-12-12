@@ -803,6 +803,7 @@ export const DICT: Record<string, [string, string]> = {
   'lp.count': ['共 {n} 个应用', '{n} apps'],
   'lp.empty': ['没有匹配的应用', 'No matching apps'],
   'lp.allApps': ['所有应用', 'All apps'],
+  'notify.unmute': ['取消静音', 'Unmute'],
   'notify.mute': ['静音此应用的通知吐司', 'Mute toasts from this app'],
   'notify.center': ['通知', 'Notifications'],
   'notify.system': ['系统', 'System'],

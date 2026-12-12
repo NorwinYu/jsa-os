@@ -805,7 +805,12 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                             <button
                               type="button"
                               className={`notify-group-mute${kernel.settings.mutedApps.includes(appId) ? ' is-muted' : ''}`}
-                              title={tr(state.language, 'notify.mute')}
+                              title={
+                                kernel.settings.mutedApps.includes(appId)
+                                  ? tr(state.language, 'notify.unmute')
+                                  : tr(state.language, 'notify.mute')
+                              }
+                              aria-pressed={kernel.settings.mutedApps.includes(appId)}
                               onClick={() => {
                                 const muted = kernel.settings.mutedApps;
                                 const next = muted.includes(appId)
@@ -815,7 +820,20 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                                 void kernel.flushSettings();
                               }}
                             >
-                              {kernel.settings.mutedApps.includes(appId) ? '🔕' : '🔔'}
+                              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                {kernel.settings.mutedApps.includes(appId) ? (
+                                  <>
+                                    <path d="M8 2.2a4 4 0 0 0-4 4v3.2L2.6 11.6h10.8L12 9.4V6.2a4 4 0 0 0-4-4Z" />
+                                    <path d="M6.5 13.2a1.6 1.6 0 0 0 3 0" />
+                                    <path d="m2.6 2.6 10.8 10.8" />
+                                  </>
+                                ) : (
+                                  <>
+                                    <path d="M8 2.2a4 4 0 0 0-4 4v3.2L2.6 11.6h10.8L12 9.4V6.2a4 4 0 0 0-4-4Z" />
+                                    <path d="M6.5 13.2a1.6 1.6 0 0 0 3 0" />
+                                  </>
+                                )}
+                              </svg>
                             </button>
                           </div>
                           {collapsed
