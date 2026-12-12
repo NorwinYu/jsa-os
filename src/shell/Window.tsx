@@ -186,7 +186,9 @@ export function WindowView({ win, title, language, wm, kernel, active, onDialogR
           width: previewRect.width,
           height: previewRect.height,
         }}
-      />
+      >
+        <span className="snap-preview-label">{tr(language, `snap.${snapZone ?? 'left'}`)}</span>
+      </div>
     ) : null}
     <div
       className={`wm-window${active ? ' is-active' : ''}${win.state === 'maximized' ? ' is-maximized' : ''}`}
