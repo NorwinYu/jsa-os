@@ -46,7 +46,9 @@ function App(): React.ReactElement {
         )}
       </div>
 
-      <footer className="dict-foot">{en ? 'Offline dictionary · 40 entries' : '离线词典 · 40 条'}</footer>
+      <footer className="dict-foot">
+        {en ? 'Offline dictionary' : '离线词典'} · {t('dict.count').replace('{n}', String(results.length))} / 40
+      </footer>
     </div>
   );
 }
