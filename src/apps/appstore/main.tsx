@@ -321,7 +321,14 @@ function App(): React.ReactElement {
         <div className="store-recommended">
           <div className="store-section">{t('store.online')}</div>
           <div className="store-recommended-row">
-            {remote.map((entry) => {
+            {remote
+              .filter((entry) => {
+                const installedApp = apps.find((app) => app.id === entry.id);
+                const installed = installedApp !== undefined && !missing.includes(entry.id);
+                // Installed and up to date: it already shows in the grid below.
+                return !installed || (installedApp !== undefined && compareVersions(entry.version, installedApp.version) > 0);
+              })
+              .map((entry) => {
               const installedApp = apps.find((app) => app.id === entry.id);
               const installed = installedApp !== undefined && !missing.includes(entry.id);
               const update = installed && installedApp !== undefined && compareVersions(entry.version, installedApp.version) > 0;
@@ -421,7 +428,13 @@ function App(): React.ReactElement {
                   </div>
                 </div>
               );
-            })}
+              })}
+              {remote.every((entry) => {
+                const installedApp = apps.find((app) => app.id === entry.id);
+                return installedApp !== undefined && !missing.includes(entry.id) && compareVersions(entry.version, installedApp.version) <= 0;
+              }) ? (
+                <div className="store-meta">{t('store.allUpToDate')}</div>
+              ) : null}
           </div>
         </div>
       ) : null}
