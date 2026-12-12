@@ -281,3 +281,25 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Cleared-screen restore bar */
+.term-cleared {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  font-size: 11px;
+  color: #9a9a9f;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.term-cleared-button {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  background: transparent;
+  color: #64d2ff;
+  font: inherit;
+  font-size: 10.5px;
+  padding: 1px 7px;
+  cursor: pointer;
+}

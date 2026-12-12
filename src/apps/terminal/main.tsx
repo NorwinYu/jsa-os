@@ -65,6 +65,9 @@ function parseAnsi(text: string): { segments: Segment[]; clear: boolean } {
 const EN = (): boolean => documentLanguage() === 'en';
 
 const TERM_EN: Record<string, string> = {
+  已清屏: 'Screen cleared',
+  行输出: 'lines',
+  显示之前的输出: 'Show previous output',
   环境变量: 'Environment',
   没有环境变量: 'No environment variables',
   点击变量名插入到命令行: 'Click a name to insert it',
@@ -349,6 +352,9 @@ function App() {
   const [topOpen, setTopOpen] = useState(false);
   const [topRows, setTopRows] = useState<{ pid: number; appId: string; state: string; cpuMs: number; memory: number }[]>([]);
   const [topAt, setTopAt] = useState(0);
+  const [cleared, setCleared] = useState<Line[] | null>(null);
+  const linesRef = useRef<Line[]>([]);
+  linesRef.current = lines;
 
   useEffect(() => {
     if (!topOpen) return;
@@ -583,6 +589,7 @@ function App() {
         return EN() ? `no entry for ${target}` : `没有 ${target} 的说明`;
       }
       case 'clear':
+        if (linesRef.current.length > 0) setCleared(linesRef.current);
         setLines([]);
         return '';
       case 'pwd':
@@ -1308,6 +1315,21 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
           </div>
         ))}
       </div>
+      {cleared && lines.length === 0 ? (
+        <div className="term-cleared">
+          <span>{tf('已清屏')} · {cleared.length} {tf('行输出')}</span>
+          <button
+            type="button"
+            className="term-cleared-button"
+            onClick={() => {
+              setLines(cleared);
+              setCleared(null);
+            }}
+          >
+            {tf('显示之前的输出')}
+          </button>
+        </div>
+      ) : null}
       {search ? (
         <div className="term-search">
           (reverse-i-search)`{input}':{' '}
