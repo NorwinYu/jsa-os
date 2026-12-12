@@ -70,8 +70,9 @@
 | 浏览器存储（localStorage/IndexedDB/cookie） | 0 处 |
 | 原生剪贴板、文件选择器、Worker、WebSocket、XHR | 0 处 |
 | 原生 `fetch` | 仅 `agent`（已从构建中排除）的自检按钮；其余网络都走 `sys.net.fetch` |
-| `navigator.storage.estimate` | 1 处：设置页「存储」显示浏览器配额（只读展示，不存数据） |
+| 浏览器存储配额（`navigator.storage`） | 0 处：设置页「存储」已改为读取虚拟磁盘 `sys.fs.statfs` |
 | `canvas` | 画图、预览、地图、终端：纯渲染（像素、图片、地图、字符网格） |
+| 宿主信息（`navigator.userAgent/platform/hardwareConcurrency`） | 设置「本机」里只读展示，已明确标注为「宿主平台 / 宿主 CPU 线程」 |
 | `AudioContext` | 音乐：WebAudio 合成音色（模拟系统没有音频设备调用） |
 
 ### 应用分类（30 个镜像）

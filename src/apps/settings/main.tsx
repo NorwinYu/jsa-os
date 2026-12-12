@@ -75,7 +75,6 @@ function App() {
   const language = settings?.language ?? documentLanguage();
   const appName = (app: AppInfo): string => (language === 'en' && app.nameEn ? app.nameEn : app.name);
   const t = (key: string): string => tr(language, key);
-  const [storage, setStorage] = useState<{ usage: number; quota: number } | 'unavailable' | null>(null);
   const [notice, setNotice] = useState('');
   const [newUser, setNewUser] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -122,16 +121,6 @@ function App() {
         setSettings(await sys.settings.get());
       } catch {
         setError(t('set.settingsError'));
-      }
-      try {
-        if (typeof navigator.storage?.estimate === 'function') {
-          const estimate = await navigator.storage.estimate();
-          setStorage({ usage: estimate.usage ?? 0, quota: estimate.quota ?? 0 });
-        } else {
-          setStorage('unavailable');
-        }
-      } catch {
-        setStorage('unavailable');
       }
 
       try {
@@ -343,7 +332,10 @@ function App() {
         <div className="row"><span>{t('set.system')}</span><span>JS Anything 0.1.0</span></div>
         <div className="row"><span>{t('set.app')}</span><span>{sys.appId} · {t('set.pid')} {sys.pid}</span></div>
         <div className="row"><span>{t('set.window')}</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
-        <div className="row"><span>{t('set.language')}</span><span>{navigator.language}</span></div>
+        <div className="row">
+          <span>{t('set.language')}</span>
+          <span>{settings?.language === 'en' ? 'English' : '中文'}</span>
+        </div>
       </section>
 
       <section id="sec-agent">
@@ -468,13 +460,7 @@ function App() {
         <div className="row"><span>{t('set.timezone')}</span><span>{timeZone}</span></div>
         <div className="row">
           <span>{t('set.storage')}</span>
-          <span>
-            {storage === null
-              ? t('set.loading')
-              : storage === 'unavailable'
-                ? t('set.unavailable')
-                : `${formatBytes(storage.usage)} / ${formatBytes(storage.quota)}`}
-          </span>
+          <span>{disk ? `${usedMb.toFixed(1)} MB / ${totalMb.toFixed(1)} MB` : t('set.loading')}</span>
         </div>
       </section>
 
