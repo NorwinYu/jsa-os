@@ -282,11 +282,12 @@ export async function installImages(
   let recordChanged = false;
 
   // Apps that used to ship but were removed from the index must go away, so an
-  // old profile cannot keep a retired image (and its Dock pin) forever.
+  // old profile cannot keep a retired image (and its Dock pin) forever. The
+  // sanity check avoids pruning everything when a half-written index is read.
   const shipped = new Set(index.images.map((image) => image.id));
+  const trustedIndex = index.images.length >= 10;
   for (const id of Object.keys(record)) {
-    if (shipped.has(id)) continue;
-    if (id !== 'agent') continue; // only retired built-ins we know about
+    if (!trustedIndex || shipped.has(id)) continue;
     try {
       const removeTree = async (target: string): Promise<void> => {
         const stat = await vfs.stat(null, target);

@@ -40,6 +40,7 @@ const GLYPHS = {
   imageviewer: '<path d="M24 15c-7 0-12 5-14 9 2 4 7 9 14 9s12-5 14-9c-2-4-7-9-14-9Z" fill="none" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="4" fill="#fff"/>',
   'pi-console': '<text x="24" y="32" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#fff">π</text>',
   'console-demo': '<path d="m14 18 8 6-8 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 30h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  automation: '<circle cx="24" cy="24" r="11" fill="none" stroke="#fff" stroke-width="3"/><path d="M24 16v8l5 3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M35 12a13 13 0 0 1 3 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
   hello: '<circle cx="24" cy="24" r="12" fill="none" stroke="#fff" stroke-width="3"/><circle cx="20" cy="21" r="1.8" fill="#fff"/><circle cx="28" cy="21" r="1.8" fill="#fff"/><path d="M19 27c1.6 2 3.4 3 5 3s3.4-1 5-3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
   pomodoro: '<circle cx="24" cy="26" r="10" fill="#fff"/><path d="M24 16c0-3 2-5 5-5-1 3-2 5-5 5Z" fill="#fff"/>',
   agent: '<text x="24" y="32" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#fff">π</text>',
@@ -53,7 +54,7 @@ const COLORS = {
   dictionary: '#a855f7', music: '#ec4899', weather: '#f59e0b', photos: '#8b5cf6',
   maps: '#22c55e', minesweeper: '#ef4444', game2048: '#f59e0b', terminal: '#111827',
   textedit: '#f8fafc', browser: '#0ea5e9', paint: '#f59e0b', imageviewer: '#10b981', 'pi-console': '#7c3aed',
-  'console-demo': '#111827', hello: '#6366f1', pomodoro: '#ef4444', agent: '#7c3aed',
+  'console-demo': '#111827', hello: '#6366f1', pomodoro: '#ef4444', agent: '#7c3aed', automation: '#5e5ce6',
 };
 
 const INK = { textedit: '#334155' };
