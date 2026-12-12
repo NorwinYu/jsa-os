@@ -56,6 +56,10 @@ const NAV: { title: string; items: { id: string; label: string }[] }[] = [
     title: 'set.grpAgent',
     items: [{ id: 'agent', label: 'agent.title' }],
   },
+  {
+    title: 'set.grpDeveloper',
+    items: [{ id: 'developer', label: 'set.developer' }],
+  },
 ];
 
 function App() {
@@ -63,6 +67,7 @@ function App() {
   const settingsRef = useRef<HTMLDivElement | null>(null);
   const [disk, setDisk] = useState<StatFs | null>(null);
   const [memory, setMemory] = useState<{ used: number; totalLimit: number; perProcessLimit: number } | null>(null);
+  const [appCount, setAppCount] = useState(0);
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [pinDraft, setPinDraft] = useState('');
@@ -113,6 +118,11 @@ function App() {
 
   useEffect(() => {
     void (async () => {
+      try {
+        setAppCount((await sys.images.list()).length);
+      } catch {
+        // The app list is informational only.
+      }
       try {
         setMemory(await sys.memory.get());
       } catch {
@@ -342,6 +352,18 @@ function App() {
           <span>{t('set.language')}</span>
           <span>{settings?.language === 'en' ? 'English' : '中文'}</span>
         </div>
+        <div className="row">
+          <span>{t('set.appCount')}</span>
+          <span>{appCount}</span>
+        </div>
+        <div className="row">
+          <span>{t('set.userCount')}</span>
+          <span>{settings?.users.length ?? 1}</span>
+        </div>
+      </section>
+
+      <section id="sec-developer">
+        <h2>{t('set.developer')}</h2>
         <div className="row">
           <span>{t('set.memory')}</span>
           <span>{memory ? `${formatBytes(memory.used)} / ${formatBytes(memory.totalLimit)}` : '…'}</span>
