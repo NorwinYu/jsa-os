@@ -89,11 +89,11 @@
 | 工具调用（读写文件、列目录等） | ✅ | ✅ 同一套 `TOOL_SPECS` / `runTool` |
 | 流式输出 | ✅ | ✅ |
 | 切换模型 | `/model`、下拉框 | `/model <name>` |
-| 切换 provider | 下拉框（mock / pi / pi-openai / pi-deepseek / openai） | `/provider mock\|openai`（真实模型走 OpenAI 兼容端点） |
+| 切换 provider | 下拉框（mock / pi / pi-openai / pi-deepseek / openai） | ✅ `/provider mock\|pi\|pi-openai\|pi-deepseek\|openai`，写回 `/home/.agent.json` |
 | 清屏 / 新会话 | `/clear`、`/new` | ✅ `/clear`、`/new` |
 | 多会话列表 / 恢复 | `/sessions`、`/resume` | ✅ 会话存 `/home/.pi-sessions/<id>.json`，`/sessions` 列出、`/resume <id 前缀>` 恢复 |
 | 工具清单 | `/tools` | ✅ `/tools` |
-| 自检 | 按钮 | ❌ 仍缺 |
+| 自检 | 按钮 | ❌ 仍缺（其余能力已对齐） |
 | 完成后通知 | ✅ | ✅ `sys.notify` |
 
 实测（2026-12-12，开发实例）：终端输入 `pi` → 横幅 `pi · pi-deepseek · deepseek-flash`；

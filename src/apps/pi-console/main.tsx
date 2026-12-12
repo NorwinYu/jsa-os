@@ -6,7 +6,10 @@ import { createOpenAiProvider } from '../agent/lib/openai';
 import type { ModelProvider } from '../agent/lib/types';
 import { runAgent } from '../agent/lib/loop';
 import { TOOL_SPECS, runTool } from '../agent/lib/tools';
-import { listSessions, newSessionId, saveSession, type Session } from '../agent/lib/sessions';
+import { listSessions, newSessionId, saveSession } from '../agent/lib/sessions';
+import { installFetchBridge } from '../agent/lib/net-bridge';
+import { createPiProvider } from '../agent/lib/pi-provider';
+import { createPiOpenAiProvider } from '../agent/lib/pi-openai';
 
 // `pi` as a console program: it owns a tty, so the terminal can run it inline.
 const ttyId = Number(sys.args[0] ?? '-1');
@@ -36,23 +39,27 @@ interface AgentConfig {
   apiKey?: string;
 }
 
-const loadProvider = async (): Promise<{ provider: ModelProvider; label: string }> => {
+const loadProvider = async (): Promise<{
+  provider: ModelProvider;
+  label: string;
+  kind: ProviderKind;
+  model: string;
+  config: AgentConfig | null;
+}> => {
   try {
     const text = await sys.fs.readText('/home/.agent.json');
     const config = JSON.parse(text) as AgentConfig;
-    if (config.apiKey && config.provider !== 'mock') {
-      const provider = createOpenAiProvider({
-        baseUrl: config.baseUrl || 'https://api.deepseek.com',
-        model: config.model || 'deepseek-flash',
-        apiKey: config.apiKey,
-      });
-      return { provider, label: `${config.provider} · ${config.model}` };
+    const kind: ProviderKind =
+      config.provider && (KINDS as string[]).includes(config.provider) ? (config.provider as ProviderKind) : 'openai';
+    const provider = config.apiKey || kind === 'mock' || kind === 'pi' ? providerFor(kind, config) : null;
+    if (provider) {
+      return { provider, label: provider.label ?? kind, kind, model: config.model ?? '', config };
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (!message.includes('ENOENT')) await write(dim(`[config] 读取失败：${message}`));
   }
-  return { provider: createMockProvider(), label: t('agent.mockHint') };
+  return { provider: createMockProvider(), label: t('agent.mockHint'), kind: 'mock', model: '', config: null };
 };
 
 const write = async (text: string): Promise<void> => {
@@ -130,37 +137,50 @@ const runTask = async (task: string): Promise<void> => {
   void sys.notify(t('notify.taskDone'), (summary.split('\n')[0] ?? '').slice(0, 80)).catch(() => undefined);
 };
 
+type ProviderKind = 'mock' | 'openai' | 'pi' | 'pi-openai' | 'pi-deepseek';
+
+const KINDS: ProviderKind[] = ['mock', 'openai', 'pi', 'pi-openai', 'pi-deepseek'];
+
 const agent = {
   provider: createMockProvider() as ModelProvider,
   label: '本地演示模型',
-  kind: 'mock' as 'mock' | 'openai',
+  kind: 'mock' as ProviderKind,
   model: '',
   config: null as AgentConfig | null,
 };
 
-const makeRealProvider = (config: AgentConfig): ModelProvider =>
-  createOpenAiProvider({
-    baseUrl: config.baseUrl || 'https://api.deepseek.com',
-    model: config.model || 'deepseek-flash',
-    apiKey: config.apiKey ?? '',
-  });
-
-const switchProvider = async (kind: 'mock' | 'openai', model?: string): Promise<string> => {
-  if (kind === 'mock') {
-    agent.provider = createMockProvider();
-    agent.kind = 'mock';
-    agent.label = t('agent.mockHint');
-    return `${t('agent.currentProvider')}: mock`;
+const providerFor = (kind: ProviderKind, config: AgentConfig): ModelProvider | null => {
+  switch (kind) {
+    case 'mock':
+      return createMockProvider();
+    case 'pi':
+      return createPiProvider();
+    case 'pi-openai':
+      return config.apiKey ? createPiOpenAiProvider({ model: config.model || 'gpt-4o-mini', apiKey: config.apiKey, vendor: 'openai' }) : null;
+    case 'pi-deepseek':
+      return config.apiKey ? createPiOpenAiProvider({ model: config.model || 'deepseek-flash', apiKey: config.apiKey, vendor: 'deepseek' }) : null;
+    default:
+      return config.apiKey
+        ? createOpenAiProvider({
+            baseUrl: config.baseUrl || 'https://api.deepseek.com',
+            model: config.model || 'deepseek-flash',
+            apiKey: config.apiKey,
+          })
+        : null;
   }
-  const config = agent.config;
-  if (!config?.apiKey) return 'No API key saved: open Settings → Agent first.';
-  const next = { ...config, model: model ?? config.model ?? 'deepseek-flash' };
-  agent.config = next;
-  agent.provider = makeRealProvider(next);
-  agent.kind = 'openai';
-  agent.model = next.model;
-  agent.label = `openai · ${next.model}`;
-  return `${t('agent.currentProvider')}: openai · ${next.model}`;
+};
+
+const applyKind = (kind: ProviderKind, model?: string): string => {
+  const config: AgentConfig = { ...(agent.config ?? {}), provider: kind, model: model ?? agent.model ?? '' };
+  const provider = providerFor(kind, config);
+  if (!provider) return t('agent.needKey');
+  agent.provider = provider;
+  agent.kind = kind;
+  agent.model = config.model ?? '';
+  agent.config = config;
+  agent.label = provider.label ?? kind;
+  void sys.fs.writeText('/home/.agent.json', JSON.stringify(config, null, 2)).catch(() => undefined);
+  return `${t('agent.currentProvider')}: ${kind}${agent.model ? ' · ' + agent.model : ''}`;
 };
 
 const handleCommand = async (line: string): Promise<boolean> => {
@@ -192,8 +212,7 @@ const handleCommand = async (line: string): Promise<boolean> => {
         await write(`${t('agent.currentModel')}: ${agent.model || '(mock)'}`);
         return true;
       }
-      const message = await switchProvider('openai', argument);
-      await write(message);
+      await write(applyKind(agent.kind, argument));
       await drawHeader();
       return true;
     }
@@ -202,12 +221,11 @@ const handleCommand = async (line: string): Promise<boolean> => {
         await write(`${t('agent.currentProvider')}: ${agent.kind}`);
         return true;
       }
-      if (argument !== 'mock' && argument !== 'openai') {
-        await write('provider must be mock or openai');
+      if (!(KINDS as string[]).includes(argument)) {
+        await write(`provider must be one of: ${KINDS.join(' | ')}`);
         return true;
       }
-      const message = await switchProvider(argument);
-      await write(message);
+      await write(applyKind(argument as ProviderKind));
       await drawHeader();
       return true;
     }
@@ -282,6 +300,7 @@ const main = async (): Promise<void> => {
 };
 
 const runMain = async (): Promise<void> => {
+  installFetchBridge({ fetch: (options) => sys.net.fetch(options) });
   try {
     const sessions = await listSessions();
     const latest = sessions[0];
@@ -300,6 +319,9 @@ const runMain = async (): Promise<void> => {
   const loaded = await loadProvider();
   agent.provider = loaded.provider;
   agent.label = loaded.label;
+  agent.kind = loaded.kind;
+  agent.model = loaded.model;
+  agent.config = loaded.config;
   const size = await sys.tty.size(ttyId);
   await sys.tty.write(ttyId, '\u001b[2J');
   await sys.tty.write(ttyId, `\u001b[2;${size.rows}r\u001b[2;1H`);
