@@ -112,6 +112,7 @@ function App(): React.ReactElement {
   const [installPath, setInstallPath] = useState('/home/demo-app');
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [remoteUrl, setRemoteUrl] = useState('');
+  const [query, setQuery] = useState('');
   const [remote, setRemote] = useState<CatalogEntry[]>([]);
   const [remotePublicKey, setRemotePublicKey] = useState<JsonWebKey | null>(null);
   const [remoteBusy, setRemoteBusy] = useState(false);
@@ -346,7 +347,9 @@ function App(): React.ReactElement {
         </button>
       </header>
 
-      {catalog.some((entry) => missing.includes(entry.id)) ? (
+      {catalog.some(
+        (entry) => missing.includes(entry.id) && !remote.some((item) => item.id === entry.id),
+      ) ? (
         <div className="store-recommended">
           <div className="store-section">{t('store.recommended')}</div>
           <div className="store-recommended-row">
@@ -487,42 +490,56 @@ function App(): React.ReactElement {
           </div>
         </div>
       ) : null}
-      <div className="store-grid">
-        {CATEGORY_ORDER.flatMap((category) => {
-          const group = apps.filter(
-            (app) => !DEMO_APPS.has(app.id) && (CATEGORY_OF[app.id] ?? 'system') === category,
-          );
-          if (group.length === 0) return [];
-          return [
-            <div key={`cat-${category}`} className="store-section store-cat">
-              {t(CATEGORY_LABEL[category])}
-            </div>,
-            ...group.map((app) => {
-          const inDock = dock.includes(app.id);
-          const name = language === 'en' && app.nameEn ? app.nameEn : app.name;
-          return (
-            <div key={app.id} className="store-card">
-              <div className="store-name">{name}</div>
-              <div className="store-meta">
-                {app.id} · {app.version} · {formatSize(sizes[app.id] ?? 0)}
-              </div>
-              <div className="store-actions">
-                <button type="button" className="store-button" onClick={() => void open(app.id)}>
-                  {t('store.open')}
-                </button>
-                <button type="button" className="store-button" onClick={() => void toggleDock(app.id)}>
-                  {inDock ? t('store.removeFromDock') : t('store.addToDock')}
-                </button>
-                <button type="button" className="store-button" onClick={() => void removeApp(app)}>
-                  {t('store.uninstall')}
-                </button>
-              </div>
-              </div>
-            );
-            }),
-          ];
-        })}
+      <div className="store-query-row">
+        <input
+          className="store-query"
+          value={query}
+          placeholder={t('store.searchPlaceholder')}
+          onChange={(event) => setQuery(event.target.value)}
+        />
       </div>
+      {CATEGORY_ORDER.flatMap((category) => {
+        const needle = query.trim().toLowerCase();
+        const group = apps.filter(
+          (app) =>
+            !DEMO_APPS.has(app.id) &&
+            (CATEGORY_OF[app.id] ?? 'system') === category &&
+            (needle === '' ||
+              app.id.toLowerCase().includes(needle) ||
+              (language === 'en' ? (app.nameEn ?? app.name) : app.name).toLowerCase().includes(needle)),
+        );
+        if (group.length === 0) return [];
+        return [
+          <div key={`cat-${category}`} className="store-section store-cat">
+            {t(CATEGORY_LABEL[category])}
+          </div>,
+          <div key={`grid-${category}`} className="store-grid">
+            {group.map((app) => {
+              const inDock = dock.includes(app.id);
+              const name = language === 'en' && app.nameEn ? app.nameEn : app.name;
+              return (
+                <div key={app.id} className="store-card">
+                  <div className="store-name">{name}</div>
+                  <div className="store-meta">
+                    {app.id} · {app.version} · {formatSize(sizes[app.id] ?? 0)}
+                  </div>
+                  <div className="store-actions">
+                    <button type="button" className="store-button" onClick={() => void open(app.id)}>
+                      {t('store.open')}
+                    </button>
+                    <button type="button" className="store-button" onClick={() => void toggleDock(app.id)}>
+                      {inDock ? t('store.removeFromDock') : t('store.addToDock')}
+                    </button>
+                    <button type="button" className="store-button" onClick={() => void removeApp(app)}>
+                      {t('store.uninstall')}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>,
+        ];
+      })}
 
       <footer className="store-foot">{notice || t('store.hint')}</footer>
     </div>

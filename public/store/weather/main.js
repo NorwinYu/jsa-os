@@ -9562,6 +9562,7 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"pomo.breakHint": ["休息 5 分钟吧。", "Take a 5 minute break."],
 	"pomo.breakDone": ["休息结束", "Break finished"],
 	"pomo.focusHint": ["开始下一个番茄。", "Start the next pomodoro."],
+	"store.searchPlaceholder": ["搜索已安装应用", "Search installed apps"],
 	"store.catTools": ["工具", "Tools"],
 	"store.catProductivity": ["效率", "Productivity"],
 	"store.catMedia": ["媒体", "Media"],
