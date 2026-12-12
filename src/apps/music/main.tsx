@@ -52,6 +52,35 @@ function App(): React.ReactElement {
   const [volume, setVolume] = useState(0.35);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<'off' | 'all' | 'one'>('off');
+  const prefsLoaded = useRef(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.music.json')) as Partial<{
+          volume: number;
+          shuffle: boolean;
+          repeat: 'off' | 'all' | 'one';
+          trackId: string;
+        }>;
+        if (typeof raw.volume === 'number' && Number.isFinite(raw.volume)) setVolume(Math.min(1, Math.max(0, raw.volume)));
+        if (typeof raw.shuffle === 'boolean') setShuffle(raw.shuffle);
+        if (raw.repeat === 'off' || raw.repeat === 'all' || raw.repeat === 'one') setRepeat(raw.repeat);
+        if (typeof raw.trackId === 'string' && TRACKS.some((track) => track.id === raw.trackId)) setTrackId(raw.trackId);
+      } catch {
+        // First run: defaults are fine.
+      } finally {
+        prefsLoaded.current = true;
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!prefsLoaded.current) return;
+    void sys.fs
+      .writeText('/home/.music.json', JSON.stringify({ volume, shuffle, repeat, trackId }, null, 2))
+      .catch(() => undefined);
+  }, [volume, shuffle, repeat, trackId]);
   const timerRef = useRef<number | null>(null);
 
   const track = TRACKS.find((item) => item.id === trackId) ?? TRACKS[0]!;
