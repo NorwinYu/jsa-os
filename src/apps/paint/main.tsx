@@ -5,7 +5,7 @@ import { path, sys, SysError } from '@js-anything/sdk';
 import { IMAGE_EXTENSIONS, imageMime } from '../../shared/image-utils';
 import './style.css';
 
-type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker' | 'text';
+type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker' | 'text' | 'select';
 
 const t = (key: string): string => tr(documentLanguage(), key);
 
@@ -18,6 +18,7 @@ const TOOLS: { id: Tool; label: string }[] = [
   { id: 'fill', label: 'paint.fill' },
   { id: 'picker', label: 'paint.picker' },
   { id: 'text', label: 'paint.text' },
+  { id: 'select', label: 'paint.select' },
 ];
 
 /** Toolbar glyphs drawn as SVG so they stay crisp at any size. */
@@ -53,6 +54,14 @@ function ToolIcon({ tool }: { tool: Tool }) {
     return (
       <svg {...common}>
         <path d="M3 13 13 3" />
+      </svg>
+    );
+  }
+  if (tool === 'select') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="3.5" width="10" height="9" rx="1" strokeDasharray="2 2" />
+        <path d="M3 8h1.4M6.3 8h1.4M9.6 8h1.4M12 8h1" strokeWidth="0.9" />
       </svg>
     );
   }
@@ -122,7 +131,15 @@ interface Point {
 
 type Drawing =
   | { mode: 'freehand'; last: Point }
-  | { mode: 'shape'; tool: 'line' | 'rect' | 'ellipse'; start: Point; end: Point };
+  | { mode: 'shape'; tool: 'line' | 'rect' | 'ellipse'; start: Point; end: Point }
+  | { mode: 'select'; start: Point; end: Point };
+
+interface Selection {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 function App() {
   const [tool, setTool] = useState<Tool>('brush');
@@ -139,6 +156,9 @@ function App() {
   const [canvasSize, setCanvasSize] = useState(DEFAULT_SIZE);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const selectionRef = useRef<Selection | null>(null);
+  selectionRef.current = selection;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
@@ -426,7 +446,11 @@ function App() {
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     if (event.button !== 0) return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Synthetic or already-released pointers cannot be captured; drawing still works.
+    }
     const point = pointFrom(event);
     const active = toolRef.current;
 
@@ -448,6 +472,11 @@ function App() {
     }
     if (active === 'fill') {
       floodFill(point);
+      return;
+    }
+    if (active === 'select') {
+      drawingRef.current = { mode: 'select', start: point, end: point };
+      setSelection({ x: point.x, y: point.y, w: 0, h: 0 });
       return;
     }
     if (active === 'brush' || active === 'eraser') {
@@ -472,6 +501,19 @@ function App() {
       return;
     }
 
+    if (drawing.mode === 'select') {
+      drawing.end = point;
+      const canvas = canvasRef.current;
+      const maxW = canvas?.width ?? 0;
+      const maxH = canvas?.height ?? 0;
+      const x = Math.max(0, Math.min(maxW, Math.min(drawing.start.x, point.x)));
+      const y = Math.max(0, Math.min(maxH, Math.min(drawing.start.y, point.y)));
+      const w = Math.max(0, Math.min(maxW, Math.max(drawing.start.x, point.x)) - x);
+      const h = Math.max(0, Math.min(maxH, Math.max(drawing.start.y, point.y)) - y);
+      setSelection({ x, y, w, h });
+      return;
+    }
+
     drawing.end = point;
     const context = previewCtx();
     if (!context) return;
@@ -484,7 +526,19 @@ function App() {
   const finishStroke = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     const drawing = drawingRef.current;
     drawingRef.current = null;
-    if (!drawing || drawing.mode !== 'shape') return;
+    if (!drawing) return;
+    if (drawing.mode === 'select') {
+      const canvas = canvasRef.current;
+      const maxW = canvas?.width ?? 0;
+      const maxH = canvas?.height ?? 0;
+      const x = Math.max(0, Math.min(maxW, Math.min(drawing.start.x, drawing.end.x)));
+      const y = Math.max(0, Math.min(maxH, Math.min(drawing.start.y, drawing.end.y)));
+      const w = Math.min(maxW, Math.max(drawing.start.x, drawing.end.x)) - x;
+      const h = Math.min(maxH, Math.max(drawing.start.y, drawing.end.y)) - y;
+      setSelection(w >= 2 && h >= 2 ? { x, y, w, h } : null);
+      return;
+    }
+    if (drawing.mode !== 'shape') return;
 
     const end = constrain(drawing.start, drawing.end, drawing.tool, event.shiftKey);
     clearPreview();
@@ -572,6 +626,21 @@ function App() {
       if (choice !== 1) return;
     }
     resizeCanvas(w, h);
+    setDirty(true);
+  };
+
+  const cropToSelection = (): void => {
+    const sel = selection;
+    const canvas = canvasRef.current;
+    if (!sel || !canvas || sel.w < 2 || sel.h < 2) return;
+    const context = mainCtx();
+    if (!context) return;
+    const data = context.getImageData(Math.round(sel.x), Math.round(sel.y), Math.round(sel.w), Math.round(sel.h));
+    pushUndo();
+    resizeCanvas(Math.round(sel.w), Math.round(sel.h));
+    const next = mainCtx();
+    if (next) next.putImageData(data, 0, 0);
+    setSelection(null);
     setDirty(true);
   };
 
@@ -711,6 +780,16 @@ function App() {
             {t('paint.apply')}
           </button>
         </span>
+        {selection && selection.w >= 2 && selection.h >= 2 ? (
+          <>
+            <button type="button" className="pt-button" onClick={cropToSelection}>
+              {t('paint.crop')} {Math.round(selection.w)}×{Math.round(selection.h)}
+            </button>
+            <button type="button" className="pt-button" onClick={() => setSelection(null)}>
+              {t('paint.clearSelection')}
+            </button>
+          </>
+        ) : null}
         <span className="pt-sep" />
         <button
           type="button"
@@ -859,6 +938,12 @@ function App() {
                 onBlur={() => {
                   if (textEditRef.current) commitText(textEditRef.current.value);
                 }}
+              />
+            ) : null}
+            {selection ? (
+              <div
+                className="pt-selection"
+                style={{ left: selection.x, top: selection.y, width: selection.w, height: selection.h }}
               />
             ) : null}
             <canvas

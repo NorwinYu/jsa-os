@@ -367,3 +367,12 @@ body {
 .pt-resize {
   flex: none;
 }
+
+/* Marquee selection */
+.pt-selection {
+  position: absolute;
+  border: 1.5px dashed #0a84ff;
+  background: rgba(10, 132, 255, 0.08);
+  pointer-events: none;
+  z-index: 3;
+}
