@@ -41,6 +41,8 @@ function App() {
   const [findText, setFindText] = useState('');
   const [replaceText, setReplaceText] = useState('');
   const [matchIndex, setMatchIndex] = useState(0);
+  const [matchCase, setMatchCase] = useState(false);
+  const [wholeWord, setWholeWord] = useState(false);
   const findRef = useRef<HTMLInputElement>(null);
 
   const valueRef = useRef(value);
@@ -69,14 +71,19 @@ function App() {
 
   const matches = useMemo(() => {
     if (findText === '') return [];
+    const haystack = matchCase ? value : value.toLowerCase();
+    const needle = matchCase ? findText : findText.toLowerCase();
+    const isWord = (char: string | undefined): boolean => char !== undefined && /[A-Za-z0-9_]/.test(char);
     const found: number[] = [];
-    let at = value.indexOf(findText);
+    let at = haystack.indexOf(needle);
     while (at >= 0) {
-      found.push(at);
-      at = value.indexOf(findText, at + findText.length);
+      const before = haystack[at - 1];
+      const after = haystack[at + needle.length];
+      if (!wholeWord || (!isWord(before) && !isWord(after))) found.push(at);
+      at = haystack.indexOf(needle, at + Math.max(1, needle.length));
     }
     return found;
-  }, [value, findText]);
+  }, [value, findText, matchCase, wholeWord]);
 
   const activeMatch = matches.length === 0 ? -1 : Math.min(matchIndex, matches.length - 1);
 
@@ -117,7 +124,9 @@ function App() {
 
   const replaceAll = (): void => {
     if (findText === '') return;
-    setValue(value.split(findText).join(replaceText));
+    const escaped = findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(wholeWord ? `\\b${escaped}\\b` : escaped, matchCase ? 'g' : 'gi');
+    setValue(value.replace(pattern, replaceText));
     setDirty(true);
     setMatchIndex(0);
   };
@@ -367,6 +376,30 @@ function App() {
                 }
               }}
             />
+            <button
+              type="button"
+              className={`te-find-button te-find-flag${matchCase ? ' is-on' : ''}`}
+              title={t('te.matchCase')}
+              aria-pressed={matchCase}
+              onClick={() => {
+                setMatchCase((on) => !on);
+                setMatchIndex(0);
+              }}
+            >
+              Aa
+            </button>
+            <button
+              type="button"
+              className={`te-find-button te-find-flag${wholeWord ? ' is-on' : ''}`}
+              title={t('te.wholeWord')}
+              aria-pressed={wholeWord}
+              onClick={() => {
+                setWholeWord((on) => !on);
+                setMatchIndex(0);
+              }}
+            >
+              ab
+            </button>
             <span className="te-find-count">
               {findText === '' ? '' : `${matches.length === 0 ? 0 : activeMatch + 1}/${matches.length}`}
             </span>
