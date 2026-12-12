@@ -9861,6 +9861,7 @@ var x = {
 	"cal.nextMonth": ["下个月", "Next month"],
 	"cal.prevWeek": ["上一周", "Previous week"],
 	"cal.nextWeek": ["下一周", "Next week"],
+	"cal.items": ["项日程", "items"],
 	"cal.noEvents": ["这一天没有日程", "No events on this day"],
 	"cal.addPlaceholder": ["添加日程，回车确认", "Add an event, press Enter"],
 	"cal.time": ["时间（可选）", "Time (optional)"],

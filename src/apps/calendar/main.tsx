@@ -371,20 +371,30 @@ function App() {
         </div>
       ) : (
       <div className="cal-grid">
-        {days.map(({ date, other, today, selected: isSelected }) => (
-          <button
-            key={date.toISOString()}
-            type="button"
-            className={`cal-day${other ? ' is-other' : ''}${today ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}`}
-            onClick={() => setSelected(date)}
-          >
-            {date.getDate()}
-            {(events[dateKey(date)] ?? []).length > 0 ||
-            reminders.some((reminder) => dateKey(new Date(reminder.at)) === dateKey(date)) ? (
-              <span className="cal-dot" />
-            ) : null}
-          </button>
-        ))}
+        {days.map(({ date, other, today, selected: isSelected }) => {
+          const key = dateKey(date);
+          const count =
+            (events[key] ?? []).length + reminders.filter((reminder) => dateKey(new Date(reminder.at)) === key).length;
+          return (
+            <button
+              key={date.toISOString()}
+              type="button"
+              className={`cal-day${other ? ' is-other' : ''}${today ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}${count >= 4 ? ' is-busy' : ''}`}
+              onClick={() => setSelected(date)}
+              title={count > 0 ? `${count} ${t('cal.items')}` : undefined}
+            >
+              {date.getDate()}
+              {count > 0 ? (
+                <span className="cal-dots">
+                  {Array.from({ length: Math.min(count, 3) }, (_, index) => (
+                    <span key={index} className="cal-dot" />
+                  ))}
+                  {count > 3 ? <span className="cal-more">+{count - 3}</span> : null}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
       )}
 
