@@ -516,14 +516,22 @@ export class Kernel {
   }
 
   /** `notify`: an app tells the desktop to show a notification. */
+  /** Recent notifications per app, used to keep repetitive messages out. */
+  private readonly notifyRecent = new Map<string, { at: number; key: string }[]>();
+
   notify(pid: number, title: string, body: string): void {
     const proc = this.procs.get(pid);
-    this.bus.emit('notify', pid, {
-      appId: proc?.appId ?? 'system',
-      title,
-      body,
-      at: Date.now(),
-    });
+    const appId = proc?.appId ?? 'system';
+    const now = Date.now();
+    const recent = (this.notifyRecent.get(appId) ?? []).filter((entry) => now - entry.at < 60_000);
+    const key = `${title}\u0000${body}`;
+    // An identical message within a minute is almost always a duplicate.
+    if (recent.some((entry) => entry.key === key)) return;
+    // Cap noisy apps at four messages per minute; the rest stay silent.
+    if (recent.length >= 4) return;
+    recent.push({ at: now, key });
+    this.notifyRecent.set(appId, recent);
+    this.bus.emit('notify', pid, { appId, title, body, at: now });
   }
 
   /**

@@ -79,6 +79,7 @@ const saveHistory = async (): Promise<void> => {
 };
 
 const runTask = async (task: string): Promise<void> => {
+  const startedAt = Date.now();
   history.push({ role: 'user', content: task });
   const assistantTexts: string[] = [];
   await drawHeader();
@@ -131,8 +132,11 @@ const runTask = async (task: string): Promise<void> => {
   await drawHeader();
   await saveHistory();
   await persistSession();
-  const summary = assistantTexts[assistantTexts.length - 1] ?? '';
-  void sys.notify(t('notify.taskDone'), (summary.split('\n')[0] ?? '').slice(0, 80)).catch(() => undefined);
+  // Short answers are already on screen; only ping for work that took a while.
+  if (Date.now() - startedAt > 6000) {
+    const summary = assistantTexts[assistantTexts.length - 1] ?? '';
+    void sys.notify(t('notify.taskDone'), (summary.split('\n')[0] ?? '').slice(0, 80)).catch(() => undefined);
+  }
 };
 
 type ProviderKind = 'mock' | 'deepseek';

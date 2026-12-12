@@ -158,6 +158,17 @@ describe('Kernel', () => {
     expect(steps).toEqual(['devices', 'shell.start']);
   });
 
+  it('keeps repetitive notifications out and caps noisy apps', () => {
+    const seen: unknown[] = [];
+    kernel.bus.subscribe((event) => {
+      if (event.type === 'notify') seen.push(event.data);
+    });
+    for (let i = 0; i < 10; i += 1) kernel.notify(0, '重复', 'same');
+    for (let i = 0; i < 8; i += 1) kernel.notify(0, `不同 ${i}`, 'body');
+    // First identical message passes, one more distinct fits the four-per-minute cap.
+    expect(seen).toHaveLength(4);
+  });
+
   it('spawns a process, creates its window and reports ready', async () => {
     const pid = await kernel.spawn('hello', [], 0);
     expect(pid).toBe(1);
