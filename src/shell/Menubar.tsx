@@ -271,14 +271,22 @@ export function Menubar({
           <Icon name="clipboard" />
           {clipboardCount > 0 ? <span className="menubar-count">{clipboardCount}</span> : null}
         </button>
-        <button
-          type="button"
-          className="menubar-desktop"
-          onClick={onSwitchDesktop}
-          title={tr(language, 'desktop.switch')}
-        >
-          {tr(language, 'desktop.label').replace('{n}', String(desktop))}
-        </button>
+        <div className="menubar-desktops">
+          {Array.from({ length: 3 }, (_, index) => index + 1).map((number) => {
+            const windows = shell.wm.getState().windows.filter((win) => win.desktop === number).length;
+            return (
+              <button
+                key={number}
+                type="button"
+                className={`menubar-desktop-dot${number === desktop ? ' is-active' : ''}`}
+                title={`${tr(language, 'desktop.label').replace('{n}', String(number))} · ${windows} 个窗口`}
+                onClick={() => shell.wm.switchDesktop(number)}
+              >
+                {number}
+              </button>
+            );
+          })}
+        </div>
         <button
           type="button"
           className="menubar-search"
