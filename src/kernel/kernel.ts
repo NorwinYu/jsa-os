@@ -100,7 +100,14 @@ export class Kernel {
   readonly audio = new AudioDevice();
   /** Observable device counters for the inspector. */
   readonly netStats = { requests: 0, blocked: 0, errors: 0, bytes: 0, lastStatus: 0, lastUrl: '' };
-  readonly audioStats = { tones: 0, stops: 0 };
+  readonly audioStats = { tones: 0, stops: 0, recent: [] as number[] };
+  /** Recent net requests for the inspector (newest last). */
+  readonly netLog: { at: number; appId: string; url: string; status: number; bytes: number; error: string }[] = [];
+
+  private logNet(entry: { appId: string; url: string; status: number; bytes: number; error: string }): void {
+    this.netLog.push({ at: Date.now(), ...entry });
+    if (this.netLog.length > 60) this.netLog.splice(0, this.netLog.length - 60);
+  }
   private settingsValue: Settings = { ...DEFAULT_SETTINGS, windows: {} };
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -538,6 +545,8 @@ export class Kernel {
     const type = typeof tone.type === 'string' ? tone.type : 'sine';
     if (!['sine', 'square', 'sawtooth', 'triangle'].includes(type)) throw new SysError('EINVAL', 'bad type');
     this.audioStats.tones += 1;
+    this.audioStats.recent.push(Math.round(frequency));
+    if (this.audioStats.recent.length > 48) this.audioStats.recent.splice(0, this.audioStats.recent.length - 48);
     const played = this.audio.play({
       frequency,
       durationMs,
@@ -587,6 +596,7 @@ export class Kernel {
     const allowed = proc.manifest.permissions?.net ?? [];
     if (!isAllowedUrl(allowed, request.url)) {
       this.netStats.blocked += 1;
+      this.logNet({ appId: proc.appId, url: request.url, status: 0, bytes: 0, error: 'blocked' });
       throw new SysError('EACCES', `net access to ${request.url} is not permitted`);
     }
     this.netStats.requests += 1;
@@ -636,6 +646,7 @@ export class Kernel {
       clearTimeout(timer);
       if (text.length > limit) throw new SysError('EINVAL', 'response too large');
       this.netStats.bytes += text.length;
+      this.logNet({ appId: proc.appId, url: request.url, status: response.status, bytes: text.length, error: '' });
       return { id, status: response.status, headers: responseHeaders, body: text };
     } catch (err) {
       this.netAborts.delete(id);
@@ -645,6 +656,7 @@ export class Kernel {
         throw err;
       }
       this.netStats.errors += 1;
+      this.logNet({ appId: proc.appId, url: request.url, status: 0, bytes: 0, error: err instanceof Error ? err.message : String(err) });
       throw new SysError('EIO', `network request failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }

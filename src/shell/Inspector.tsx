@@ -230,6 +230,46 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
             {cache ? `${cache.hits} 命中 / ${cache.misses} 未命中 · 脏块 ${cache.dirty}` : '—'}
           </b>
         </div>
+        <div className="insp-wave" title="最近播放的音符频率">
+          {kernel.audioStats.recent.length === 0 ? (
+            <span className="insp-note">还没有音频</span>
+          ) : (
+            kernel.audioStats.recent.map((frequency, position) => (
+              <i
+                key={`${position}-${frequency}`}
+                style={{ height: `${Math.max(8, Math.min(100, ((frequency - 200) / 900) * 100))}%` }}
+              />
+            ))
+          )}
+        </div>
+        <table className="insp-table insp-net">
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>应用</th>
+              <th>主机</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            {kernel.netLog.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="insp-empty">还没有网络请求</td>
+              </tr>
+            ) : (
+              kernel.netLog.slice(-5).map((entry, position) => (
+                <tr key={`${entry.at}-${position}`}>
+                  <td>{new Date(entry.at).toLocaleTimeString('zh-CN', { hour12: false })}</td>
+                  <td>{entry.appId}</td>
+                  <td className="insp-host">{hostOf(entry.url)}</td>
+                  <td className={entry.error ? 'insp-bad' : ''}>
+                    {entry.error ? entry.error.slice(0, 12) : `${entry.status} · ${formatBytes(entry.bytes)}`}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </section>
 
       <section className="insp-section">

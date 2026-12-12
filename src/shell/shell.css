@@ -2255,3 +2255,43 @@ html[data-theme='dark'] .menu-item {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Inspector: audio waveform and net sample table */
+.insp-wave {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 36px;
+  margin: 6px 0 4px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.insp-wave i {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, #64d2ff, #0a84ff);
+}
+
+.insp-net {
+  margin-top: 4px;
+}
+
+.insp-net th,
+.insp-net td {
+  font-size: 10.5px;
+  padding: 2px 3px;
+}
+
+.insp-host {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.insp-bad {
+  color: #d70015;
+}
