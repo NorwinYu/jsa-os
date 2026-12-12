@@ -5,11 +5,13 @@ import { documentLanguage, tr } from '../../src/shared/i18n';
 import './style.css';
 
 const t = (key: string): string => tr(documentLanguage(), key);
-const FOCUS = 25 * 60;
-const BREAK = 5 * 60;
+const FOCUS_OPTIONS = [15, 20, 25, 30, 45, 50];
+const BREAK_OPTIONS = [5, 10, 15];
 
 function App(): React.ReactElement {
-  const [seconds, setSeconds] = useState(FOCUS);
+  const [focusMin, setFocusMin] = useState(25);
+  const [breakMin, setBreakMin] = useState(5);
+  const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [breaking, setBreaking] = useState(false);
   const [rounds, setRounds] = useState(0);
@@ -28,7 +30,14 @@ function App(): React.ReactElement {
           day?: string;
           count?: number;
           minutes?: number;
+          focusMin?: number;
+          breakMin?: number;
         };
+        if (typeof raw.focusMin === 'number' && FOCUS_OPTIONS.includes(raw.focusMin)) {
+          setFocusMin(raw.focusMin);
+          setSeconds(raw.focusMin * 60);
+        }
+        if (typeof raw.breakMin === 'number' && BREAK_OPTIONS.includes(raw.breakMin)) setBreakMin(raw.breakMin);
         if (raw.day === dayKey && typeof raw.count === 'number') {
           store.current = { day: dayKey, count: raw.count, minutes: typeof raw.minutes === 'number' ? raw.minutes : 0 };
           setTodayCount(store.current.count);
@@ -56,23 +65,44 @@ function App(): React.ReactElement {
     setRunning(false);
     if (!breaking) {
       setRounds((value) => value + 1);
-      store.current = { day: dayKey, count: store.current.count + 1, minutes: store.current.minutes + Math.round(FOCUS / 60) };
+      store.current = { day: dayKey, count: store.current.count + 1, minutes: store.current.minutes + focusMin };
       setTodayCount(store.current.count);
       setTodayMinutes(store.current.minutes);
       void sys.fs.writeText('/home/.pomodoro.json', JSON.stringify(store.current, null, 2)).catch(() => undefined);
       void sys.notify(t('pomo.done'), t('pomo.breakHint')).catch(() => undefined);
       setBreaking(true);
-      setSeconds(BREAK);
+      setSeconds(breakMin * 60);
     } else {
       void sys.notify(t('pomo.breakDone'), t('pomo.focusHint')).catch(() => undefined);
       setBreaking(false);
-      setSeconds(FOCUS);
+      setSeconds(focusMin * 60);
     }
-  }, [seconds, breaking]);
+  }, [seconds, breaking, focusMin, breakMin]);
 
   const mmss = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-  const total = breaking ? BREAK : FOCUS;
+  const total = (breaking ? breakMin : focusMin) * 60;
   const progress = Math.round((1 - seconds / total) * 360);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.pomodoro.json')) as Record<string, unknown>;
+        await sys.fs.writeText('/home/.pomodoro.json', JSON.stringify({ ...raw, focusMin, breakMin }, null, 2));
+      } catch {
+        await sys.fs.writeText('/home/.pomodoro.json', JSON.stringify({ day: dayKey, count: 0, minutes: 0, focusMin, breakMin }, null, 2)).catch(() => undefined);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusMin, breakMin]);
+
+  const applyLengths = (nextFocus: number, nextBreak: number): void => {
+    setFocusMin(nextFocus);
+    setBreakMin(nextBreak);
+    if (!running) {
+      setBreaking(false);
+      setSeconds(nextFocus * 60);
+    }
+  };
 
   return (
     <div className="pomo">
@@ -91,6 +121,34 @@ function App(): React.ReactElement {
           <span key={dot} className={`pomo-dot${dot < rounds % 4 ? ' is-done' : ''}`} />
         ))}
       </div>
+      <div className="pomo-lengths">
+        <label>
+          {t('pomo.focusLabel')}
+          <select
+            value={focusMin}
+            onChange={(event) => applyLengths(Number(event.target.value), breakMin)}
+          >
+            {FOCUS_OPTIONS.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('pomo.breakLabel')}
+          <select
+            value={breakMin}
+            onChange={(event) => applyLengths(focusMin, Number(event.target.value))}
+          >
+            {BREAK_OPTIONS.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div className="pomo-stats">
         {t('pomo.stats').replace('{count}', String(todayCount)).replace('{minutes}', String(todayMinutes))}
       </div>
@@ -104,7 +162,7 @@ function App(): React.ReactElement {
           onClick={() => {
             setRunning(false);
             setBreaking(false);
-            setSeconds(FOCUS);
+            setSeconds(focusMin * 60);
           }}
         >
           {t('pomo.reset')}

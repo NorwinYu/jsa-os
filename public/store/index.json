@@ -6,12 +6,12 @@
   },
   "apps": [
     {
-      "mainHash": "73aa30a89c1451437796c81e64f6ad517736ad9de2271eab0ea5f1eb404f1038",
-      "signature": "Q2nqX+r8X4QM242fEnzQwgUuOu440aW3SbgAmN8d0DyIrTruKkTXcCz883ui49wtuvJf/PLSVqE2WQnOHWTUAw==",
+      "mainHash": "58c241199803c71f4cadbc9ef9c707eef5fac5e027502b61c7c159d9d40ccc8e",
+      "signature": "+RGuvg/TkHqKOOpqjs+KypzBWfVomD5I8gxcNuiLYhPqDbVYPPTErbSmIV+jT2W6UVLHxa8bJL8+GXCdyS1MDQ==",
       "id": "pomodoro",
       "name": "番茄钟",
       "nameEn": "Pomodoro",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "description": "专注 25 分钟，休息 5 分钟，完成时发通知。",
       "descriptionEn": "Focus for 25 minutes, rest for 5, with a notification when done."
     }

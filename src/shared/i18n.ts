@@ -757,6 +757,8 @@ export const DICT: Record<string, [string, string]> = {
   'weather.rain': ['雨', 'Rain'],
   'weather.snow': ['雪', 'Snow'],
   'weather.overcast': ['阴', 'Overcast'],
+  'pomo.focusLabel': ['专注', 'Focus'],
+  'pomo.breakLabel': ['休息', 'Break'],
   'pomo.focus': ['专注', 'Focus'],
   'pomo.break': ['休息', 'Break'],
   'pomo.start': ['开始', 'Start'],
