@@ -61,57 +61,81 @@ function App(): React.ReactElement {
     };
   }, []);
 
-  const stop = (): void => {
-    setPlaying(false);
+  const clearTimer = (): void => {
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
     timerRef.current = null;
+  };
+
+  const pause = (): void => {
+    clearTimer();
     void sys.audio.stop().catch(() => undefined);
+    setPlaying(false);
+  };
+
+  const stop = (): void => {
+    pause();
     setPosition(0);
   };
 
-  const playTrack = (target: Track, autoNext = false): void => {
-    stop();
+  const startFrom = (target: Track, from: number, autoNext: boolean): void => {
+    clearTimer();
+    void sys.audio.stop().catch(() => undefined);
     const beat = 60 / target.tempo;
+    const start = Math.max(0, Math.min(from, target.notes.length - 1));
     // Notes are scheduled through the kernel audio device, not WebAudio directly.
-    target.notes.forEach((note, index) => {
+    target.notes.slice(start).forEach((note, offset) => {
       void sys.audio
         .tone({
           frequency: FREQ[note] ?? 440,
           durationMs: Math.max(60, beat * 900),
           gain: 0.85,
           type: 'triangle',
-          atMs: Math.round(index * beat * 1000),
+          atMs: Math.round(offset * beat * 1000),
         })
         .catch(() => undefined);
     });
     setPlaying(true);
-    setPosition(0);
+    setPosition(start);
     const total = target.notes.length;
-    let step = 0;
+    let step = start;
     timerRef.current = window.setInterval(() => {
       step += 1;
       if (step >= total) {
         if (autoNext) {
-          const index = TRACKS.findIndex((item) => item.id === target.id);
-          const nextTrack = TRACKS[(index + 1) % TRACKS.length] as Track;
+          const position = TRACKS.findIndex((item) => item.id === target.id);
+          const nextTrack = TRACKS[(position + 1) % TRACKS.length] as Track;
           setTrackId(nextTrack.id);
-          playTrack(nextTrack, true);
+          startFrom(nextTrack, 0, true);
           return;
         }
-        stop();
+        pause();
+        setPosition(0);
         return;
       }
       setPosition(step);
     }, beat * 1000);
   };
 
-  const play = (): void => playTrack(track, true);
+  const toggle = (): void => {
+    if (playing) {
+      pause();
+      return;
+    }
+    const from = position >= track.notes.length - 1 ? 0 : position;
+    startFrom(track, from, true);
+  };
 
   const stepTrack = (delta: number): void => {
-    const index = TRACKS.findIndex((item) => item.id === trackId);
-    const next = TRACKS[(index + delta + TRACKS.length) % TRACKS.length] as Track;
+    const position = TRACKS.findIndex((item) => item.id === trackId);
+    const next = TRACKS[(position + delta + TRACKS.length) % TRACKS.length] as Track;
     setTrackId(next.id);
-    if (playing) playTrack(next, true);
+    if (playing) startFrom(next, 0, true);
+    else setPosition(0);
+  };
+
+  const seek = (beat: number): void => {
+    if (playing) startFrom(track, beat, true);
+    else setPosition(Math.max(0, Math.min(beat, track.notes.length - 1)));
   };
 
   const seconds = position * (60 / track.tempo);
@@ -143,6 +167,16 @@ function App(): React.ReactElement {
           <div className="music-progress">
             <div className="music-bar">
               <div className="music-fill" style={{ width: `${(position / Math.max(1, track.notes.length)) * 100}%` }} />
+              <input
+                className="music-seek"
+                type="range"
+                min={0}
+                max={Math.max(0, track.notes.length - 1)}
+                step={1}
+                value={position}
+                aria-label={t('music.seek')}
+                onChange={(event) => seek(Number(event.target.value))}
+              />
             </div>
             <span className="music-time">{mmss}</span>
           </div>
@@ -156,7 +190,8 @@ function App(): React.ReactElement {
               type="button"
               className={`music-track${item.id === track.id ? ' is-active' : ''}`}
               onClick={() => {
-                stop();
+                pause();
+                setPosition(0);
                 setTrackId(item.id);
               }}
             >
@@ -175,7 +210,7 @@ function App(): React.ReactElement {
         <button
           type="button"
           className={`music-button is-main${playing ? ' is-playing' : ''}`}
-          onClick={() => (playing ? stop() : play())}
+          onClick={toggle}
         >
           {playing ? t('music.pause') : t('music.play')}
         </button>

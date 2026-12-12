@@ -9869,6 +9869,7 @@ var ee = {
 	"music.stop": ["停止", "Stop"],
 	"music.playing": ["播放中", "Playing"],
 	"music.paused": ["已暂停", "Paused"],
+	"music.seek": ["进度", "Seek"],
 	"music.volume": ["音量", "Volume"],
 	"music.hint": ["内置曲目通过内核音频设备（sys.audio）实时合成，应用本身不直接使用 WebAudio。", "Built-in tunes are synthesised through the kernel audio device (sys.audio); the app never touches WebAudio directly."],
 	"conv.length": ["长度", "Length"],
