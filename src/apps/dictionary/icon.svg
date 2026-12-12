@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <rect x="2" y="2" width="44" height="44" rx="11" fill="#a855f7"/>
+  <defs>
+    <linearGradient id="bg-dictionary" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bb7af9"/>
+      <stop offset="1" stop-color="#8a46cb"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2.6" width="44" height="43.4" rx="10.5" fill="url(#bg-dictionary)"/>
+  <rect x="2" y="2.6" width="44" height="43.4" rx="10.5" fill="none" stroke="rgba(255,255,255,0.22)"/>
+  <path d="M3.4 12.2a9 9 0 0 1 9-9h23.2a9 9 0 0 1 9 9v2.2c-9.6 2.4-19.2 2.4-41.2 0Z" fill="rgba(255,255,255,0.16)"/>
   <g fill="#fff" color="#fff"><path d="M24 14c-4-3-9-3-12-2v22c3-1 8-1 12 2 4-3 9-3 12-2V12c-3-1-8-1-12 2Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 14v22" stroke="#fff" stroke-width="2"/></g>
 </svg>

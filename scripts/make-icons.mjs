@@ -58,12 +58,31 @@ const COLORS = {
 
 const INK = { textedit: '#334155' };
 
+const shade = (hex, amount) => {
+  const value = hex.replace('#', '');
+  const channels = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16));
+  const next = channels.map((channel) =>
+    Math.max(0, Math.min(255, Math.round(channel + (amount > 0 ? (255 - channel) * amount : channel * amount)))),
+  );
+  return `#${next.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+};
+
 const svg = (id) => {
   const bg = COLORS[id] ?? '#64748b';
   const glyph = (GLYPHS[id] ?? '').replace('fill="k"', `fill="${bg}"`);
   const ink = INK[id] ?? '#fff';
+  const light = shade(bg, 0.22);
+  const dark = shade(bg, -0.18);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <rect x="2" y="2" width="44" height="44" rx="11" fill="${bg}"/>
+  <defs>
+    <linearGradient id="bg-${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${light}"/>
+      <stop offset="1" stop-color="${dark}"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2.6" width="44" height="43.4" rx="10.5" fill="url(#bg-${id})"/>
+  <rect x="2" y="2.6" width="44" height="43.4" rx="10.5" fill="none" stroke="rgba(255,255,255,0.22)"/>
+  <path d="M3.4 12.2a9 9 0 0 1 9-9h23.2a9 9 0 0 1 9 9v2.2c-9.6 2.4-19.2 2.4-41.2 0Z" fill="rgba(255,255,255,0.16)"/>
   <g fill="${ink}" color="${ink}">${glyph.replaceAll('#fff', ink)}</g>
 </svg>
 `;

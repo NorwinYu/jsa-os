@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <rect x="2" y="2" width="44" height="44" rx="11" fill="#0a84ff"/>
+  <defs>
+    <linearGradient id="bg-appstore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#409fff"/>
+      <stop offset="1" stop-color="#086cd1"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2.6" width="44" height="43.4" rx="10.5" fill="url(#bg-appstore)"/>
+  <rect x="2" y="2.6" width="44" height="43.4" rx="10.5" fill="none" stroke="rgba(255,255,255,0.22)"/>
+  <path d="M3.4 12.2a9 9 0 0 1 9-9h23.2a9 9 0 0 1 9 9v2.2c-9.6 2.4-19.2 2.4-41.2 0Z" fill="rgba(255,255,255,0.16)"/>
   <g fill="#fff" color="#fff"><path d="M15 19h18l-2 16H17l-2-16Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M19 19v-3a5 5 0 0 1 10 0v3" stroke="#fff" stroke-width="3" fill="none"/></g>
 </svg>

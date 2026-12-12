@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <rect x="2" y="2" width="44" height="44" rx="11" fill="#ff9f0a"/>
+  <defs>
+    <linearGradient id="bg-vault" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb440"/>
+      <stop offset="1" stop-color="#d18208"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2.6" width="44" height="43.4" rx="10.5" fill="url(#bg-vault)"/>
+  <rect x="2" y="2.6" width="44" height="43.4" rx="10.5" fill="none" stroke="rgba(255,255,255,0.22)"/>
+  <path d="M3.4 12.2a9 9 0 0 1 9-9h23.2a9 9 0 0 1 9 9v2.2c-9.6 2.4-19.2 2.4-41.2 0Z" fill="rgba(255,255,255,0.16)"/>
   <g fill="#fff" color="#fff"><rect x="14" y="21" width="20" height="16" rx="3" fill="none" stroke="#fff" stroke-width="3"/><path d="M19 21v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#fff" stroke-width="3"/><circle cx="24" cy="29" r="2.4" fill="#fff"/></g>
 </svg>
