@@ -244,34 +244,60 @@ export function Spotlight({ kernel, shell, apps, language, onClose }: SpotlightP
           {hits.length === 0 ? (
             <div className="spotlight-empty">{tr(language, 'spot.empty')}</div>
           ) : (
-            hits.map((hit, index) => (
-              <button
-                type="button"
-                key={hit.id}
-                className={`spotlight-hit${index === cursor ? ' is-active' : ''}`}
-                onMouseEnter={() => setCursor(index)}
-                onClick={() => run(hit)}
-              >
-                <span className="spotlight-kind">
-                  {hit.kind === 'app' ? 'APP' : hit.kind === 'file' ? 'FILE' : hit.kind === 'calc' ? '=' : 'ITEM'}
-                </span>
-                <span className="spotlight-title">{hit.title}</span>
-                <span className="spotlight-subtitle">
-                  {hit.parts
-                    ? hit.parts.map((part, partIndex) =>
-                        part.mark ? (
-                          <mark key={partIndex} className="spotlight-mark">
-                            {part.text}
-                          </mark>
-                        ) : (
-                          <span key={partIndex}>{part.text}</span>
-                        ),
-                      )
-                    : hit.subtitle}
-                </span>
-              </button>
-            ))
+            (() => {
+              const sectionOf = (hit: Hit): string =>
+                hit.kind === 'calc'
+                  ? 'calc'
+                  : hit.id.startsWith('recent-')
+                    ? 'recent'
+                    : hit.kind;
+              const order: string[] = [];
+              for (const hit of hits) {
+                const key = sectionOf(hit);
+                if (!order.includes(key)) order.push(key);
+              }
+              return order.map((key) => (
+                <div key={key} className="spotlight-section">
+                  <div className="spotlight-section-title">
+                    {tr(language, `spot.section.${key}`)}
+                  </div>
+                  {hits.map((hit, index) =>
+                    sectionOf(hit) === key ? (
+                      <button
+                        type="button"
+                        key={hit.id}
+                        className={`spotlight-hit${index === cursor ? ' is-active' : ''}`}
+                        onMouseEnter={() => setCursor(index)}
+                        onClick={() => run(hit)}
+                      >
+                        <span className={`spotlight-kind kind-${key}`}>
+                          {key === 'calc' ? '=' : key === 'app' ? 'APP' : key === 'recent' ? '↺' : key === 'content' ? '¶' : 'FILE'}
+                        </span>
+                        <span className="spotlight-title">{hit.title}</span>
+                        <span className="spotlight-subtitle">
+                          {hit.parts
+                            ? hit.parts.map((part, partIndex) =>
+                                part.mark ? (
+                                  <mark key={partIndex} className="spotlight-mark">
+                                    {part.text}
+                                  </mark>
+                                ) : (
+                                  <span key={partIndex}>{part.text}</span>
+                                ),
+                              )
+                            : hit.subtitle}
+                        </span>
+                      </button>
+                    ) : null,
+                  )}
+                </div>
+              ));
+            })()
           )}
+        </div>
+        <div className="spotlight-footer">
+          <span>{tr(language, 'spot.keys')}</span>
+          <span className="spotlight-footer-kind">{hits.length} {tr(language, 'spot.results')}</span>
         </div>
       </div>
     </div>
