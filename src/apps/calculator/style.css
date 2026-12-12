@@ -294,3 +294,31 @@ body,
 :root[data-theme='dark'] .calc-sci-toggle {
   border-color: rgba(255, 255, 255, 0.18);
 }
+
+/* History row actions */
+.calc-history-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.calc-history-item .calc-history-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.calc-history-action {
+  flex: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.45;
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.calc-history-action:hover {
+  opacity: 1;
+}

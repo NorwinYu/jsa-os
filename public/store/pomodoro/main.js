@@ -9884,6 +9884,8 @@ var x = {
 	"cal.exportFailed": ["导出失败", "Export failed"],
 	"cal.scheduleFile": ["日程.ics", "Schedule.ics"],
 	"calc.history": ["历史", "History"],
+	"calc.insertResult": ["把结果插入算式", "Insert result into expression"],
+	"calc.copyResult": ["复制结果", "Copy result"],
 	"calc.clearHistory": ["清空", "Clear"],
 	"calc.programmer": ["程序员", "Programmer"],
 	"calc.hex": ["十六进制", "HEX"],

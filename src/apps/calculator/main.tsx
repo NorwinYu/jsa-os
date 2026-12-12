@@ -216,20 +216,42 @@ function App() {
               </button>
             </div>
             {history.slice(0, 6).map((item, index) => (
-            <button
-              key={`${item.expression}-${index}`}
-              type="button"
-              className="calc-history-row"
-              onClick={() => {
-                setExpression(item.expression);
-                setResult(null);
-                setError(null);
-                setSettled(false);
-              }}
-            >
-              <span>{item.expression}</span>
-              <span>= {item.result}</span>
-            </button>
+            <div key={`${item.expression}-${index}`} className="calc-history-item">
+              <button
+                type="button"
+                className="calc-history-row"
+                onClick={() => {
+                  setExpression(item.expression);
+                  setResult(null);
+                  setError(null);
+                  setSettled(false);
+                }}
+              >
+                <span>{item.expression}</span>
+                <span>= {item.result}</span>
+              </button>
+              <button
+                type="button"
+                className="calc-history-action"
+                title={t('calc.insertResult')}
+                onClick={() => {
+                  setExpression((previous) => `${previous}${item.result}`);
+                  setResult(null);
+                  setError(null);
+                  setSettled(false);
+                }}
+              >
+                ↵
+              </button>
+              <button
+                type="button"
+                className="calc-history-action"
+                title={t('calc.copyResult')}
+                onClick={() => void sys.clipboard.write(item.result).catch(() => undefined)}
+              >
+                ⧉
+              </button>
+            </div>
             ))}
           </>
         )}
