@@ -86,6 +86,46 @@ function App(): React.ReactElement {
   const [mailSort, setMailSort] = useState<'newest' | 'from'>('newest');
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [notice, setNotice] = useState('');
+  const [preview, setPreview] = useState<{
+    path: string;
+    name: string;
+    size: number;
+    kind: 'image' | 'text' | 'other';
+    text?: string;
+    url?: string;
+  } | null>(null);
+  const previewUrl = useRef<string | null>(null);
+
+  const closePreview = (): void => {
+    if (previewUrl.current) {
+      URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current = null;
+    }
+    setPreview(null);
+  };
+
+  const openAttachment = async (target: string): Promise<void> => {
+    try {
+      const bytes = await sys.fs.readFile(target);
+      const lower = target.toLowerCase();
+      const image = /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lower);
+      const text = /\.(txt|md|json|csv|log|js|ts|css|html?)$/.test(lower);
+      if (image) {
+        const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+        if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+        const url = URL.createObjectURL(new Blob([buffer]));
+        previewUrl.current = url;
+        setPreview({ path: target, name: target.slice(target.lastIndexOf('/') + 1), size: bytes.byteLength, kind: 'image', url });
+      } else if (text) {
+        const content = new TextDecoder().decode(bytes).slice(0, 4000);
+        setPreview({ path: target, name: target.slice(target.lastIndexOf('/') + 1), size: bytes.byteLength, kind: 'text', text: content });
+      } else {
+        setPreview({ path: target, name: target.slice(target.lastIndexOf('/') + 1), size: bytes.byteLength, kind: 'other' });
+      }
+    } catch {
+      setNotice(t('mail.previewFailed'));
+    }
+  };
   const [attachments, setAttachments] = useState<string[]>([]);
   const [draftSavedAt, setDraftSavedAt] = useState(0);
   const [draftSaving, setDraftSaving] = useState(false);
@@ -380,7 +420,7 @@ function App(): React.ReactElement {
               </button>
               {attachments.map((path) => (
                 <span key={path} className="mail-attach-chip">
-                  <button type="button" className="mail-attach-open" onClick={() => void sys.proc.open(path).catch(() => undefined)}>
+                  <button type="button" className="mail-attach-open" title={t('mail.preview')} onClick={() => void openAttachment(path)}>
                     {path.slice(path.lastIndexOf('/') + 1)}
                   </button>
                   <button
@@ -482,14 +522,19 @@ function App(): React.ReactElement {
             {selected.attachments && selected.attachments.length > 0 ? (
               <div className="mail-view-attachments">
                 {selected.attachments.map((path) => (
-                  <button
-                    key={path}
-                    type="button"
-                    className="mail-attach-chip"
-                    onClick={() => void sys.proc.open(path).catch(() => undefined)}
-                  >
-                    {path.slice(path.lastIndexOf('/') + 1)}
-                  </button>
+                  <span key={path} className="mail-view-attach">
+                    <button type="button" className="mail-attach-chip" title={t('mail.preview')} onClick={() => void openAttachment(path)}>
+                      {path.slice(path.lastIndexOf('/') + 1)}
+                    </button>
+                    <button
+                      type="button"
+                      className="mail-attach-open"
+                      title={t('mail.openExternally')}
+                      onClick={() => void sys.proc.open(path).catch(() => undefined)}
+                    >
+                      ↗
+                    </button>
+                  </span>
                 ))}
               </div>
             ) : null}
@@ -556,6 +601,38 @@ function App(): React.ReactElement {
           </div>
         )}
       </section>
+
+      {preview ? (
+        <div className="mail-preview-backdrop" onClick={closePreview}>
+          <div className="mail-preview" onClick={(event) => event.stopPropagation()}>
+            <div className="mail-preview-head">
+              <span className="mail-preview-name">{preview.name}</span>
+              <span className="mail-preview-meta">
+                {preview.size} B · {preview.kind}
+              </span>
+              <button type="button" className="mail-preview-close" onClick={closePreview} aria-label={t('mail.close')}>
+                ×
+              </button>
+            </div>
+            {preview.kind === 'image' && preview.url ? (
+              <img className="mail-preview-image" src={preview.url} alt={preview.name} />
+            ) : preview.kind === 'text' ? (
+              <pre className="mail-preview-text">{preview.text}</pre>
+            ) : (
+              <div className="mail-preview-empty">{t('mail.previewUnsupported')}</div>
+            )}
+            <div className="mail-preview-actions">
+              <span className="mail-preview-path">{preview.path}</span>
+              <button type="button" className="mail-action" onClick={() => void sys.proc.open(preview.path).catch(() => undefined)}>
+                {t('mail.openExternally')}
+              </button>
+              <button type="button" className="mail-action" onClick={closePreview}>
+                {t('mail.close')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
