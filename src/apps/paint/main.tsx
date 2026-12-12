@@ -9,15 +9,15 @@ type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker'
 
 const t = (key: string): string => tr(documentLanguage(), key);
 
-const TOOLS: { id: Tool; label: string }[] = [
-  { id: 'brush', label: 'paint.brush' },
-  { id: 'eraser', label: 'paint.eraser' },
-  { id: 'line', label: 'paint.line' },
-  { id: 'rect', label: 'paint.rect' },
-  { id: 'ellipse', label: 'paint.ellipse' },
-  { id: 'fill', label: 'paint.fill' },
-  { id: 'picker', label: 'paint.picker' },
-  { id: 'text', label: 'paint.text' },
+const TOOLS: { id: Tool; label: string; icon: string }[] = [
+  { id: 'brush', label: 'paint.brush', icon: '\u270e' },
+  { id: 'eraser', label: 'paint.eraser', icon: '\u25a8' },
+  { id: 'line', label: 'paint.line', icon: '\u2571' },
+  { id: 'rect', label: 'paint.rect', icon: '\u25ad' },
+  { id: 'ellipse', label: 'paint.ellipse', icon: '\u25cb' },
+  { id: 'fill', label: 'paint.fill', icon: '\u25e7' },
+  { id: 'picker', label: 'paint.picker', icon: '\u2316' },
+  { id: 'text', label: 'paint.text', icon: 'T' },
 ];
 
 const COLORS = [
@@ -661,6 +661,9 @@ function App() {
               className={`pt-tool${tool === item.id ? ' is-active' : ''}`}
               onClick={() => chooseTool(item.id)}
             >
+              <span className="pt-tool-icon" aria-hidden="true">
+                {item.icon}
+              </span>
               {t(item.label)}
             </button>
           ))}

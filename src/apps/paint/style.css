@@ -300,3 +300,24 @@ body {
 .pt-size-label {
   margin-left: 2px;
 }
+
+/* Tool list: icon + label rows. */
+.pt-tool {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.pt-tool-icon {
+  width: 15px;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.pt-tool.is-active .pt-tool-icon {
+  opacity: 1;
+}

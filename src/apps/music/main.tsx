@@ -133,12 +133,37 @@ function App(): React.ReactElement {
 
   const seconds = position * (60 / track.tempo);
   const mmss = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+  const durationOf = (item: Track): string => {
+    const total = Math.round(item.notes.length * (60 / item.tempo));
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  };
+  const index = TRACKS.findIndex((item) => item.id === track.id);
 
   return (
     <div className="music">
       <div className="music-head">
         <span className="music-title">{t('music.title')}</span>
-        <span className="music-state">{playing ? t('music.playing') : t('music.paused')}</span>
+        <span className={`music-state${playing ? ' is-playing' : ''}`}>
+          {playing ? t('music.playing') : t('music.paused')}
+        </span>
+      </div>
+
+      <div className={`music-now cover-${index}`}>
+        <div className="music-cover" aria-hidden="true">
+          <span>♪</span>
+        </div>
+        <div className="music-now-text">
+          <div className="music-now-title">{en ? track.titleEn : track.titleZh}</div>
+          <div className="music-now-meta">
+            {track.tempo} BPM · {durationOf(track)}
+          </div>
+          <div className="music-progress">
+            <div className="music-bar">
+              <div className="music-fill" style={{ width: `${(position / Math.max(1, track.notes.length)) * 100}%` }} />
+            </div>
+            <span className="music-time">{mmss}</span>
+          </div>
+        </div>
       </div>
 
       <ul className="music-list">
@@ -152,24 +177,23 @@ function App(): React.ReactElement {
                 setTrackId(item.id);
               }}
             >
-              {en ? item.titleEn : item.titleZh}
+              <span className="music-index">{item.id === track.id && playing ? '▶' : TRACKS.indexOf(item) + 1}</span>
+              <span className="music-track-name">{en ? item.titleEn : item.titleZh}</span>
+              <span className="music-track-time">{durationOf(item)}</span>
             </button>
           </li>
         ))}
       </ul>
 
-      <div className="music-progress">
-        <div className="music-bar">
-          <div className="music-fill" style={{ width: `${(position / Math.max(1, track.notes.length)) * 100}%` }} />
-        </div>
-        <span className="music-time">{mmss}</span>
-      </div>
-
       <div className="music-controls">
         <button type="button" className="music-button" onClick={() => stepTrack(-1)} title={t('music.prev')}>
           ‹
         </button>
-        <button type="button" className="music-button" onClick={() => (playing ? stop() : play())}>
+        <button
+          type="button"
+          className={`music-button is-main${playing ? ' is-playing' : ''}`}
+          onClick={() => (playing ? stop() : play())}
+        >
           {playing ? t('music.pause') : t('music.play')}
         </button>
         <button type="button" className="music-button" onClick={() => stepTrack(1)} title={t('music.next')}>
