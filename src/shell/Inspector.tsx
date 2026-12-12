@@ -622,6 +622,61 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
         </div>
       </section>
 
+      <section className="insp-section">
+        <h3 className="insp-title">调用统计</h3>
+        {(() => {
+          const aggregate = new Map<string, { count: number; errors: number; durations: number[] }>();
+          for (const event of history) {
+            if (event.type !== 'sys.exit') continue;
+            const data = event.data as { call?: unknown; ok?: unknown; ms?: unknown };
+            const call = String(data.call ?? '?');
+            const entry = aggregate.get(call) ?? { count: 0, errors: 0, durations: [] };
+            entry.count += 1;
+            if (!data.ok) entry.errors += 1;
+            entry.durations.push(Number(data.ms ?? 0));
+            aggregate.set(call, entry);
+          }
+          const rows = [...aggregate.entries()]
+            .map(([call, entry]) => {
+              const sorted = entry.durations.slice().sort((a, b) => a - b);
+              const p95 = sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;
+              const average = entry.durations.reduce((sum, ms) => sum + ms, 0) / Math.max(1, entry.count);
+              return { call, count: entry.count, errors: entry.errors, average, p95 };
+            })
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 8);
+          const total = [...aggregate.values()].reduce((sum, entry) => sum + entry.count, 0);
+          const errors = [...aggregate.values()].reduce((sum, entry) => sum + entry.errors, 0);
+          if (rows.length === 0) return <div className="insp-note">还没有系统调用</div>;
+          const max = rows[0]?.count ?? 1;
+          return (
+            <>
+              <div className="insp-kv">
+                <span>合计</span>
+                <b>
+                  {total} 次 · 错误 {errors} 次（{total === 0 ? 0 : Math.round((errors / total) * 100)}%）
+                </b>
+              </div>
+              <div className="insp-calls">
+                {rows.map((row) => (
+                  <div key={row.call} className="insp-call">
+                    <span className="insp-call-name">{row.call}</span>
+                    <span className="insp-call-bar">
+                      <i style={{ width: `${(row.count / max) * 100}%` }} />
+                    </span>
+                    <span className="insp-call-count">{row.count}</span>
+                    <span className="insp-call-ms">
+                      {row.average.toFixed(1)}/{row.p95} ms
+                    </span>
+                    <span className={row.errors > 0 ? 'insp-call-err is-bad' : 'insp-call-err'}>{row.errors}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          );
+        })()}
+      </section>
+
       <section className="insp-section insp-section-log">
         <h3 className="insp-title">
           系统调用

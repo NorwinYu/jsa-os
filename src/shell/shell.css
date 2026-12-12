@@ -2415,3 +2415,64 @@ html[data-theme='dark'] .menu-item {
 .insp-job-time.is-due {
   color: #d70015;
 }
+
+/* Inspector: syscall histogram */
+.insp-calls {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.insp-call {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+}
+
+.insp-call-name {
+  flex: 0 0 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.insp-call-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.insp-call-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #0a84ff, #64d2ff);
+  border-radius: 3px;
+}
+
+.insp-call-count {
+  flex: 0 0 30px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.insp-call-ms {
+  flex: 0 0 72px;
+  text-align: right;
+  color: #6e6e73;
+  font-variant-numeric: tabular-nums;
+}
+
+.insp-call-err {
+  flex: 0 0 20px;
+  text-align: right;
+  color: #6e6e73;
+}
+
+.insp-call-err.is-bad {
+  color: #d70015;
+  font-weight: 600;
+}
