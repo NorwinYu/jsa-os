@@ -1,0 +1,244 @@
+import { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { sys } from '@js-anything/sdk';
+import { documentLanguage, tr } from '../../shared/i18n';
+import './style.css';
+
+const t = (key: string): string => tr(documentLanguage(), key);
+
+interface Link {
+  href: string;
+  label: string;
+}
+
+interface Page {
+  title: string;
+  text: string;
+  links: Link[];
+  source: string;
+  status: string;
+  error: string;
+  bytes: number;
+}
+
+const START_PAGE = `<!doctype html>
+<html><head><title>JS Anything 起始页</title></head>
+<body>
+  <h1>JS Anything 起始页</h1>
+  <p>这是一个跑在模拟系统里的浏览器：本地页面通过文件系统读取，网络页面通过内核 net.fetch 抓取。</p>
+  <p>地址栏支持：</p>
+  <ul>
+    <li><code>jsa:///home/欢迎.txt</code> —— 读取虚拟磁盘上的文件</li>
+    <li><code>https://…</code> —— 经内核抓取（目标站点需要允许跨域）</li>
+  </ul>
+  <p>试试下面的链接：</p>
+  <ul>
+    <li><a href="jsa:///home/欢迎.txt">/home/欢迎.txt</a></li>
+    <li><a href="jsa:///home/文档">/home/文档</a></li>
+  </ul>
+</body></html>`;
+
+const DEMO_PAGE = `<!doctype html>
+<html><head><title>示例页面 · JS Anything</title></head>
+<body>
+  <h1>这是一个本地页面</h1>
+  <p>它由浏览器写入虚拟磁盘 <code>/home/示例.html</code>，再从文件系统读回来渲染。</p>
+  <h2>链接</h2>
+  <p><a href="jsa:///home/欢迎.txt">打开欢迎.txt</a> · <a href="jsa://start">回到起始页</a></p>
+</body></html>`;
+
+const decode = (text: string): string =>
+  text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+
+const render = (html: string): { title: string; text: string; links: Link[] } => {
+  const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim() ?? '';
+  const links: Link[] = [];
+  for (const match of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const label = decode((match[2] ?? '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+    links.push({ href: match[1] ?? '', label: label || (match[1] ?? '') });
+  }
+  const body = html
+    .replace(/<head[\s\S]*?<\/head>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<\/(p|div|h[1-6]|li|tr|section|article|pre)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<[^>]+>/g, '');
+  const text = decode(body)
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return { title: decode(title) || '未命名页面', text, links };
+};
+
+function App(): React.ReactElement {
+  const [url, setUrl] = useState('jsa://start');
+  const [page, setPage] = useState<Page | null>(null);
+  const [busy, setBusy] = useState(false);
+  const history = useRef<string[]>([]);
+  const index = useRef(-1);
+
+  const navigate = async (raw: string, record = true): Promise<void> => {
+    const target = raw.trim();
+    if (target === '') return;
+    setBusy(true);
+    setPage(null);
+    let html = '';
+    let source = '';
+    let status = '';
+    let error = '';
+    try {
+      if (target === 'jsa://start') {
+        html = START_PAGE;
+        source = t('browser.local');
+        status = 'jsa://start';
+      } else if (target.startsWith('jsa://') || target.startsWith('/')) {
+        const path = target.startsWith('jsa://') ? target.slice('jsa://'.length) : target;
+        const stat = await sys.fs.stat(path);
+        if (stat.type === 'dir') {
+          const entries = await sys.fs.readdir(path);
+          html = `<html><head><title>${path}</title></head><body><h1>${path}</h1><ul>${entries
+            .map((entry) => `<li>${entry.name}</li>`)
+            .join('')}</ul></body></html>`;
+        } else {
+          html = await sys.fs.readText(path);
+        }
+        source = t('browser.local');
+        status = path;
+      } else {
+        const response = await sys.net.fetch({ url: target, timeoutMs: 12000 });
+        status = `${response.status}`;
+        if (response.status >= 400) throw new Error(`HTTP ${response.status}`);
+        html = response.body;
+        source = t('browser.network');
+      }
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+      if (target.startsWith('http')) error += ` · ${t('browser.corsHint')}`;
+      html = `<html><head><title>${t('browser.errorTitle')}</title></head><body><h1>${t('browser.errorTitle')}</h1><p>${error}</p></body></html>`;
+    }
+    const rendered = render(html);
+    setPage({
+      ...rendered,
+      source,
+      status,
+      error,
+      bytes: new TextEncoder().encode(html).length,
+    });
+    setUrl(target);
+    setBusy(false);
+    if (record) {
+      history.current = [...history.current.slice(0, index.current + 1), target];
+      index.current = history.current.length - 1;
+    }
+  };
+
+  useEffect(() => {
+    void navigate('jsa://start');
+  }, []);
+
+  const back = (): void => {
+    if (index.current <= 0) return;
+    index.current -= 1;
+    void navigate(history.current[index.current] ?? 'jsa://start', false);
+  };
+
+  const forward = (): void => {
+    if (index.current >= history.current.length - 1) return;
+    index.current += 1;
+    void navigate(history.current[index.current] ?? 'jsa://start', false);
+  };
+
+  const createDemo = async (): Promise<void> => {
+    await sys.fs.writeText('/home/示例.html', DEMO_PAGE);
+    await navigate('jsa:///home/示例.html');
+  };
+
+  return (
+    <div className="browser">
+      <div className="browser-bar">
+        <button type="button" className="browser-nav" onClick={back} disabled={index.current <= 0} title={t('browser.back')}>
+          ‹
+        </button>
+        <button
+          type="button"
+          className="browser-nav"
+          onClick={forward}
+          disabled={index.current >= history.current.length - 1}
+          title={t('browser.forward')}
+        >
+          ›
+        </button>
+        <button
+          type="button"
+          className="browser-nav"
+          onClick={() => void navigate(url)}
+          title={t('browser.reload')}
+        >
+          ⟳
+        </button>
+        <input
+          className="browser-url"
+          value={url}
+          spellCheck={false}
+          onChange={(event) => setUrl(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') void navigate(url);
+          }}
+        />
+        <button type="button" className="browser-go" onClick={() => void navigate(url)}>
+          {t('browser.go')}
+        </button>
+        <button type="button" className="browser-go" onClick={() => void createDemo()} title={t('browser.demoTitle')}>
+          {t('browser.demo')}
+        </button>
+      </div>
+
+      <div className="browser-page">
+        {busy ? <div className="browser-empty">{t('browser.loading')}</div> : null}
+        {!busy && page ? (
+          <>
+            <h1 className="browser-title">{page.title}</h1>
+            <pre className="browser-text">{page.text || t('browser.emptyPage')}</pre>
+            {page.links.length > 0 ? (
+              <div className="browser-links">
+                <div className="browser-links-title">{t('browser.links')}</div>
+                {page.links.map((link, position) => (
+                  <button
+                    key={`${link.href}-${position}`}
+                    type="button"
+                    className="browser-link"
+                    onClick={() => void navigate(link.href)}
+                  >
+                    {link.label}
+                    <span className="browser-link-href">{link.href}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+
+      <div className="browser-status">
+        <span className={`browser-badge${page?.error ? ' is-error' : ''}`}>{page?.error ? t('browser.failed') : page?.source}</span>
+        <span className="browser-status-text">{page?.status}</span>
+        <span className="browser-status-size">{page ? `${(page.bytes / 1024).toFixed(1)} KB` : ''}</span>
+      </div>
+    </div>
+  );
+}
+
+const root = document.getElementById('root');
+if (!root) throw new Error('#root is missing');
+createRoot(root).render(<App />);

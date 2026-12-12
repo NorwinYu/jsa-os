@@ -24,9 +24,8 @@
 | `imageviewer` | 预览 / Preview | 深度集成（内核） | dialog.openFile, dialog.saveFile, fs.readFile, fs.readdir, fs.stat, fs.writeFile, win.setTitle | fs=/home//tmp |
 | `logs` | 系统日志 / Console | 深度集成（内核） | log.list | — |
 | `mail` | 邮件 / Mail | 深度集成（内核） | fs.mkdir, fs.readText, fs.readdir, fs.writeText | fs=/home |
-| `maps` | 地图 / Maps | 纯本地 UI（不调用系统） | — | — |
 | `minesweeper` | 扫雷 / Minesweeper | 纯本地 UI（不调用系统） | — | — |
-| `music` | 音乐 / Music | 纯本地 UI（不调用系统） | — | — |
+| `music` | 音乐 / Music | 深度集成（内核） | audio.tone, audio.stop | — |
 | `notes` | 备忘录 / Notes | 深度集成（内核） | dialog.message, dialog.saveFile, fs.mkdir, fs.readText, fs.readdir, fs.rename, fs.unlink, fs.unwatch, fs.watch, fs.writeText, win.setTitle | fs=/home |
 | `paint` | 画图 / Paint | 深度集成（内核） | dialog.message, dialog.openFile, dialog.saveFile, fs.readFile, fs.writeFile, proc.exit, win.setTitle | fs=/home//tmp |
 | `photos` | 相册 / Photos | 深度集成（内核） | dialog.message, fs.readFile, fs.readdir, fs.unlink, fs.unwatch, fs.watch, proc.open, proc.spawn, settings.set | fs=/home, spawn=True, settings=True |
@@ -41,7 +40,7 @@
 ## 结论
 
 - **真正依赖内核的应用**：文件、终端、文本编辑、画图、相册、预览、备忘录、应用商店、设置、回收站、邮件、备份、活动监视器、磁盘工具、系统日志、密码管理、自动化、时钟、日历、提醒事项、计算器、2048、Hello、智能体、以及两个控制台程序（console-demo / pi-console）。
-- **纯本地应用**：单位换算、词典、地图、音乐、扫雷。它们跑在同样的沙箱里、遵守同样的窗口/生命周期，但功能不需要文件或进程，因此没有任何 `sys.*` 调用。
+- **纯本地应用**：单位换算、词典、扫雷（音乐已改为走内核音频设备）。它们跑在同样的沙箱里、遵守同样的窗口/生命周期，但功能不需要文件或进程，因此没有任何 `sys.*` 调用。
 - **示例/调试镜像**：`hello`、`console-demo`、`pi-console` 不是日常应用，用于演示系统调用、TTY 与 pi 控制台；默认不在 Dock 上。
 
 ## pi 到底装上了没有

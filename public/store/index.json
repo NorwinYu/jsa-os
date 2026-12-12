@@ -6,24 +6,14 @@
   },
   "apps": [
     {
-      "mainHash": "a0bbc02c06281f4ab5c49c48331208dbf2b682bcd3c2261347240bf5684b8520",
-      "signature": "lRAV1R2vkaQiMX0gpRfkWUD55mTY7cQLyD1p0JewN2taGQVBBFWTp7HmoMDYDDkcmCKQ+iQ2ZHV8hHjm47YDDw==",
+      "mainHash": "6d8a1b11825fda978b87be75bc8146c1608f94ca122a64df21f09904bfdd939a",
+      "signature": "CGEQyw8GT49Gcky4qiBHuf6R4gqW/TC0zQY7DJ/1J5woj7rmWmfIw2MIRO58TELo8Gy8hz2oLGUp0OKCr+hSCw==",
       "id": "pomodoro",
       "name": "番茄钟",
       "nameEn": "Pomodoro",
       "version": "0.1.0",
       "description": "专注 25 分钟，休息 5 分钟，完成时发通知。",
       "descriptionEn": "Focus for 25 minutes, rest for 5, with a notification when done."
-    },
-    {
-      "mainHash": "7f12d37677fb980093e6b18f32915e9e92bb854bf26f3cd673ee1f2caf32f38a",
-      "signature": "vbzv5PiaGXfmqaNW1OdU57HEmXooLB8/t5SmvdS4iB30aRp1pqx2InUgBG+o4R6XhbqSRDbrQtfTRwk/hceuAw==",
-      "id": "weather",
-      "name": "天气",
-      "nameEn": "Weather",
-      "version": "0.1.0",
-      "description": "按日期生成的城市天气与未来五天预报（演示数据）。",
-      "descriptionEn": "City weather and a five day forecast generated per day (demo data)."
     }
   ]
 }

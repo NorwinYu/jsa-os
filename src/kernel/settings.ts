@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
     'files',
     'terminal',
     'textedit',
+    'browser',
     'paint',
     'imageviewer',
     'photos',

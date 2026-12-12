@@ -35,6 +35,7 @@ const GLYPHS = {
   game2048: '<text x="24" y="30" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="800" fill="#fff">2048</text>',
   terminal: '<path d="m14 18 8 6-8 6M25 31h9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
   textedit: '<rect x="13" y="11" width="22" height="26" rx="3" fill="none" stroke="#fff" stroke-width="3"/><path d="M18 18h12M18 24h12M18 30h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  browser: '<circle cx="24" cy="24" r="12" fill="none" stroke="#fff" stroke-width="3"/><path d="M12 24h24M24 12c4 3 6 7 6 12s-2 9-6 12c-4-3-6-7-6-12s2-9 6-12Z" fill="none" stroke="#fff" stroke-width="2.4"/>',
   paint: '<path d="M17 31c-2-6 2-13 8-15l7 7c-2 6-9 10-15 8Z" fill="#fff"/><path d="M29 15l5-5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
   imageviewer: '<path d="M24 15c-7 0-12 5-14 9 2 4 7 9 14 9s12-5 14-9c-2-4-7-9-14-9Z" fill="none" stroke="#fff" stroke-width="3"/><circle cx="24" cy="24" r="4" fill="#fff"/>',
   'pi-console': '<text x="24" y="32" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#fff">π</text>',
@@ -51,7 +52,7 @@ const COLORS = {
   reminders: '#f97316', clock: '#1d1d1f', calculator: '#f97316', converter: '#14b8a6',
   dictionary: '#a855f7', music: '#ec4899', weather: '#f59e0b', photos: '#8b5cf6',
   maps: '#22c55e', minesweeper: '#ef4444', game2048: '#f59e0b', terminal: '#111827',
-  textedit: '#f8fafc', paint: '#f59e0b', imageviewer: '#10b981', 'pi-console': '#7c3aed',
+  textedit: '#f8fafc', browser: '#0ea5e9', paint: '#f59e0b', imageviewer: '#10b981', 'pi-console': '#7c3aed',
   'console-demo': '#111827', hello: '#6366f1', pomodoro: '#ef4444', agent: '#7c3aed',
 };
 

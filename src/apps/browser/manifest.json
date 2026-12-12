@@ -1,0 +1,9 @@
+{
+  "id": "browser",
+  "name": "浏览器",
+  "nameEn": "Browser",
+  "version": "0.1.0",
+  "window": { "width": 900, "height": 620, "minWidth": 520, "minHeight": 360 },
+  "opens": [".html", ".htm", ".txt", ".md"],
+  "permissions": { "fs": ["/"], "spawn": false, "net": ["*"] }
+}
