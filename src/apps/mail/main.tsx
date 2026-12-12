@@ -83,6 +83,7 @@ function App(): React.ReactElement {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [query, setQuery] = useState('');
+  const [mailSort, setMailSort] = useState<'newest' | 'from'>('newest');
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [notice, setNotice] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -318,7 +319,15 @@ function App(): React.ReactElement {
 
   const shown = mails
     .filter((mail) => needle === '' || matchesQuery(mail))
-    .filter((mail) => box !== 'inbox' || !onlyUnread || !mail.read);
+    .filter((mail) => box !== 'inbox' || !onlyUnread || !mail.read)
+    .slice()
+    .sort((a, b) => {
+      if (mailSort === 'from') {
+        const byFrom = (box === 'sent' ? a.to : a.from).localeCompare(box === 'sent' ? b.to : b.from, 'zh-Hans-CN');
+        return byFrom !== 0 ? byFrom : b.at - a.at;
+      }
+      return b.at - a.at;
+    });
 
   return (
     <div className="mail">
@@ -495,6 +504,17 @@ function App(): React.ReactElement {
               onChange={(event) => setQuery(event.target.value)}
             />
             {notice ? <div className="mail-notice">{notice}</div> : null}
+            <div className="mail-filter">
+              <select
+                className="mail-sort"
+                value={mailSort}
+                onChange={(event) => setMailSort(event.target.value as 'newest' | 'from')}
+                aria-label={t('mail.sort')}
+              >
+                <option value="newest">{t('mail.sortNewest')}</option>
+                <option value="from">{t('mail.sortFrom')}</option>
+              </select>
+            </div>
             {box === 'inbox' ? (
               <div className="mail-filter">
                 <button
