@@ -93,3 +93,102 @@
   font-size: 11px;
   color: var(--muted, #6b6b70);
 }
+
+/* Visual polish: card rows, consistent controls, clearer empty state. */
+.rm {
+  box-sizing: border-box;
+  padding: 14px 16px;
+  gap: 10px;
+}
+
+.rm-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rm-input,
+.rm-select {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.13);
+  background: #fff;
+  font-size: 12.5px;
+}
+
+.rm-input {
+  flex: 1;
+  padding: 0 10px;
+}
+
+.rm-select {
+  width: 104px;
+  padding: 0 6px;
+}
+
+.rm-button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent, #0a84ff);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.rm-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.rm-item:hover {
+  background: #f2f2f5;
+}
+
+.rm-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.rm-meta {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #8e8e93;
+}
+
+.rm-remove {
+  border: none;
+  background: transparent;
+  color: #8e8e93;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+}
+
+.rm-remove:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #d70015;
+}
+
+.rm-empty {
+  padding: 48px 0;
+  text-align: center;
+  color: #8e8e93;
+  font-size: 12.5px;
+}
+
+.rm-foot {
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  font-size: 11px;
+}

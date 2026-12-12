@@ -130,3 +130,83 @@
   font-size: 11px;
   color: var(--muted, #6b6b70);
 }
+
+/* Visual polish: one tidy form block and card rows. */
+.auto {
+  box-sizing: border-box;
+  padding: 14px 16px;
+  gap: 10px;
+}
+
+.auto-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.auto-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.auto-hint {
+  font-size: 11px;
+  color: #8e8e93;
+}
+
+.auto-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.auto-input,
+.auto-select,
+.auto-number {
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+.auto-input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.auto-button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: none;
+  background: var(--accent, #0a84ff);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auto-item {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.auto-empty {
+  padding: 48px 0;
+  text-align: center;
+  color: #8e8e93;
+  font-size: 12.5px;
+}
+
+.auto-foot {
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  font-size: 11px;
+}
