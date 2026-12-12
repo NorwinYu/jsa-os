@@ -358,6 +358,16 @@ export function Menubar({
             className="menu-item"
             onClick={() => {
               setMenuOpen(false);
+              shell.lock();
+            }}
+          >
+            {tr(language, 'menubar.switchUser')}
+          </button>
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              setMenuOpen(false);
               void shell.toggleFullscreen();
             }}
           >

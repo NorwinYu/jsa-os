@@ -9212,6 +9212,7 @@ var ee = {
 	"menubar.light": ["浅色外观", "Light appearance"],
 	"menubar.dark": ["深色外观", "Dark appearance"],
 	"menubar.system": ["跟随系统外观", "Follow system appearance"],
+	"menubar.switchUser": ["切换用户…", "Switch User…"],
 	"menubar.lock": ["锁定屏幕", "Lock screen"],
 	"menubar.reload": ["重新启动", "Restart"],
 	"menubar.reinstall": ["重装系统…", "Reinstall system…"],
