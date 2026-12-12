@@ -259,6 +259,8 @@ export class Shell implements WindowHost {
       const remaining = 600 - (performance.now() - started);
       if (remaining > 0) await sleep(remaining);
       await this.loadUserProfiles();
+      await this.restoreSession();
+      this.trackSession();
       this.refreshDnd();
       void cleanTrash(this.kernel, this.kernel.settings.trashRetentionDays).catch(() => undefined);
       window.setInterval(() => this.refreshDnd(), 30_000);
@@ -456,6 +458,35 @@ export class Shell implements WindowHost {
   }
 
   /** Lock-screen user switching: save this profile and boot another one. */
+  /** Reopen the apps that were running when the page last went away. */
+  private async restoreSession(): Promise<void> {
+    for (const appId of this.kernel.settings.sessionApps) {
+      try {
+        const apps = await this.kernel.images.list();
+        if (!apps.some((app) => app.id === appId)) continue;
+        if (this.kernel.procs.list().some((proc) => proc.appId === appId)) continue;
+        await this.kernel.spawn(appId, [], 0);
+      } catch {
+        // Ignore apps that fail to start.
+      }
+    }
+  }
+
+  /** Persist the set of open apps so the next boot can restore them. */
+  private trackSession(): void {
+    let last = '';
+    const update = (): void => {
+      const ids = [...new Set(this.wm.getState().windows.map((win) => win.appId))].slice(0, 8);
+      const key = ids.join(',');
+      if (key === last) return;
+      last = key;
+      this.kernel.updateSettings({ sessionApps: ids });
+      void this.kernel.flushSettings().catch(() => undefined);
+    };
+    this.wm.subscribe(update);
+    update();
+  }
+
   /** Combine the manual toggle with the optional quiet-hours window. */
   refreshDnd(): void {
     const settings = this.kernel.settings;
