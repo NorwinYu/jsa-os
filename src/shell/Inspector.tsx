@@ -107,11 +107,91 @@ function WindowMap({ wm }: { wm: WindowManager }) {
   );
 }
 
+type Job = { kind: string; label: string; at: number };
+
+const readJson = async <T,>(kernel: Kernel, path: string): Promise<T | null> => {
+  try {
+    return JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(path))) as T;
+  } catch {
+    return null;
+  }
+};
+
+function nextAlarmTime(time: string, now: Date): number | null {
+  const [hours, minutes] = time.split(':').map(Number) as [number, number];
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
+  const at = new Date(now);
+  at.setHours(hours, minutes, 0, 0);
+  if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+  return at.getTime();
+}
+
+function nextDailyTime(time: string, now: Date): number | null {
+  return nextAlarmTime(time, now);
+}
+
+const formatDelay = (ms: number): string => {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds} 秒`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
+  return `${Math.floor(seconds / 3600)} 小时 ${Math.floor((seconds % 3600) / 60)} 分`;
+};
+
 export function Inspector({ kernel, wm, visible }: InspectorProps) {
   const [, redraw] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [jobs, setJobs] = useState<Job[]>([]);
   const [filterPid, setFilterPid] = useState<number | null>(null);
   const frozen = useRef<SyscallRow[]>([]);
+
+  useEffect(() => {
+    if (!visible) return;
+    let alive = true;
+    const load = async (): Promise<void> => {
+      const now = new Date();
+      const [timers, alarms, reminders, automations] = await Promise.all([
+        readJson<{ id: number; label: string; at: number }[]>(kernel, '/home/.timers.json'),
+        readJson<{ id: number; label: string; time: string; enabled: boolean }[]>(kernel, '/home/.alarms.json'),
+        readJson<{ id: number; text: string; at: number; done: boolean }[]>(kernel, '/home/.reminders.json'),
+        readJson<{ id: number; name: string; enabled: boolean; schedule: { type: string; minutes?: number; at?: string }; lastRun: number }[]>(
+          kernel,
+          '/home/.automations.json',
+        ),
+      ]);
+      if (!alive) return;
+      const list: Job[] = [];
+      for (const timer of timers ?? []) list.push({ kind: '计时', label: timer.label, at: timer.at });
+      for (const alarm of alarms ?? []) {
+        if (!alarm.enabled) continue;
+        const at = nextAlarmTime(alarm.time, now);
+        if (at !== null) list.push({ kind: '闹钟', label: alarm.label || alarm.time, at });
+      }
+      for (const reminder of reminders ?? []) {
+        if (!reminder.done) list.push({ kind: '提醒', label: reminder.text, at: reminder.at });
+      }
+      for (const automation of automations ?? []) {
+        if (!automation.enabled) continue;
+        if (automation.schedule.type === 'interval') {
+          const minutes = automation.schedule.minutes ?? 0;
+          list.push({
+            kind: '自动化',
+            label: automation.name,
+            at: automation.lastRun + minutes * 60_000,
+          });
+        } else if (automation.schedule.type === 'daily' && automation.schedule.at) {
+          const at = nextDailyTime(automation.schedule.at, now);
+          if (at !== null) list.push({ kind: '自动化', label: automation.name, at });
+        }
+      }
+      setJobs(list.sort((a, b) => a.at - b.at).slice(0, 8));
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 2000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [visible, kernel]);
 
   useEffect(() => {
     if (!visible) return;
@@ -202,6 +282,28 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
             );
           })}
         </div>
+      </section>
+
+      <section className="insp-section">
+        <h3 className="insp-title">定时任务</h3>
+        {jobs.length === 0 ? (
+          <div className="insp-note">没有排定的任务</div>
+        ) : (
+          <div className="insp-jobs">
+            {jobs.map((job, position) => {
+              const delay = job.at - Date.now();
+              return (
+                <div className="insp-job" key={`${job.kind}-${position}`}>
+                  <span className={`insp-job-kind kind-${job.kind}`}>{job.kind}</span>
+                  <span className="insp-job-label">{job.label}</span>
+                  <span className={`insp-job-time${delay < 0 ? ' is-due' : ''}`}>
+                    {delay < 0 ? '已到期' : formatDelay(delay)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="insp-section">
