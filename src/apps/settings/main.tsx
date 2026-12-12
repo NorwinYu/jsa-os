@@ -50,6 +50,7 @@ const NAV: { title: string; items: { id: string; label: string }[] }[] = [
       { id: 'autoLock', label: 'set.autoLock' },
       { id: 'trashSection', label: 'set.trashSection' },
       { id: 'quietHours', label: 'set.quietHours' },
+      { id: 'notifications', label: 'set.notifications' },
     ],
   },
   {
@@ -190,6 +191,7 @@ function App() {
     dndTo?: string | null;
     lockAfterMinutes?: number;
     trashRetentionDays?: number;
+    mutedApps?: string[];
   }): Promise<void> => {
     setNotice('');
     try {
@@ -854,6 +856,43 @@ function App() {
               </div>
             );
           })}
+      </section>
+
+      <section id="sec-notifications">
+        <h2>{t('set.notifications')}</h2>
+        <div className="muted">{t('set.notifyHint')}</div>
+        {settings ? (
+          <>
+            <div className="row">
+              <span>
+                {t('set.mutedCount').replace('{n}', String(settings.mutedApps.length))}
+              </span>
+              <button
+                type="button"
+                className="theme-button"
+                disabled={settings.mutedApps.length === 0}
+                onClick={() => void applySettings({ mutedApps: [] })}
+              >
+                {t('set.unmuteAll')}
+              </button>
+            </div>
+            {apps.map((app) => (
+              <label key={`mute-${app.id}`} className="row toggle-row">
+                <span>{appName(app)}</span>
+                <input
+                  type="checkbox"
+                  checked={settings.mutedApps.includes(app.id)}
+                  onChange={(event) => {
+                    const next = event.target.checked
+                      ? [...settings.mutedApps, app.id]
+                      : settings.mutedApps.filter((id) => id !== app.id);
+                    void applySettings({ mutedApps: next });
+                  }}
+                />
+              </label>
+            ))}
+          </>
+        ) : null}
       </section>
 
       <section id="sec-startup">
