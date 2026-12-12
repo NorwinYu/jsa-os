@@ -111,6 +111,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [iconPositions, setIconPositions] = useState<Record<string, { x: number; y: number }>>({});
   const dragIcon = useRef<{ name: string; startX: number; startY: number; originX: number; originY: number } | null>(null);
   const [deskMenu, setDeskMenu] = useState<{ x: number; y: number } | null>(null);
+  const [iconMenu, setIconMenu] = useState<{ x: number; y: number; name: string } | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
   const [toastIds, setToastIds] = useState<number[]>([]);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
@@ -480,6 +481,16 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                     onDoubleClick={() => {
                       void kernel.openPathAsShell(`/home/桌面/${item.name}`).catch(() => undefined);
                     }}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const rect = screenRef.current?.getBoundingClientRect();
+                      setIconMenu({
+                        x: rect ? Math.min(event.clientX - rect.left, (rect.width ?? 0) - 180) : event.clientX,
+                        y: rect ? Math.min(event.clientY - rect.top, (rect.height ?? 0) - 140) : event.clientY,
+                        name: item.name,
+                      });
+                    }}
                   >
                     <DesktopIconArt name={item.name} type={item.type} />
                     <span className="desktop-icon-name">{item.name}</span>
@@ -590,6 +601,63 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                 </button>
               </div>
             ) : null}
+            {iconMenu ? (
+              <div
+                className="desk-menu"
+                style={{ left: iconMenu.x, top: iconMenu.y }}
+                onPointerDown={(event) => event.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="desk-menu-item"
+                  onClick={() => {
+                    const name = iconMenu.name;
+                    setIconMenu(null);
+                    void kernel.openPathAsShell(`/home/桌面/${name}`).catch(() => undefined);
+                  }}
+                >
+                  {tr(state.language, 'desk.open')}
+                </button>
+                <button
+                  type="button"
+                  className="desk-menu-item"
+                  onClick={() => {
+                    const name = iconMenu.name;
+                    setIconMenu(null);
+                    void kernel.spawn('files', [kernel.homePath(`/home/桌面/${name}`)], 0).catch(() => undefined);
+                  }}
+                >
+                  {tr(state.language, 'desk.reveal')}
+                </button>
+                <button
+                  type="button"
+                  className="desk-menu-item"
+                  onClick={() => {
+                    const name = iconMenu.name;
+                    setIconMenu(null);
+                    void (async () => {
+                      const source = kernel.homePath(`/home/桌面/${name}`);
+                      const trash = kernel.homePath('/home/.trash');
+                      await kernel.vfs.mkdir(null, trash).catch(() => undefined);
+                      const stored = `${Date.now()}-${name}`;
+                      await kernel.vfs.rename(null, source, `${trash}/${stored}`);
+                      let index: { stored: string; original: string; at: number }[] = [];
+                      try {
+                        index = JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(`${trash}/.index.json`)));
+                        if (!Array.isArray(index)) index = [];
+                      } catch {
+                        index = [];
+                      }
+                      index.push({ stored, original: source, at: Date.now() });
+                      await kernel.vfs.writeFile(`${trash}/.index.json`, new TextEncoder().encode(JSON.stringify(index)));
+                    })().catch((err: unknown) => console.error('desktop trash failed', err));
+                  }}
+                >
+                  {tr(state.language, 'desk.trash')}
+                </button>
+              </div>
+            ) : null}
+
             {clipOpen ? (
               <div className="clipboard-panel">
                 <div className="notify-center-head">
