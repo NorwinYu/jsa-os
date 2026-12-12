@@ -9703,6 +9703,7 @@ var ee = {
 	"fm.installAsApp": ["安装为应用", "Install as app"],
 	"fm.newTextFile": ["新建文本文件", "New text file"],
 	"notes.title": ["备忘录", "Notes"],
+	"notes.pin": ["置顶", "Pin"],
 	"notes.search": ["搜索备忘录（Ctrl+F）", "Search notes (Ctrl+F)"],
 	"notes.empty": ["还没有备忘录", "No notes yet"],
 	"notes.noMatch": ["没有匹配的备忘录", "No matching notes"],

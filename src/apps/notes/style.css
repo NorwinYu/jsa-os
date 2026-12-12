@@ -258,3 +258,37 @@ body,
 .note-item:hover {
   background: rgba(0, 0, 0, 0.045);
 }
+
+/* Pinned notes */
+.notes-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.notes-row .notes-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.notes-pin {
+  flex: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.35;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.notes-pin.is-on {
+  opacity: 1;
+  color: #ff9f0a;
+}
+
+.notes-pinned-on {
+  color: #ff9f0a;
+  border-color: rgba(255, 159, 10, 0.5);
+}

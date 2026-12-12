@@ -23,6 +23,7 @@ function App() {
   const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
   const renameRef = useRef<HTMLInputElement>(null);
   const [matches, setMatches] = useState<Set<string>>(new Set());
+  const [pinned, setPinned] = useState<string[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const currentRef = useRef(current);
@@ -72,11 +73,35 @@ function App() {
       const list = entries
         .filter((entry) => entry.type === 'file')
         .map((entry) => ({ name: entry.name, size: entry.size }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true }));
+        .sort((a, b) => {
+          const aPinned = pinned.includes(a.name);
+          const bPinned = pinned.includes(b.name);
+          if (aPinned !== bPinned) return aPinned ? -1 : 1;
+          return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
+        });
       setNotes(list);
     } catch {
       setNotes([]);
     }
+  };
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.notes-pinned.json')) as string[];
+        if (Array.isArray(raw)) setPinned(raw.filter((item) => typeof item === 'string'));
+      } catch {
+        // No pins yet.
+      }
+    })();
+  }, []);
+
+  const togglePin = (name: string): void => {
+    setPinned((previous) => {
+      const next = previous.includes(name) ? previous.filter((item) => item !== name) : [...previous, name];
+      void sys.fs.writeText('/home/.notes-pinned.json', JSON.stringify(next, null, 2)).catch(() => undefined);
+      return next;
+    });
   };
 
   const updateTitle = (): void => {
@@ -273,8 +298,8 @@ function App() {
             <div className="notes-empty">{query.trim() === '' ? t('notes.empty') : t('notes.noMatch')}</div>
           ) : (
             (query.trim() === '' ? notes : notes.filter((note) => note.name.toLowerCase().includes(query.trim().toLowerCase()) || matches.has(note.name))).map((note) => (
+              <div key={note.name} className={`notes-row${pinned.includes(note.name) ? ' is-pinned' : ''}`}>
               <button
-                key={note.name}
                 type="button"
                 className={`notes-item${note.name === current ? ' is-active' : ''}`}
                 onClick={() => void open(note.name)}
@@ -303,6 +328,19 @@ function App() {
                 )}
                 <span className="notes-size">{note.size} B</span>
               </button>
+              <button
+                type="button"
+                className={`notes-pin${pinned.includes(note.name) ? ' is-on' : ''}`}
+                title={t('notes.pin')}
+                aria-pressed={pinned.includes(note.name)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  togglePin(note.name);
+                }}
+              >
+                {pinned.includes(note.name) ? '★' : '☆'}
+              </button>
+              </div>
             ))
           )}
         </div>
@@ -314,6 +352,14 @@ function App() {
             <div className="notes-header">
               <span className="notes-title">{current}</span>
               <span className="notes-status">{status || (dirty ? t('notes.unsaved') : t('notes.saved'))}</span>
+              <button
+                type="button"
+                className={`notes-save${pinned.includes(current) ? ' notes-pinned-on' : ''}`}
+                onClick={() => togglePin(current)}
+                title={t('notes.pin')}
+              >
+                {pinned.includes(current) ? '★' : '☆'}
+              </button>
               <button type="button" className="notes-save notes-export" onClick={() => void exportNote()}>
                 {t('notes.export')}
               </button>
