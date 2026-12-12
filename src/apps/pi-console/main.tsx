@@ -63,7 +63,7 @@ const saveHistory = async (): Promise<void> => {
 
 const runTask = async (task: string): Promise<void> => {
   history.push({ role: 'user', content: task });
-  const events: string[] = [];
+  const assistantTexts: string[] = [];
   await drawHeader();
   let pending = '';
   let pumping = false;
@@ -86,8 +86,12 @@ const runTask = async (task: string): Promise<void> => {
     history,
     TOOL_SPECS,
     {
-      onAssistant: (text) => events.push(text),
-      onTool: (name, result) => events.push(cyan(`\u25cf ${name} \u2192 ${result.split('\n')[0]}`)),
+      onAssistant: (text) => assistantTexts.push(text),
+      onTool: (name, result) => {
+        const line = cyan(`\u25cf ${name} \u2192 ${result.split('\n')[0]}`);
+        history.push({ role: 'assistant', content: line });
+        void write(line);
+      },
       onUpdate: (delta) => {
         pending += delta;
         pump();
@@ -100,13 +104,16 @@ const runTask = async (task: string): Promise<void> => {
     pending = '';
   }
   if (streamed) await sys.tty.write(ttyId, '\n');
-  for (const line of events) {
-    await write(line);
-    history.push({ role: 'assistant', content: line });
+  // Deltas already printed the answer; only print it again when nothing streamed.
+  if (!streamed) {
+    for (const text of assistantTexts) {
+      await write(text);
+      history.push({ role: 'assistant', content: text });
+    }
   }
   await drawHeader();
   await saveHistory();
-  const summary = events[events.length - 1] ?? '';
+  const summary = assistantTexts[assistantTexts.length - 1] ?? '';
   void sys.notify(t('notify.taskDone'), (summary.split('\n')[0] ?? '').slice(0, 80)).catch(() => undefined);
 };
 
