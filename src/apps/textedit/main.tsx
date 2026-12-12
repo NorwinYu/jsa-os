@@ -132,6 +132,20 @@ function App() {
     setMatchIndex(0);
   };
 
+  const forget = (target: string): void => {
+    setRecent((previous) => {
+      const next = previous.filter((item) => item !== target);
+      void sys.fs.writeText(RECENT_FILE, JSON.stringify(next, null, 2)).catch(() => {});
+      return next;
+    });
+  };
+
+  const clearRecent = (): void => {
+    setRecent([]);
+    setMenuOpen(false);
+    void sys.fs.writeText(RECENT_FILE, JSON.stringify([], null, 2)).catch(() => {});
+  };
+
   const remember = (target: string): void => {
     setRecent((previous) => {
       const next = [target, ...previous.filter((item) => item !== target)].slice(0, RECENT_LIMIT);
@@ -330,20 +344,41 @@ function App() {
             <>
               <div className="te-menu-backdrop" onClick={() => setMenuOpen(false)} />
               <div className="te-menu">
+                {recent.length > 0 ? (
+                  <div className="te-menu-head">
+                    <span>{recent.length} {t('te.files')}</span>
+                    <button type="button" className="te-menu-clear" onClick={clearRecent}>
+                      {t('te.clearRecent')}
+                    </button>
+                  </div>
+                ) : null}
                 {recent.length === 0 ? (
                   <div className="te-menu-empty">{t('te.noRecent')}</div>
                 ) : (
                   recent.map((target) => (
-                    <button
-                      key={target}
-                      type="button"
-                      className="te-menu-item"
-                      title={target}
-                      onClick={() => void openRecent(target)}
-                    >
-                      <span className="te-menu-name">{path.basename(target)}</span>
-                      <span className="te-menu-path">{target}</span>
-                    </button>
+                    <div key={target} className="te-menu-row">
+                      <button
+                        type="button"
+                        className="te-menu-item"
+                        title={target}
+                        onClick={() => void openRecent(target)}
+                      >
+                        <span className="te-menu-name">{path.basename(target)}</span>
+                        <span className="te-menu-path">{target}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="te-menu-remove"
+                        title={t('te.removeRecent')}
+                        aria-label={t('te.removeRecent')}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          forget(target);
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
                   ))
                 )}
               </div>

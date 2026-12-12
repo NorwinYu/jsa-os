@@ -323,3 +323,56 @@ body,
 :root[data-theme='dark'] .te-eol {
   border-color: rgba(255, 255, 255, 0.18);
 }
+
+/* Recent menu header */
+.te-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 10px;
+  opacity: 0.65;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.te-menu-clear {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.te-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.te-menu-row .te-menu-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.te-menu-remove {
+  flex: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.4;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 5px;
+  cursor: pointer;
+}
+
+.te-menu-remove:hover {
+  opacity: 1;
+}
+
+:root[data-theme='dark'] .te-menu-head {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
