@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { imageMime } from '../../shared/image-utils';
 import { sys } from '@js-anything/sdk';
 import type { AppSettings, StatFs } from '@js-anything/sdk';
 import { ACCENTS, accentColor, type AccentName } from '../../shared/accent';
@@ -81,6 +82,7 @@ function App() {
   const [memory, setMemory] = useState<{ used: number; totalLimit: number; perProcessLimit: number } | null>(null);
   const [appCount, setAppCount] = useState(0);
   const [permQuery, setPermQuery] = useState('');
+  const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(null);
   const [sysInfo, setSysInfo] = useState<{ screen: { width: number; height: number }; windows: number; processes: number; uptimeMs: number } | null>(null);
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -98,6 +100,30 @@ function App() {
   const [notice, setNotice] = useState('');
   const [newUser, setNewUser] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const target = settings?.wallpaper ?? null;
+    if (!target) {
+      setWallpaperUrl(null);
+      return;
+    }
+    let url: string | null = null;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const bytes = await sys.fs.readFile(target);
+        const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+        url = URL.createObjectURL(new Blob([buffer], { type: imageMime(target) }));
+        if (!cancelled) setWallpaperUrl(url);
+      } catch {
+        if (!cancelled) setWallpaperUrl(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [settings?.wallpaper]);
 
   useEffect(() => {
     void (async () => {
@@ -679,6 +705,11 @@ function App() {
         <div className="row">
           <span>{t('set.wallpaper')}</span>
           <span className="theme-group">
+            {wallpaperUrl ? (
+              <img className="wallpaper-thumb" src={wallpaperUrl} alt="" />
+            ) : (
+              <span className="wallpaper-thumb is-empty" aria-hidden="true" />
+            )}
             <span className="wallpaper-name">
               {settings?.wallpaper ? settings.wallpaper.split('/').pop() : t('set.defaultGradient')}
             </span>
