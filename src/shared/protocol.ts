@@ -74,10 +74,14 @@ export interface MessageOptions {
   kind?: 'info' | 'warning' | 'error';
 }
 
-export type DialogRequest =
+export type DialogRequest = (
   | { kind: 'message'; options: MessageOptions }
   | { kind: 'openFile'; options: OpenFileOptions }
-  | { kind: 'saveFile'; options: SaveFileOptions };
+  | { kind: 'saveFile'; options: SaveFileOptions }
+) & {
+  /** Real home directory of the calling process; `/home` for the shell. */
+  home?: string;
+};
 
 export type DialogResult = number | string | null;
 

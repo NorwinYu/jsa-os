@@ -5,9 +5,10 @@ import type { DirEntry, DialogRequest, OpenFileOptions, SaveFileOptions } from '
 import { tr, type Language } from '../../shared/i18n';
 import type { Kernel } from '../../kernel/kernel';
 
-type FileRequest =
+type FileRequest = (
   | { kind: 'openFile'; options: OpenFileOptions }
-  | { kind: 'saveFile'; options: SaveFileOptions };
+  | { kind: 'saveFile'; options: SaveFileOptions }
+) & { home?: string };
 
 const SIDEBAR: { key: string; path: string }[] = [
   { key: 'dialog.home', path: '/home' },
@@ -50,8 +51,12 @@ export function FileDialog({ request, kernel, language, onResult }: FileDialogPr
   const save = request.kind === 'saveFile';
   const options = request.options;
   const extensions = options.extensions;
+  const home = request.home ?? '/home';
+  const realPath = (path: string): string =>
+    home === '/home' ? path : path === '/home' ? home : path.startsWith('/home/') ? home + path.slice('/home'.length) : path;
+  const defaultDir = realPath(DEFAULT_DIR);
 
-  const [cwd, setCwd] = useState(DEFAULT_DIR);
+  const [cwd, setCwd] = useState(defaultDir);
   const [entries, setEntries] = useState<DirEntry[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [name, setName] = useState(save ? (request.options as SaveFileOptions).defaultName ?? '' : '');
@@ -74,7 +79,7 @@ export function FileDialog({ request, kernel, language, onResult }: FileDialogPr
   useEffect(() => {
     const start = options.startDir;
     if (!start) {
-      void reload(DEFAULT_DIR);
+      void reload(defaultDir);
       return;
     }
     void (async () => {
@@ -227,8 +232,8 @@ export function FileDialog({ request, kernel, language, onResult }: FileDialogPr
             <button
               key={item.path}
               type="button"
-              className={`fd-side-item${cwd === item.path ? ' is-active' : ''}`}
-              onClick={() => open(item.path)}
+              className={`fd-side-item${cwd === realPath(item.path) ? ' is-active' : ''}`}
+              onClick={() => open(realPath(item.path))}
             >
               {tr(language, item.key)}
             </button>

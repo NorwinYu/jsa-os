@@ -311,9 +311,22 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     const options = openFileOptions(args[0]);
     if (proc.dialogOpen) throw new SysError('EBUSY', 'a dialog is already open');
     proc.dialogOpen = true;
+    const home = proc.home ?? '/home';
+    const startDir = options.startDir?.startsWith('/home')
+      ? home + options.startDir.slice('/home'.length)
+      : options.startDir;
     try {
-      const result = await kernel.host.showDialog(proc.pid, { kind: 'openFile', options });
-      if (typeof result === 'string') proc.grants.add(normalize(result));
+      const result = await kernel.host.showDialog(proc.pid, {
+        kind: 'openFile',
+        options: { ...options, ...(startDir === undefined ? {} : { startDir }) },
+        home,
+      });
+      if (typeof result === 'string') {
+        const virtual =
+          home !== '/home' && result.startsWith(`${home}/`) ? `/home${result.slice(home.length)}` : result;
+        proc.grants.add(normalize(virtual));
+        return virtual;
+      }
       return result;
     } finally {
       proc.dialogOpen = false;
@@ -325,8 +338,21 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     if (proc.dialogOpen) throw new SysError('EBUSY', 'a dialog is already open');
     proc.dialogOpen = true;
     try {
-      const result = await kernel.host.showDialog(proc.pid, { kind: 'saveFile', options });
-      if (typeof result === 'string') proc.grants.add(normalize(result));
+      const home = proc.home ?? '/home';
+      const startDir = options.startDir?.startsWith('/home')
+        ? home + options.startDir.slice('/home'.length)
+        : options.startDir;
+      const result = await kernel.host.showDialog(proc.pid, {
+        kind: 'saveFile',
+        options: { ...options, ...(startDir === undefined ? {} : { startDir }) },
+        home,
+      });
+      if (typeof result === 'string') {
+        const virtual =
+          home !== '/home' && result.startsWith(`${home}/`) ? `/home${result.slice(home.length)}` : result;
+        proc.grants.add(normalize(virtual));
+        return virtual;
+      }
       return result;
     } finally {
       proc.dialogOpen = false;

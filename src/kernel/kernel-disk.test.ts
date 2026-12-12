@@ -211,6 +211,21 @@ describe('Kernel with a disk', () => {
     expect(await next()).toMatchObject({ type: 'result', id: 2, ok: true });
   });
 
+  it('returns dialog paths in the caller virtual home for extra users', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    const { port, next } = attach(kernel, pid);
+    port.postMessage({ type: 'ready' });
+    await sleep(20);
+    const proc = kernel.procs.get(pid);
+    if (!proc) throw new Error('process missing');
+    proc.home = '/users/anna';
+
+    host.dialogResult = '/users/anna/文档/周报.txt';
+    port.postMessage({ type: 'syscall', id: 1, call: 'dialog.openFile', args: [{ startDir: '/home' }] });
+    expect(await next()).toMatchObject({ type: 'result', id: 1, ok: true, value: '/home/文档/周报.txt' });
+    expect(proc.grants.has('/home/文档/周报.txt')).toBe(true);
+  });
+
   it('reports EBUSY while another dialog is open and refuses bad options', async () => {
     const pid = await kernel.spawn('hello', [], 0);
     const { port, next } = attach(kernel, pid);
