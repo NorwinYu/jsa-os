@@ -24,6 +24,28 @@ function App() {
   const renameRef = useRef<HTMLInputElement>(null);
   const [matches, setMatches] = useState<Set<string>>(new Set());
   const [pinned, setPinned] = useState<string[]>([]);
+  const [fontSize, setFontSize] = useState(13);
+  const prefsLoaded = useRef(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.notes.json')) as Partial<{ fontSize: number }>;
+        if (typeof raw.fontSize === 'number' && Number.isFinite(raw.fontSize)) {
+          setFontSize(Math.min(20, Math.max(11, Math.round(raw.fontSize))));
+        }
+      } catch {
+        // First run: default size.
+      } finally {
+        prefsLoaded.current = true;
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!prefsLoaded.current) return;
+    void sys.fs.writeText('/home/.notes.json', JSON.stringify({ fontSize }, null, 2)).catch(() => undefined);
+  }, [fontSize]);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const currentRef = useRef(current);
@@ -351,6 +373,27 @@ function App() {
           <>
             <div className="notes-header">
               <span className="notes-title">{current}</span>
+              <span className="notes-font">
+                <button
+                  type="button"
+                  className="notes-font-button"
+                  onClick={() => setFontSize((value) => Math.max(11, value - 1))}
+                  title={t('notes.fontSmaller')}
+                  disabled={fontSize <= 11}
+                >
+                  A−
+                </button>
+                <span className="notes-font-value">{fontSize}</span>
+                <button
+                  type="button"
+                  className="notes-font-button"
+                  onClick={() => setFontSize((value) => Math.min(20, value + 1))}
+                  title={t('notes.fontLarger')}
+                  disabled={fontSize >= 20}
+                >
+                  A+
+                </button>
+              </span>
               <span className="notes-status">{status || (dirty ? t('notes.unsaved') : t('notes.saved'))}</span>
               <button
                 type="button"
@@ -370,6 +413,7 @@ function App() {
             <textarea
               ref={textareaRef}
               className="notes-text"
+              style={{ fontSize }}
               value={text}
               spellCheck={false}
               onChange={(event) => {

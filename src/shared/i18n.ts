@@ -558,6 +558,8 @@ export const DICT: Record<string, [string, string]> = {
   'fm.installAsApp': ['安装为应用', 'Install as app'],
   'fm.newTextFile': ['新建文本文件', 'New text file'],
   'notes.title': ['备忘录', 'Notes'],
+  'notes.fontSmaller': ['缩小字号', 'Smaller text'],
+  'notes.fontLarger': ['放大字号', 'Larger text'],
   'notes.pin': ['置顶', 'Pin'],
   'notes.search': ['搜索备忘录（Ctrl+F）', 'Search notes (Ctrl+F)'],
   'notes.empty': ['还没有备忘录', 'No notes yet'],
