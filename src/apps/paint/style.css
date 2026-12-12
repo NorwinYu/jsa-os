@@ -248,3 +248,55 @@ body {
 :root[data-theme='dark'] .pt-canvas-wrap { background: #141416; }
 :root[data-theme='dark'] .pt-size-label { color: #8e8e93; }
 :root[data-theme='dark'] .pt-sep { background: rgba(255, 255, 255, 0.12); }
+
+/* Compact toolbar: icon buttons + tighter groups so it stays on one row. */
+.pt-toolbar {
+  gap: 4px;
+  padding: 6px 8px;
+  flex-wrap: nowrap;
+  min-height: 38px;
+}
+
+.pt-button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.pt-icon-button {
+  width: 28px;
+  padding: 0;
+  height: 26px;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-sep {
+  margin: 0 3px;
+}
+
+.pt-colors {
+  gap: 4px;
+}
+
+.pt-swatch {
+  width: 16px;
+  height: 16px;
+}
+
+.pt-color-input {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.pt-size {
+  width: 84px;
+}
+
+.pt-size-label {
+  margin-left: 2px;
+}

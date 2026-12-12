@@ -582,22 +582,43 @@ function App() {
           {t('paint.save')}
         </button>
         <span className="pt-sep" />
-        <button type="button" className="pt-button" disabled={!canUndo} onClick={undo}>
-          {t('paint.undo')}
-        </button>
-        <button type="button" className="pt-button" disabled={!canRedo} onClick={redo}>
-          {t('paint.redo')}
-        </button>
-        <button type="button" className="pt-button" onClick={clearCanvas}>
-          {t('paint.clear')}
+        <button
+          type="button"
+          className="pt-button pt-icon-button"
+          disabled={!canUndo}
+          onClick={undo}
+          title={t('paint.undo')}
+          aria-label={t('paint.undo')}
+        >
+          ↶
         </button>
         <button
           type="button"
-          className={`pt-button pt-fill-toggle${fillShape ? ' is-on' : ''}`}
+          className="pt-button pt-icon-button"
+          disabled={!canRedo}
+          onClick={redo}
+          title={t('paint.redo')}
+          aria-label={t('paint.redo')}
+        >
+          ↷
+        </button>
+        <button
+          type="button"
+          className="pt-button pt-icon-button"
+          onClick={clearCanvas}
+          title={t('paint.clear')}
+          aria-label={t('paint.clear')}
+        >
+          ⌫
+        </button>
+        <button
+          type="button"
+          className={`pt-button pt-icon-button pt-fill-toggle${fillShape ? ' is-on' : ''}`}
           title={t('paint.fillShapes')}
+          aria-label={t('paint.fillShapes')}
           onClick={() => setFillShape((value) => !value)}
         >
-          {t('paint.fillShapes')}
+          ◧
         </button>
         <span className="pt-sep" />
         <span className="pt-colors">
