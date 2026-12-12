@@ -168,6 +168,7 @@ const HELP = [
   'exit                退出终端',
   '',
   '管道：ls /home | wc',
+  '串联：cd /home && ls ; echo 完成（也支持 ||）',
 ];
 
 const HELP_EN = [
@@ -214,6 +215,7 @@ const HELP_EN = [
   'exit                close the terminal',
   '',
   'pipes: ls /home | wc',
+  'chains: cd /home && ls ; echo done (also ||)',
 ];
 
 const COMMANDS = [
@@ -1076,6 +1078,53 @@ function App() {
     }
   };
 
+
+/** Split a command line at top-level `;`, `&&` and `||`, ignoring quotes. */
+function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
+  const parts: { text: string; join: ';' | '&&' | '||' }[] = [];
+  let buffer = '';
+  let quote: string | null = null;
+  let join: ';' | '&&' | '||' = ';';
+  const push = (): void => {
+    const text = buffer.trim();
+    if (text !== '') parts.push({ text, join });
+    buffer = '';
+  };
+  for (let index = 0; index < line.length; index += 1) {
+    const character = line[index] as string;
+    if (quote) {
+      buffer += character;
+      if (character === quote && line[index - 1] !== '\\') quote = null;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      buffer += character;
+      continue;
+    }
+    if (character === ';') {
+      push();
+      join = ';';
+      continue;
+    }
+    if (character === '&' && line[index + 1] === '&') {
+      push();
+      join = '&&';
+      index += 1;
+      continue;
+    }
+    if (character === '|' && line[index + 1] === '|') {
+      push();
+      join = '||';
+      index += 1;
+      continue;
+    }
+    buffer += character;
+  }
+  push();
+  return parts;
+}
+
   const run = async (raw: string): Promise<void> => {
     let line = raw.trim();
     const repeat = line === '!!';
@@ -1095,20 +1144,31 @@ function App() {
     }
     historyAt.current = -1;
 
-    const stages = splitPipeline(line);
-    try {
+    const runSegment = async (segment: string): Promise<string> => {
       let data = '';
-      for (const stage of stages) {
+      for (const stage of splitPipeline(segment)) {
         let tokens = tokenize(stage);
         const alias = tokens[0] ? aliasesRef.current[tokens[0]] : undefined;
         if (alias) tokens = [...tokenize(alias), ...tokens.slice(1)];
         tokens = tokens.map(expandVars);
         data = await execute(tokens, data);
       }
-      if (data === '') return;
-      for (const row of data.replace(/\n$/, '').split('\n')) print(row);
-    } catch (err) {
-      print(describe(err), 'err');
+      return data;
+    };
+
+    let ok = true;
+    for (const part of splitList(line)) {
+      if (part.join === '&&' && !ok) continue;
+      if (part.join === '||' && ok) continue;
+      try {
+        const data = await runSegment(part.text);
+        ok = true;
+        if (data === '') continue;
+        for (const row of data.replace(/\n$/, '').split('\n')) print(row);
+      } catch (err) {
+        ok = false;
+        print(describe(err), 'err');
+      }
     }
   };
 
