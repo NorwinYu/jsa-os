@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import { documentLanguage, tr } from '../../shared/i18n';
@@ -87,6 +87,8 @@ function App(): React.ReactElement {
   const [notice, setNotice] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
   const [draftSavedAt, setDraftSavedAt] = useState(0);
+  const [draftSaving, setDraftSaving] = useState(false);
+  const draftSeq = useRef(0);
   const [draft, setDraft] = useState<DraftInfo | null>(null);
 
   const loadDraft = async (): Promise<void> => {
@@ -187,11 +189,21 @@ function App(): React.ReactElement {
     await refresh(which);
   };
 
+  const formatDraftTime = (at: number): string => {
+    const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
+    if (seconds < 5) return t('mail.justNow');
+    if (seconds < 60) return t('mail.secondsAgo').replace('{n}', String(seconds));
+    if (seconds < 3600) return t('mail.minutesAgo').replace('{n}', String(Math.floor(seconds / 60)));
+    return new Date(at).toLocaleTimeString(undefined, { hour12: false });
+  };
+
   const unread = mails.filter((mail) => !mail.read).length;
   const needle = query.trim().toLowerCase();
   useEffect(() => {
     if (!composing) return;
     if (to.trim() === '' && subject.trim() === '' && body.trim() === '' && attachments.length === 0) return;
+    setDraftSaving(true);
+    const seq = (draftSeq.current += 1);
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
@@ -199,9 +211,11 @@ function App(): React.ReactElement {
             '/home/邮件/草稿.json',
             JSON.stringify({ to, subject, body, attachments, savedAt: Date.now() }, null, 2),
           );
-          setDraftSavedAt(Date.now());
+          if (draftSeq.current === seq) setDraftSavedAt(Date.now());
         } catch {
           // Drafts are best effort.
+        } finally {
+          if (draftSeq.current === seq) setDraftSaving(false);
         }
       })();
     }, 500);
@@ -363,9 +377,11 @@ function App(): React.ReactElement {
                   </button>
                 </span>
               ))}
-              {draftSavedAt > 0 ? (
+              {draftSaving ? (
+                <span className="mail-draft is-saving">{t('mail.draftSaving')}</span>
+              ) : draftSavedAt > 0 ? (
                 <span className="mail-draft">
-                  {t('mail.draftSaved')} {new Date(draftSavedAt).toLocaleTimeString(undefined, { hour12: false })}
+                  {t('mail.draftSaved')} {formatDraftTime(draftSavedAt)}
                 </span>
               ) : null}
             </div>
