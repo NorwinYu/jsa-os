@@ -933,11 +933,62 @@ function App() {
 
       <section id="sec-shortcuts">
         <h2>{t('set.shortcuts')}</h2>
-        <div className="row"><span>{t('set.shortcutInspector')}</span><span>Ctrl + Alt + M</span></div>
-        <div className="row"><span>{t('set.shortcutFullscreen')}</span><span>Ctrl + Alt + F</span></div>
-        <div className="row"><span>{t('set.shortcutSave')}</span><span>Ctrl + S</span></div>
-        <div className="row"><span>{t('set.shortcutOpen')}</span><span>Ctrl + O</span></div>
-        <div className="row"><span>{t('set.shortcutUndo')}</span><span>Ctrl + Z / Ctrl + Shift + Z</span></div>
+        <div className="muted">{t('set.shortcutHint')}</div>
+        {[
+          {
+            group: t('set.shortcutGroupWindow'),
+            rows: [
+              [t('set.shortcutClose'), ['⌘/Ctrl', 'W']],
+              [t('set.shortcutMinimize'), ['⌘/Ctrl', 'M']],
+              [t('set.shortcutSwitcher'), ['Alt', 'Tab']],
+              [t('set.shortcutTileLeft'), ['Alt', 'Shift', '←']],
+              [t('set.shortcutTileRight'), ['Alt', 'Shift', '→']],
+              [t('set.shortcutMaximize'), ['Alt', 'Shift', '↑']],
+            ],
+          },
+          {
+            group: t('set.shortcutGroupDesktop'),
+            rows: [
+              [t('set.shortcutDesktopPrev'), ['Alt', 'Shift', '[']],
+              [t('set.shortcutDesktopNext'), ['Alt', 'Shift', ']']],
+              [t('set.shortcutMoveDesktopPrev'), ['Ctrl', 'Alt', 'Shift', '←']],
+              [t('set.shortcutMoveDesktopNext'), ['Ctrl', 'Alt', 'Shift', '→']],
+            ],
+          },
+          {
+            group: t('set.shortcutGroupGlobal'),
+            rows: [
+              [t('set.shortcutSpotlight'), ['Ctrl', 'Shift', 'Space']],
+              [t('set.shortcutInspector'), ['Ctrl', 'Alt', 'M']],
+              [t('set.shortcutFullscreen'), ['Ctrl', 'Alt', 'F']],
+            ],
+          },
+          {
+            group: t('set.shortcutGroupApp'),
+            rows: [
+              [t('set.shortcutSave'), ['⌘/Ctrl', 'S']],
+              [t('set.shortcutOpen'), ['⌘/Ctrl', 'O']],
+              [t('set.shortcutUndo'), ['⌘/Ctrl', 'Z']],
+              [t('set.shortcutRedo'), ['⌘/Ctrl', 'Shift', 'Z']],
+            ],
+          },
+        ].map((section) => (
+          <div key={section.group} className="set-shortcut-group">
+            <div className="set-shortcut-title">{section.group}</div>
+            {section.rows.map(([label, keys]) => (
+              <div key={String(label)} className="row set-shortcut-row">
+                <span>{label}</span>
+                <span className="set-keys">
+                  {(keys as string[]).map((key) => (
+                    <kbd key={key} className="set-kbd">
+                      {key}
+                    </kbd>
+                  ))}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
       </section>
 
       {notice ? <div className="notice">{notice}</div> : null}

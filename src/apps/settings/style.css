@@ -645,3 +645,47 @@ input[type='checkbox'] {
   background: rgba(255, 159, 10, 0.24);
   color: #ffb340;
 }
+
+/* Shortcut reference */
+.set-shortcut-group {
+  margin-top: 12px;
+}
+
+.set-shortcut-title {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--muted, #6b6b70);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.set-shortcut-row {
+  align-items: center;
+}
+
+.set-keys {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.set-kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-bottom-width: 2px;
+  background: rgba(0, 0, 0, 0.04);
+  font: inherit;
+  font-size: 10.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: center;
+}
+
+:root[data-theme='dark'] .set-kbd {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+}

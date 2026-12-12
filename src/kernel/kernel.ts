@@ -143,6 +143,8 @@ export class Kernel {
       tileActive: (zone) => this.host.tileActive(zone),
       switchDesktop: (delta) => this.host.switchDesktop(delta),
       moveActiveToDesktop: (delta) => this.host.moveActiveToDesktop(delta),
+      closeActive: () => this.host.closeActive(),
+      minimizeActive: () => this.host.minimizeActive(),
     });
 
     this.clock = new Clock(this.bus, () => {

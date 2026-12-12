@@ -466,6 +466,16 @@ export class Shell implements WindowHost {
     this.kernel.updateSettings({ inspectorVisible });
   }
 
+  closeActive(): void {
+    const pid = this.wm.getState().activePid;
+    if (pid !== null) this.kernel.requestClose(pid);
+  }
+
+  minimizeActive(): void {
+    const pid = this.wm.getState().activePid;
+    if (pid !== null) this.wm.minimize(pid);
+  }
+
   moveActiveToDesktop(delta: number): void {
     const pid = this.wm.getState().activePid;
     if (pid === null) return;

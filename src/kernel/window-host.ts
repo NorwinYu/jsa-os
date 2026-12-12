@@ -19,6 +19,10 @@ export interface WindowHost {
   /** Global search (Ctrl+Shift+Space), available whatever window has focus. */
   openSpotlight(): void;
   tileActive(zone: 'left' | 'right' | 'max'): void;
+  /** Cmd/Ctrl+W: politely close the focused window. */
+  closeActive(): void;
+  /** Cmd/Ctrl+M: minimize the focused window. */
+  minimizeActive(): void;
   switchDesktop(delta: number): void;
   moveActiveToDesktop(delta: number): void;
 }

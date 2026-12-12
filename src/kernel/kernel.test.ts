@@ -91,6 +91,8 @@ class FakeHost implements WindowHost {
   switchDesktop(): void {}
 
   moveActiveToDesktop(): void {}
+  closeActive(): void {}
+  minimizeActive(): void {}
 
   toggleFullscreen(): void {
     this.fullscreenToggles += 1;

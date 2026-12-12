@@ -11,11 +11,16 @@ export interface InputHooks {
   tileActive(zone: 'left' | 'right' | 'max'): void;
   switchDesktop(delta: number): void;
   moveActiveToDesktop(delta: number): void;
+  closeActive(): void;
+  minimizeActive(): void;
 }
 
 /** Shortcuts the loader must swallow before the app sees them (spec-kernel 3.3). */
 export const GLOBAL_SHORTCUTS: readonly Shortcut[] = [
   { code: 'KeyM', ctrl: true, alt: true, shift: false, meta: false },
+  { code: 'KeyM', ctrl: false, alt: false, shift: false, meta: true },
+  { code: 'KeyW', ctrl: false, alt: false, shift: false, meta: true },
+  { code: 'KeyW', ctrl: true, alt: false, shift: false, meta: false },
   { code: 'KeyF', ctrl: true, alt: true, shift: false, meta: false },
   { code: 'Space', ctrl: true, alt: false, shift: true, meta: false },
   { code: 'ArrowLeft', ctrl: false, alt: true, shift: true, meta: false },
@@ -55,7 +60,11 @@ export class InputDevice {
     if (!report.down) return;
     if (matches(report, 'KeyM')) this.hooks.toggleInspector();
     else if (matches(report, 'KeyF')) this.hooks.toggleFullscreen();
-    else if (report.code === 'Space' && report.ctrl && report.shift && !report.alt && !report.meta) {
+    else if ((report.meta || report.ctrl) && !report.alt && !report.shift && report.code === 'KeyW') {
+      this.hooks.closeActive();
+    } else if ((report.meta || report.ctrl) && !report.alt && !report.shift && report.code === 'KeyM') {
+      this.hooks.minimizeActive();
+    } else if (report.code === 'Space' && report.ctrl && report.shift && !report.alt && !report.meta) {
       this.hooks.openSpotlight();
     } else if (report.alt && report.shift && report.ctrl && !report.meta) {
       if (report.code === 'ArrowLeft') this.hooks.moveActiveToDesktop(-1);
