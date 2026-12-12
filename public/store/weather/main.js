@@ -9568,6 +9568,7 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"store.catMedia": ["媒体", "Media"],
 	"store.catGames": ["游戏", "Games"],
 	"store.catSystem": ["系统", "System"],
+	"store.versionMismatch": ["目录版本与包内版本不一致，已取消安装", "Catalog and package versions differ — install cancelled"],
 	"store.allUpToDate": ["在线目录中的应用都已安装且是最新版本", "Everything from the catalog is installed and up to date"],
 	"store.update": ["更新", "Update"],
 	"store.untrustedKey": ["目录公钥与内置公钥不一致", "Catalog public key does not match the pinned key"],

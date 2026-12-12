@@ -417,6 +417,16 @@ function App(): React.ReactElement {
                               if (response.status !== 200) continue;
                               await sys.fs.writeText(`${dir}/${file}`, response.body);
                             }
+                            try {
+                              const manifest = JSON.parse(await sys.fs.readText(`${dir}/manifest.json`)) as { version?: string };
+                              if (typeof manifest.version === 'string' && manifest.version !== entry.version) {
+                                setNotice(`${t('store.versionMismatch')}: ${entry.id} (${manifest.version} ≠ ${entry.version})`);
+                                return;
+                              }
+                            } catch {
+                              setNotice(`${t('store.versionMismatch')}: ${entry.id}`);
+                              return;
+                            }
                             if (entry.signature && remotePublicKey) {
                               try {
                                 const key = await crypto.subtle.importKey(
