@@ -273,6 +273,69 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
       </section>
 
       <section className="insp-section">
+        <h3 className="insp-title">调度</h3>
+        <div className="insp-kv">
+          <span>时间片</span>
+          <b>
+            {kernel.scheduler.quantumMs} ms · 切换 {kernel.scheduler.switches} 次 · 内核 CPU {kernel.scheduler.cpuMs} ms
+          </b>
+        </div>
+        <table className="insp-table">
+          <thead>
+            <tr>
+              <th>进程</th>
+              <th>应用</th>
+              <th>状态</th>
+              <th>次数</th>
+              <th>CPU</th>
+            </tr>
+          </thead>
+          <tbody>
+            {kernel.scheduler.list().length === 0 ? (
+              <tr>
+                <td colSpan={5} className="insp-empty">没有进程</td>
+              </tr>
+            ) : (
+              kernel.scheduler.list().map((entry) => {
+                const proc = procs.find((item) => item.pid === entry.pid);
+                return (
+                  <tr key={entry.pid}>
+                    <td>{entry.pid}</td>
+                    <td>{proc?.manifest.name ?? '?'}</td>
+                    <td className={entry.state === 'running' ? 'insp-live' : ''}>{entry.state}</td>
+                    <td>{entry.ticks}</td>
+                    <td>{entry.cpuMs} ms</td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="insp-section">
+        <h3 className="insp-title">内存</h3>
+        <div className="insp-kv">
+          <span>已用</span>
+          <b>
+            {formatBytes(kernel.memory.total)} / {formatBytes(kernel.memory.totalLimit)} · 单进程上限{' '}
+            {formatBytes(kernel.memory.perProcessLimit)}
+          </b>
+        </div>
+        {kernel.memory.list().map((entry) => {
+          const proc = procs.find((item) => item.pid === entry.pid);
+          return (
+            <div className="insp-kv" key={entry.pid}>
+              <span>
+                {entry.pid} {proc?.manifest.name ?? '?'}
+              </span>
+              <b>{formatBytes(entry.bytes)}</b>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="insp-section">
         <h3 className="insp-title">进程</h3>
         <table className="insp-table">
           <thead>

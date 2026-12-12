@@ -185,6 +185,7 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
 
   table.set('tty.alloc', async (proc) => {
     const tty = kernel.ttys.alloc();
+    kernel.memory.charge(proc.pid, 16 * 1024, `tty:${tty.id}`);
     kernel.ttyOwners.set(tty.id, proc.pid);
     return tty.id;
   });
@@ -219,6 +220,7 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
   table.set('tty.free', async (proc, args) => {
     const id = ownedTty(proc, args[0]);
     kernel.ttyOwners.delete(id);
+    kernel.memory.release(proc.pid, `tty:${id}`);
     kernel.ttys.free(id);
     return undefined;
   });
@@ -258,7 +260,9 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     if (flags !== 'r' && flags !== 'r+' && flags !== 'w' && flags !== 'a') {
       throw new SysError('EINVAL', 'flags must be r, r+, w or a');
     }
-    return kernel.vfs.open(proc, path, flags);
+    const fd = await kernel.vfs.open(proc, path, flags);
+    kernel.memory.charge(proc.pid, 16 * 1024, `fd:${fd}`);
+    return fd;
   });
 
   table.set('fs.read', (proc, args) =>
@@ -331,6 +335,7 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
   table.set('audio.tone', async (proc, args) => kernel.audioTone(proc.pid, args[0]));
   table.set('audio.gain', async (proc, args) => kernel.audioGain(proc.pid, args[0]));
   table.set('audio.stop', async (proc) => kernel.audioStop(proc.pid));
+  table.set('net.ping', async (proc, args) => kernel.netPing(proc.pid, args[0]));
   table.set('net.fetch', async (proc, args) => kernel.netFetch(proc.pid, args[0]));
 
   table.set('images.install', async (proc, args) => kernel.installApp(proc.pid, args[0]));

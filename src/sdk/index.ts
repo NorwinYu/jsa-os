@@ -202,6 +202,14 @@ export const sys = {
   },
 
   net: {
+    ping: (
+      host: string,
+      count?: number,
+    ): Promise<{ host: string; sent: number; received: number; rtts: number[] }> =>
+      call<{ host: string; sent: number; received: number; rtts: number[] }>(
+        'net.ping',
+        count === undefined ? [{ host }] : [{ host, count }],
+      ),
     fetch: (options: {
       url: string;
       method?: string;

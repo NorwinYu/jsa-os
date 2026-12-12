@@ -40,6 +40,8 @@ import {
   type ImageSource,
 } from './images';
 import { TtyTable } from './tty';
+import { Scheduler } from './scheduler';
+import { MemoryManager } from './memory';
 import { LOADER_HTML } from './loader';
 import { Processes, type Process } from './process';
 import { computeGrants, requirePath } from './permissions';
@@ -71,6 +73,8 @@ export class Kernel {
   readonly logs: { at: number; type: string; pid: number; data: string }[] = [];
   readonly procs = new Processes();
   readonly ttys = new TtyTable();
+  readonly scheduler = new Scheduler();
+  readonly memory = new MemoryManager();
   readonly ttyOwners = new Map<number, number>();
   /** Console program allowed to use a terminal's tty. */
   readonly ttyClients = new Map<number, number>();
@@ -497,6 +501,17 @@ export class Kernel {
 
     this.imagesByPid.set(pid, image);
     this.procs.add(proc);
+    this.scheduler.register(pid);
+    try {
+      // Kernel-owned memory: per-process base plus the window backing store.
+      const pixels = manifest.window.width * manifest.window.height * 4;
+      this.memory.charge(pid, 1024 * 1024 + pixels, 'window');
+    } catch (err) {
+      this.procs.remove(pid);
+      this.imagesByPid.delete(pid);
+      this.scheduler.unregister(pid);
+      throw err;
+    }
     this.bus.emit('proc.spawn', pid, { appId, args });
     if (options?.console === true || manifest.console === true) {
       const ttyId = Number(args[0] ?? '-1');
@@ -597,6 +612,42 @@ export class Kernel {
    * `net.fetch`: the kernel performs the request on the app's behalf, restricted to the
    * manifest's host allowlist. Streaming responses arrive as `net.data` / `net.end` events.
    */
+  /**
+   * `net.ping`: a simulated ICMP echo. The kernel performs a HEAD request per
+   * packet, so latency and loss reflect the real route through `net.fetch`.
+   */
+  async netPing(pid: number, raw: unknown): Promise<unknown> {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    const request = raw as { host?: unknown; count?: unknown };
+    const host = typeof request.host === 'string' ? request.host.trim() : '';
+    if (!/^[a-z0-9.-]{1,200}$/i.test(host)) throw new SysError('EINVAL', 'bad host');
+    const count = Math.min(Math.max(Number(request.count ?? 4), 1), 8);
+    const url = `https://${host}/`;
+    const allowed = proc.manifest.permissions?.net ?? [];
+    if (!isAllowedUrl(allowed, url)) {
+      this.netStats.blocked += 1;
+      throw new SysError('EACCES', `net access to ${url} is not permitted`);
+    }
+    const rtts: number[] = [];
+    for (let packet = 0; packet < count; packet += 1) {
+      const started = performance.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      try {
+        await fetch(url, { method: 'HEAD', signal: controller.signal, cache: 'no-store' });
+        rtts.push(Math.round(performance.now() - started));
+      } catch {
+        // A timeout or CORS rejection counts as a lost packet.
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    this.netStats.requests += 1;
+    this.logNet({ appId: proc.appId, url, status: rtts.length > 0 ? 200 : 0, bytes: 0, error: rtts.length > 0 ? '' : 'ping lost' });
+    return { host, sent: count, received: rtts.length, rtts };
+  }
+
   async netFetch(pid: number, raw: unknown): Promise<unknown> {
     const proc = this.procs.get(pid);
     if (!proc) throw new SysError('ENOENT', 'no such process');
@@ -947,6 +998,15 @@ export class Kernel {
 
     let value: unknown;
     let failure: SysError | null = null;
+    // Long or blocking calls give the CPU up instead of holding the scheduler token.
+    const blocking =
+      call.startsWith('net.') ||
+      call.startsWith('audio.') ||
+      call.startsWith('dialog.') ||
+      call === 'proc.exit' ||
+      call === 'tty.write' ||
+      call === 'tty.read';
+    const release = blocking ? null : await this.scheduler.acquire(proc.pid);
     try {
       const handler = this.syscalls.get(call);
       if (!handler) throw new SysError('ENOSYS', `no syscall named ${call}`);
@@ -958,6 +1018,8 @@ export class Kernel {
         console.error('syscall failed', call, err);
         failure = new SysError('EIO', String(err));
       }
+    } finally {
+      release?.();
     }
 
     const ms = Math.round(performance.now() - started);
@@ -996,6 +1058,8 @@ export class Kernel {
 
     proc.state = 'exited';
     this.clearTimer(pid);
+    this.scheduler.unregister(pid);
+    this.memory.freeProcess(pid);
     this.imagesByPid.delete(pid);
     this.attached.delete(pid);
     proc.watches.clear();

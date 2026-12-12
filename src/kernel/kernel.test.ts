@@ -197,6 +197,15 @@ describe('Kernel', () => {
     await expectSilence(next);
   });
 
+  it('charges scheduler and memory on spawn and frees them on kill', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    expect(kernel.scheduler.list().map((entry) => entry.pid)).toContain(pid);
+    expect(kernel.memory.usage(pid)).toBeGreaterThan(0);
+    kernel.kill(pid, 'killed');
+    expect(kernel.scheduler.list().some((entry) => entry.pid === pid)).toBe(false);
+    expect(kernel.memory.usage(pid)).toBe(0);
+  });
+
   it('rejects a missing application with ENOENT', async () => {
     await expect(kernel.spawn('missing', [], 0)).rejects.toMatchObject({ code: 'ENOENT' });
   });

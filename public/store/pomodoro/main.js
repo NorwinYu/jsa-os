@@ -9095,6 +9095,10 @@ var ee = {
 		gain: (e) => _("audio.gain", [e])
 	},
 	net: {
+		ping: (e, t) => _("net.ping", t === void 0 ? [{ host: e }] : [{
+			host: e,
+			count: t
+		}]),
 		fetch: (e) => _("net.fetch", [e]),
 		open: (e) => _("net.fetch", [{
 			...e,

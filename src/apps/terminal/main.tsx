@@ -154,6 +154,8 @@ const HELP = [
   'whoami              显示当前进程',
   'ps                  列出进程（PID/应用/状态/调用数/文件/运行时长）',
   'curl [-o 文件] <url>  用内核网络抓取 URL，-o 保存到磁盘',
+  'wget <url> [-O 文件]  下载 URL 到当前目录（或指定文件）',
+  'ping <主机> [-c 次数]  模拟 ICMP：经内核网络发包并统计延迟/丢包',
   'top                 按系统调用次数排序列出进程并汇总',
   'kill <pid>          结束进程',
   'clear               清屏',
@@ -916,6 +918,48 @@ function App() {
         setAliases(next);
         writeRc(envRef.current, next);
         return '';
+      }
+      case 'ping': {
+        const host = args.find((arg) => !arg.startsWith('-'));
+        if (!host) throw new Error(tf('用法：ping <主机>（-c 次数）'));
+        const countIndex = args.indexOf('-c');
+        const count = countIndex >= 0 ? Number(args[countIndex + 1] ?? 4) : 4;
+        print(`PING ${host}（模拟 ICMP，经内核网络）`);
+        const result = await sys.net.ping(host, Number.isFinite(count) ? count : 4);
+        result.rtts.forEach((rtt, index) => {
+          print(`64 bytes from ${host}: icmp_seq=${index + 1} time=${rtt} ms`);
+        });
+        for (let lost = result.rtts.length; lost < result.sent; lost += 1) {
+          print(`请求超时：icmp_seq=${lost + 1}`);
+        }
+        const loss = result.sent === 0 ? 100 : Math.round(((result.sent - result.received) / result.sent) * 100);
+        if (result.received > 0) {
+          const min = Math.min(...result.rtts);
+          const max = Math.max(...result.rtts);
+          const avg = Math.round(result.rtts.reduce((sum, rtt) => sum + rtt, 0) / result.rtts.length);
+          print(`--- ${host} 统计 ---`);
+          print(`${result.sent} 包发送，${result.received} 接收，丢包 ${loss}% · rtt min/avg/max = ${min}/${avg}/${max} ms`);
+        } else {
+          print(`--- ${host} 不可达（丢包 100%）---`);
+        }
+        return '';
+      }
+      case 'wget': {
+        const url = args.find((arg) => !arg.startsWith('-'));
+        if (!url) throw new Error(tf('用法：wget <url>（-O 文件）'));
+        const outIndex = args.indexOf('-O');
+        const response = await sys.net.fetch({ url, timeoutMs: 15000 });
+        const fallback = (() => {
+          try {
+            const name = new URL(url).pathname.split('/').filter(Boolean).pop();
+            return name && name !== '' ? name : 'index.html';
+          } catch {
+            return 'index.html';
+          }
+        })();
+        const target = absolute(outIndex >= 0 ? (args[outIndex + 1] ?? fallback) : fallback);
+        await sys.fs.writeText(target, response.body);
+        return `HTTP ${response.status} · ${new TextEncoder().encode(response.body).length} B → ${target}`;
       }
       case 'curl': {
         const raw = args.filter((arg) => !arg.startsWith('-'));

@@ -1,7 +1,7 @@
 /** Error codes shared by the kernel, the SDK and the apps. */
 export type ErrorCode =
   | 'ENOENT' | 'EEXIST' | 'ENOTDIR' | 'EISDIR' | 'ENOTEMPTY'
-  | 'EACCES' | 'EINVAL' | 'EBADF' | 'EMFILE' | 'ENOSPC'
+  | 'EACCES' | 'EINVAL' | 'EBADF' | 'EMFILE' | 'ENOSPC' | 'ENOMEM'
   | 'ENAMETOOLONG' | 'EBUSY' | 'ENOAPP' | 'ENOSYS' | 'EIO';
 
 /** An error a syscall can fail with. `code` is the only thing apps should look at. */
