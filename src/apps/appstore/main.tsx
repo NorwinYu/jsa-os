@@ -117,6 +117,7 @@ function App(): React.ReactElement {
   const [remotePublicKey, setRemotePublicKey] = useState<JsonWebKey | null>(null);
   const [remoteBusy, setRemoteBusy] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
+  const [disabledApps, setDisabledApps] = useState<string[]>([]);
   const language = documentLanguage();
 
   const refresh = async (): Promise<void> => {
@@ -150,6 +151,14 @@ function App(): React.ReactElement {
   };
 
   useEffect(() => {
+    void (async () => {
+      try {
+        const parsed = JSON.parse(await sys.fs.readText('/system/disabled.json')) as unknown;
+        setDisabledApps(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []);
+      } catch {
+        setDisabledApps([]);
+      }
+    })();
     void refresh();
     void sys.settings
       .get()
@@ -508,6 +517,39 @@ function App(): React.ReactElement {
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
+      {disabledApps.length > 0 ? (
+        <>
+          <div className="store-section store-cat">{t('store.disabled')}</div>
+          <div className="store-grid">
+            {disabledApps.map((id) => (
+              <div key={`disabled-${id}`} className="store-card">
+                <div className="store-name">{id}</div>
+                <div className="store-meta">{t('store.disabledHint')}</div>
+                <div className="store-actions">
+                  <button
+                    type="button"
+                    className="store-button"
+                    onClick={() => {
+                      void (async () => {
+                        try {
+                          const manifest = await sys.images.restore(id);
+                          setNotice(`${t('store.restored')}: ${manifest.name}`);
+                          setDisabledApps((previous) => previous.filter((item) => item !== id));
+                          await refresh();
+                        } catch (err) {
+                          setNotice(`${t('store.restoreFailed')}: ${err instanceof Error ? err.message : String(err)}`);
+                        }
+                      })();
+                    }}
+                  >
+                    {t('store.restore')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
       {CATEGORY_ORDER.flatMap((category) => {
         const needle = query.trim().toLowerCase();
         const group = apps.filter(

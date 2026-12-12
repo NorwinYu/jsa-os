@@ -331,6 +331,7 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
   table.set('net.fetch', async (proc, args) => kernel.netFetch(proc.pid, args[0]));
 
   table.set('images.install', async (proc, args) => kernel.installApp(proc.pid, args[0]));
+  table.set('images.restore', async (proc, args) => kernel.restoreApp(proc.pid, args[0]));
 
   table.set('images.list', () => kernel.images.list());
 

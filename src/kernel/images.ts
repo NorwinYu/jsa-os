@@ -309,6 +309,45 @@ export async function installImages(
   return installed;
 }
 
+/** Re-install a single built-in image that was removed from /apps. */
+export async function restoreImage(
+  cache: { flush(): Promise<void> },
+  vfs: Vfs,
+  appId: string,
+  baseUrl = '/images',
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  if (!ID_PATTERN.test(appId)) throw new SysError('EINVAL', 'bad app id');
+  // Built-in images live under /images; optional catalog packages under /store.
+  let source = '';
+  let manifest: Manifest | null = null;
+  for (const base of [baseUrl, baseUrl === '/images' ? '/store' : '/images']) {
+    const response = await fetcher(`${base}/${appId}/manifest.json`);
+    if (!response.ok) continue;
+    try {
+      const parsed = validateManifest((await response.json()) as unknown);
+      if (parsed.id === appId) {
+        source = base;
+        manifest = parsed;
+        break;
+      }
+    } catch {
+      // Try the next source.
+    }
+  }
+  if (!source || !manifest) throw new SysError('ENOENT', `no image ${appId}`);
+
+  const dir = `/apps/${appId}`;
+  if (!(await vfs.exists(dir))) await vfs.mkdir(null, dir);
+  for (const file of ['manifest.json', 'main.js', 'style.css', 'icon.svg']) {
+    const fileResponse = await fetcher(`${source}/${appId}/${file}`);
+    if (!fileResponse.ok) continue;
+    await vfs.writeFile(`${dir}/${file}`, new Uint8Array(await fileResponse.arrayBuffer()));
+  }
+  await cache.flush();
+  return true;
+}
+
 /** Copy the App Store's optional app packages into the disk (once per boot). */
 export async function installStoreCatalog(
   cache: { flush(): Promise<void> },

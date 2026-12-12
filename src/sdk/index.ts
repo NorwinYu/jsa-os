@@ -185,6 +185,7 @@ export const sys = {
 
   images: {
     install: (dir: string): Promise<Manifest> => call<Manifest>('images.install', [dir]),
+    restore: (id: string): Promise<Manifest> => call<Manifest>('images.restore', [id]),
     list: (): Promise<Manifest[]> => call<Manifest[]>('images.list'),
   },
 

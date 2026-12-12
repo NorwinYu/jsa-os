@@ -30,6 +30,7 @@ import { GLOBAL_SHORTCUTS, InputDevice } from '../devices/input';
 import { CachedDisk, type BlockCache } from '../fs/block-cache';
 import { JsFs } from '../fs/jsfs';
 import {
+  restoreImage,
   DiskImageSource,
   StaticImageSource,
   installImages,
@@ -652,6 +653,29 @@ export class Kernel {
       }
     }
     this.bus.emit('images.change', pid, { id: manifest.id });
+    return manifest;
+  }
+
+  /** Put a built-in image back into /apps after it was uninstalled. */
+  async restoreApp(pid: number, rawId: unknown): Promise<Manifest> {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    if (proc.manifest.permissions?.install !== true) throw new SysError('EACCES', 'installing apps is not permitted');
+    if (typeof rawId !== 'string' || rawId === '') throw new SysError('EINVAL', 'bad app id');
+    await restoreImage({ flush: () => this.cache.flush() }, this.vfs, rawId);
+    let disabled: string[] = [];
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(await this.vfs.readFile('/system/disabled.json'))) as unknown;
+      if (Array.isArray(parsed)) disabled = parsed.filter((id): id is string => typeof id === 'string');
+    } catch {
+      disabled = [];
+    }
+    await this.vfs.writeFile(
+      '/system/disabled.json',
+      new TextEncoder().encode(JSON.stringify(disabled.filter((id) => id !== rawId), null, 2)),
+    );
+    const manifest = (await this.imageSource.load(rawId)).manifest;
+    this.bus.emit('images.change', pid, { id: rawId });
     return manifest;
   }
 
