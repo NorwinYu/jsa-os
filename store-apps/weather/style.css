@@ -111,3 +111,97 @@
   color: var(--muted, #6b6b70);
   font-size: 12px;
 }
+
+/* Visual polish: calmer header, roomier forecast cards, today highlighted. */
+.weather {
+  box-sizing: border-box;
+  padding: 16px 18px;
+  gap: 14px;
+}
+
+.weather-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.weather-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.weather-city {
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+.weather-demo {
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 159, 10, 0.14);
+  color: #a15c00;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.weather-now {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #eaf3ff, #f7fbff);
+  border: 1px solid rgba(10, 132, 255, 0.12);
+}
+
+.weather-temp {
+  font-size: 44px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+.weather-stats {
+  font-size: 11.5px;
+  color: #5c5c61;
+  gap: 4px;
+}
+
+.weather-forecast {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weather-days {
+  gap: 10px;
+  align-items: stretch;
+}
+
+.weather-day {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 8px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  text-align: center;
+}
+
+.weather-day:first-child {
+  border-color: color-mix(in srgb, var(--accent, #0a84ff) 40%, transparent);
+  background: color-mix(in srgb, var(--accent, #0a84ff) 6%, #fff);
+}
+
+.weather-day-name {
+  font-size: 11px;
+  color: #8e8e93;
+}
+
+.weather-day-temp {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}

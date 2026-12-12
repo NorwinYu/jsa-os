@@ -41,14 +41,28 @@ function App(): React.ReactElement {
   }, [seconds, breaking]);
 
   const mmss = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  const total = breaking ? BREAK : FOCUS;
+  const progress = Math.round((1 - seconds / total) * 360);
 
   return (
     <div className="pomo">
-      <div className="pomo-mode">{breaking ? t('pomo.break') : t('pomo.focus')}</div>
-      <div className="pomo-time">{mmss}</div>
-      <div className="pomo-rounds">{t('pomo.rounds').replace('{count}', String(rounds))}</div>
+      <div
+        className={`pomo-ring${breaking ? ' is-break' : ''}${running ? ' is-running' : ''}`}
+        style={{ '--p': `${progress}deg` } as React.CSSProperties}
+      >
+        <div className="pomo-inner">
+          <div className="pomo-mode">{breaking ? t('pomo.break') : t('pomo.focus')}</div>
+          <div className="pomo-time">{mmss}</div>
+          <div className="pomo-rounds">{t('pomo.rounds').replace('{count}', String(rounds))}</div>
+        </div>
+      </div>
+      <div className="pomo-dots" aria-hidden="true">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className={`pomo-dot${dot < rounds % 4 ? ' is-done' : ''}`} />
+        ))}
+      </div>
       <div className="pomo-actions">
-        <button type="button" className="pomo-button" onClick={() => setRunning((value) => !value)}>
+        <button type="button" className="pomo-button is-primary" onClick={() => setRunning((value) => !value)}>
           {running ? t('pomo.pause') : t('pomo.start')}
         </button>
         <button

@@ -9956,27 +9956,46 @@ function ce() {
 	}, [n]), (0, l.useEffect)(() => {
 		e > 0 || (r(!1), i ? (ee.notify(ae("pomo.breakDone"), ae("pomo.focusHint")).catch(() => void 0), a(!1), t(oe)) : (s((e) => e + 1), ee.notify(ae("pomo.done"), ae("pomo.breakHint")).catch(() => void 0), a(!0), t(se)));
 	}, [e, i]);
-	let u = `${String(Math.floor(e / 60)).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`;
+	let u = `${String(Math.floor(e / 60)).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`, d = Math.round((1 - e / (i ? se : oe)) * 360);
 	return /* @__PURE__ */ (0, S.jsxs)("div", {
 		className: "pomo",
 		children: [
 			/* @__PURE__ */ (0, S.jsx)("div", {
-				className: "pomo-mode",
-				children: ae(i ? "pomo.break" : "pomo.focus")
+				className: `pomo-ring${i ? " is-break" : ""}${n ? " is-running" : ""}`,
+				style: { "--p": `${d}deg` },
+				children: /* @__PURE__ */ (0, S.jsxs)("div", {
+					className: "pomo-inner",
+					children: [
+						/* @__PURE__ */ (0, S.jsx)("div", {
+							className: "pomo-mode",
+							children: ae(i ? "pomo.break" : "pomo.focus")
+						}),
+						/* @__PURE__ */ (0, S.jsx)("div", {
+							className: "pomo-time",
+							children: u
+						}),
+						/* @__PURE__ */ (0, S.jsx)("div", {
+							className: "pomo-rounds",
+							children: ae("pomo.rounds").replace("{count}", String(o))
+						})
+					]
+				})
 			}),
 			/* @__PURE__ */ (0, S.jsx)("div", {
-				className: "pomo-time",
-				children: u
-			}),
-			/* @__PURE__ */ (0, S.jsx)("div", {
-				className: "pomo-rounds",
-				children: ae("pomo.rounds").replace("{count}", String(o))
+				className: "pomo-dots",
+				"aria-hidden": "true",
+				children: [
+					0,
+					1,
+					2,
+					3
+				].map((e) => /* @__PURE__ */ (0, S.jsx)("span", { className: `pomo-dot${e < o % 4 ? " is-done" : ""}` }, e))
 			}),
 			/* @__PURE__ */ (0, S.jsxs)("div", {
 				className: "pomo-actions",
 				children: [/* @__PURE__ */ (0, S.jsx)("button", {
 					type: "button",
-					className: "pomo-button",
+					className: "pomo-button is-primary",
 					onClick: () => r((e) => !e),
 					children: ae(n ? "pomo.pause" : "pomo.start")
 				}), /* @__PURE__ */ (0, S.jsx)("button", {
