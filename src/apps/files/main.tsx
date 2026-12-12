@@ -106,6 +106,7 @@ function clampMenu(x: number, y: number, name: string | null): { x: number; y: n
 function App() {
   const [recentOpen, setRecentOpen] = useState(false);
   const [recent, setRecent] = useState<{ path: string; name: string }[]>([]);
+  const [tabDrag, setTabDrag] = useState<number | null>(null);
   const [tabs, setTabs] = useState<{ key: number; cwd: string; history: string[]; index: number }[]>([
     { key: 1, cwd: '/home', history: ['/home'], index: 0 },
   ]);
@@ -946,7 +947,39 @@ function App() {
     <div className="fm" onContextMenu={(event) => event.preventDefault()}>
       <div className="fm-tabs">
         {tabs.map((tab) => (
-          <div key={tab.key} className={`fm-tab${tab.key === active.key ? ' is-active' : ''}`}>
+          <div
+            key={tab.key}
+            className={`fm-tab${tab.key === active.key ? ' is-active' : ''}${tabDrag === tab.key ? ' is-dragging' : ''}`}
+            draggable
+            onDragStart={(event) => {
+              setTabDrag(tab.key);
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', String(tab.key));
+            }}
+            onDragEnd={() => setTabDrag(null)}
+            onDragOver={(event) => {
+              if (tabDrag !== null && tabDrag !== tab.key) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+              }
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              const source = tabDrag ?? Number(event.dataTransfer.getData('text/plain'));
+              setTabDrag(null);
+              if (!source || source === tab.key) return;
+              setTabs((previous) => {
+                const from = previous.findIndex((item) => item.key === source);
+                const to = previous.findIndex((item) => item.key === tab.key);
+                if (from < 0 || to < 0) return previous;
+                const next = [...previous];
+                const [moved] = next.splice(from, 1);
+                if (!moved) return previous;
+                next.splice(to, 0, moved);
+                return next;
+              });
+            }}
+          >
             <button type="button" className="fm-tab-label" onClick={() => {
               setActiveTab(tab.key);
               setSelected([]);

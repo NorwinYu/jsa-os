@@ -1123,3 +1123,16 @@ button.fm-col {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Draggable tabs */
+.fm-tab {
+  cursor: grab;
+}
+
+.fm-tab.is-dragging {
+  opacity: 0.4;
+}
+
+.fm-tab-label {
+  cursor: pointer;
+}
