@@ -82,3 +82,68 @@
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   opacity: 0.55;
 }
+
+/* Search, pause and click-to-copy */
+.logs-search {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.14));
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+.logs-pause {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.14));
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.logs-pause.is-on {
+  border-color: var(--accent, #0a84ff);
+  color: var(--accent, #0a84ff);
+}
+
+.logs-row {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+
+.logs-row:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.logs-type.kind-sys { color: #0a84ff; }
+.logs-type.kind-proc { color: #30a14e; }
+.logs-type.kind-irq { color: #8e8e93; }
+.logs-type.kind-notify { color: #c47b00; }
+.logs-type.kind-disk { color: #8b3fd0; }
+.logs-type.kind-cache { color: #8b3fd0; }
+
+.logs-copied {
+  position: absolute;
+  right: 10px;
+  top: 3px;
+  font-size: 10px;
+  color: var(--accent, #0a84ff);
+}
+
+:root[data-theme='dark'] .logs-row:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
