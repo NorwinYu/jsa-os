@@ -9497,6 +9497,7 @@ var ee = {
 	"act.summary": ["{procs} 个进程 · {calls} 次系统调用", "{procs} processes · {calls} syscalls"],
 	"act.app": ["应用", "App"],
 	"act.state": ["状态", "State"],
+	"act.memory": ["内存", "Memory"],
 	"act.calls": ["调用", "Calls"],
 	"act.filter": ["筛选应用", "Filter apps"],
 	"act.toggleOrder": ["切换升降序", "Toggle order"],

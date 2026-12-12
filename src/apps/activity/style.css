@@ -53,9 +53,10 @@
 
 .act-row {
   display: grid;
-  grid-template-columns: 44px 1.3fr 0.7fr 0.6fr 0.7fr 0.5fr 0.8fr 22px;
+  grid-template-columns: 40px 1.2fr 0.7fr 0.5fr 0.55fr 0.5fr 0.55fr 0.5fr 0.7fr 22px;
   gap: 8px;
   padding: 5px 12px;
+  font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.05));
   align-items: center;
 }
@@ -146,4 +147,8 @@
 .act-col.is-on {
   color: var(--accent, #0a84ff);
   font-weight: 600;
+}
+
+.act-num {
+  text-align: right;
 }

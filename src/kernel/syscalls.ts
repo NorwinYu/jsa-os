@@ -173,6 +173,8 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
       calls: proc.syscallCount,
       files: proc.fds.size,
       startedAt: proc.startedAt,
+      cpuMs: kernel.scheduler.list().find((entry) => entry.pid === proc.pid)?.cpuMs ?? 0,
+      memory: kernel.memory.usage(proc.pid),
     })),
   );
 

@@ -13,6 +13,8 @@ interface ProcRow {
   calls: number;
   files: number;
   startedAt: number;
+  cpuMs: number;
+  memory: number;
 }
 
 const formatUptime = (startedAt: number): string => {
@@ -22,9 +24,12 @@ const formatUptime = (startedAt: number): string => {
   return `${minutes}m ${seconds % 60}s`;
 };
 
+const formatMemory = (bytes: number): string =>
+  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)}M` : `${Math.round(bytes / 1024)}K`;
+
 function App(): React.ReactElement {
   const [rows, setRows] = useState<ProcRow[]>([]);
-  const [sortKey, setSortKey] = useState<'pid' | 'appId' | 'calls' | 'rate' | 'files'>('pid');
+  const [sortKey, setSortKey] = useState<'pid' | 'appId' | 'calls' | 'rate' | 'files' | 'cpu' | 'memory'>('pid');
   const [descending, setDescending] = useState(false);
   const [filter, setFilter] = useState('');
   const [error, setError] = useState('');
@@ -70,6 +75,8 @@ function App(): React.ReactElement {
       if (sortKey === 'pid') diff = a.pid - b.pid;
       else if (sortKey === 'appId') diff = a.appId.localeCompare(b.appId);
       else if (sortKey === 'files') diff = a.files - b.files;
+      else if (sortKey === 'cpu') diff = a.cpuMs - b.cpuMs;
+      else if (sortKey === 'memory') diff = a.memory - b.memory;
       else if (sortKey === 'rate') diff = (rates[a.pid] ?? 0) - (rates[b.pid] ?? 0);
       else diff = a.calls - b.calls;
       return descending ? -diff : diff;
@@ -125,6 +132,12 @@ function App(): React.ReactElement {
             {t('act.app')}
           </button>
           <span>{t('act.state')}</span>
+          <button type="button" className={`act-col${sortKey === 'cpu' ? ' is-on' : ''}`} onClick={() => setSortKey('cpu')}>
+            CPU
+          </button>
+          <button type="button" className={`act-col${sortKey === 'memory' ? ' is-on' : ''}`} onClick={() => setSortKey('memory')}>
+            {t('act.memory')}
+          </button>
           <button type="button" className={`act-col${sortKey === 'calls' ? ' is-on' : ''}`} onClick={() => setSortKey('calls')}>
             {t('act.calls')}
           </button>
@@ -145,6 +158,8 @@ function App(): React.ReactElement {
               <span className="act-pid">{row.pid}</span>
               <span>{row.appId}</span>
               <span className={`act-state act-state-${row.state}`}>{row.state}</span>
+              <span className="act-num">{row.cpuMs}</span>
+              <span className="act-num">{formatMemory(row.memory)}</span>
               <span>{row.calls}</span>
               <span className="act-rate">{(rates[row.pid] ?? 0).toFixed(1)}/s</span>
               <span>{row.files}</span>
