@@ -148,6 +148,12 @@ const HELP = [
   'unalias 名          删除别名',
   'stat <路径>         显示文件类型/大小/修改时间',
   'browser [url]       用浏览器打开地址（默认起始页）',
+  'free                显示内存用量',
+  'uname [-a]          系统信息',
+  'pgrep <应用>        按应用名查找 pid',
+  'killall <应用>      结束某个应用的所有进程',
+  'sha256 <文件>       计算文件 SHA-256',
+  'base64 [-d] <内容>  编码/解码 base64（可接文件）',
   'df                  显示磁盘用量',
   'run <应用 id>       在终端内启动控制台应用（如 run pi-console）',
   'date                显示当前时间',
@@ -194,6 +200,12 @@ const HELP_EN = [
   'unalias name        remove an alias',
   'stat <path>         show type, size and modification time',
   'browser [url]       open the address in the browser (start page by default)',
+  'free                show memory usage',
+  'uname [-a]          system information',
+  'pgrep <app>         find pids by app name',
+  'killall <app>       stop every process of an app',
+  'sha256 <file>       SHA-256 of a file',
+  'base64 [-d] <text>  encode/decode base64 (accepts a file)',
   'df                  show disk usage',
   'run <app id>        start a console app inside this terminal (e.g. run pi-console)',
   'date                show the current time',
@@ -984,6 +996,71 @@ function App() {
         const url = args[0] ?? 'jsa://start';
         const pid = await sys.proc.spawn('browser', [url]);
         return `浏览器已启动（pid ${pid}）：${url}`;
+      }
+      case 'free': {
+        const report = await sys.memory.get();
+        const mb = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1);
+        return `内存 ${mb(report.used)} MB / ${mb(report.totalLimit)} MB · 单进程上限 ${mb(report.perProcessLimit)} MB`;
+      }
+      case 'uname': {
+        const flags = args.includes('-a') ? ' -a' : '';
+        return flags === ''
+          ? 'JSAnything'
+          : 'JSAnything 0.1.0 js-kernel (browser · IndexedDB block device)';
+      }
+      case 'pgrep': {
+        const pattern = args[0];
+        if (!pattern) throw new Error(tf('用法：pgrep <应用或进程名>'));
+        const list = await sys.proc.list();
+        const hits = list.filter((proc) => proc.appId.includes(pattern) || String(proc.pid) === pattern);
+        if (hits.length === 0) return '';
+        return hits.map((proc) => proc.pid).join('\n');
+      }
+      case 'killall': {
+        const pattern = args[0];
+        if (!pattern) throw new Error(tf('用法：killall <应用 id>'));
+        const list = await sys.proc.list();
+        const hits = list.filter((proc) => proc.appId === pattern || proc.appId.includes(pattern));
+        for (const proc of hits) {
+          try {
+            await sys.proc.kill(proc.pid);
+          } catch {
+            // Already gone.
+          }
+        }
+        return EN() ? `killed ${hits.length} process(es)` : `已结束 ${hits.length} 个进程`;
+      }
+      case 'sha256': {
+        const target = args[0];
+        if (!target) throw new Error(tf('用法：sha256 <文件>'));
+        const bytes = await sys.fs.readFile(absolute(target));
+        const source = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+        const digest = await crypto.subtle.digest('SHA-256', source);
+        const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+        return `${hex}  ${absolute(target)}`;
+      }
+      case 'base64': {
+        const decode = args[0] === '-d';
+        const source = decode ? args[1] : args[0];
+        if (!source) throw new Error(tf('用法：base64 [-d] <文本|文件>'));
+        if (decode) {
+          let text = source;
+          try {
+            text = await sys.fs.readText(absolute(source));
+          } catch {
+            // Not a file: decode the literal argument.
+          }
+          return new TextDecoder().decode(Uint8Array.from(atob(text.trim()), (char) => char.charCodeAt(0)));
+        }
+        let bytes: Uint8Array;
+        try {
+          bytes = await sys.fs.readFile(absolute(source));
+        } catch {
+          bytes = new TextEncoder().encode(source);
+        }
+        let binary = '';
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        return btoa(binary);
       }
       case 'df': {
         const stat = await sys.fs.statfs();
