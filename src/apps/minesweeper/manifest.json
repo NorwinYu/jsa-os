@@ -1,0 +1,9 @@
+{
+  "id": "minesweeper",
+  "name": "扫雷",
+  "nameEn": "Minesweeper",
+  "version": "0.1.0",
+  "window": { "width": 420, "height": 520, "minWidth": 360, "minHeight": 440 },
+  "opens": [],
+  "permissions": { "fs": [], "spawn": false }
+}

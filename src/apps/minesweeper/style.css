@@ -1,0 +1,105 @@
+:root {
+  color-scheme: light dark;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.ms {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #eceff4;
+  color: #26303b;
+}
+
+.ms-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.ms-status {
+  font-size: 20px;
+}
+
+.ms-count,
+.ms-timer {
+  font-variant-numeric: tabular-nums;
+  background: #d8dee9;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.ms-new {
+  margin-left: auto;
+  border: none;
+  border-radius: 6px;
+  background: #5e81ac;
+  color: #fff;
+  font-size: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.ms-board {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  gap: 2px;
+  background: #b9c2cf;
+  padding: 3px;
+  border-radius: 6px;
+  min-height: 0;
+}
+
+.ms-cell {
+  border: none;
+  border-radius: 3px;
+  background: #e5e9f0;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.ms-cell:hover {
+  background: #dce0e8;
+}
+
+.ms-cell.is-open {
+  background: #f4f6f9;
+  cursor: default;
+}
+
+.ms-cell.is-open:nth-child(odd) {
+  background: #eef1f6;
+}
+
+.ms-cell.is-flag {
+  background: #f6d6d6;
+}
+
+.ms-cell.is-mine {
+  background: #c95d5d;
+  color: #fff;
+}
+
+.ms-foot {
+  font-size: 11px;
+  opacity: 0.7;
+}
