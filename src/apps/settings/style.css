@@ -770,7 +770,7 @@ input[type='checkbox'] {
   border-radius: 4px;
   object-fit: cover;
   border: 1px solid rgba(0, 0, 0, 0.14);
-  background: linear-gradient(160deg, #2b4a6f, #7c93b8 55%, #d9b98c);
+  background: linear-gradient(160deg, #c9d8ea, #e3ecf7 55%, #efe2cf);
 }
 
 .wallpaper-thumb.is-empty {
@@ -779,4 +779,8 @@ input[type='checkbox'] {
 
 :root[data-theme='dark'] .wallpaper-thumb {
   border-color: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-theme='dark'] .wallpaper-thumb.is-empty {
+  background: linear-gradient(160deg, #2b4a6f, #7c93b8 55%, #d9b98c);
 }
