@@ -176,6 +176,7 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
             <span className="insp-legend-item"><i style={{ background: '#0a84ff' }} />位图</span>
             <span className="insp-legend-item"><i style={{ background: '#64d2ff' }} />索引节点</span>
             <span className="insp-legend-item"><i style={{ background: '#636366' }} />数据</span>
+            <span className="insp-legend-item"><i style={{ background: 'rgba(255, 159, 10, 0.85)' }} />访问热度</span>
           </div>
           <div className="insp-note">
             已用 {disk.used} · 空闲 {disk.free} · 索引节点 {disk.inodesUsed}/{disk.inodeTotal}

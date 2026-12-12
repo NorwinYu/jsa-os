@@ -13,6 +13,8 @@ export interface BlockCacheStats {
 
 export interface BlockCache {
   readonly blockCount: number;
+  /** Per-block access counts for the inspector heat map. */
+  heat(): { block: number; count: number }[];
   read(block: number): Promise<Uint8Array>;
   write(block: number, data: Uint8Array): Promise<void>;
   discard(block: number): void;
@@ -29,6 +31,7 @@ export class CachedDisk implements BlockCache {
   private readonly dirty = new Set<number>();
   private hits = 0;
   private misses = 0;
+  private readonly access = new Map<number, number>();
   private lastFlushAt = 0;
   private lastFlushCount = 0;
 
@@ -43,6 +46,7 @@ export class CachedDisk implements BlockCache {
   }
 
   async read(block: number): Promise<Uint8Array> {
+    this.noteAccess(block);
     const cached = this.blocks.get(block);
     if (cached) {
       this.hits += 1;
@@ -61,6 +65,7 @@ export class CachedDisk implements BlockCache {
   }
 
   async write(block: number, data: Uint8Array): Promise<void> {
+    this.noteAccess(block);
     if (data.length !== BLOCK_SIZE) throw new Error(`block ${block} is not ${BLOCK_SIZE} bytes`);
     this.store(block, data);
     this.dirty.add(block);
@@ -104,6 +109,17 @@ export class CachedDisk implements BlockCache {
       lastFlushAt: this.lastFlushAt,
       lastFlushCount: this.lastFlushCount,
     };
+  }
+
+  private noteAccess(block: number): void {
+    this.access.set(block, (this.access.get(block) ?? 0) + 1);
+  }
+
+  heat(): { block: number; count: number }[] {
+    return [...this.access.entries()]
+      .map(([block, count]) => ({ block, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 2048);
   }
 
   private touch(block: number, data: Uint8Array): void {

@@ -18,6 +18,12 @@ interface BaseLayer {
   layoutKey: string;
 }
 
+interface HeatLayer {
+  canvas: HTMLCanvasElement;
+  key: string;
+  builtAt: number;
+}
+
 function paintBase(context: CanvasRenderingContext2D, layout: Layout, bitmap: Uint8Array): void {
   for (let block = 0; block < layout.blockCount; block += 1) {
     const used = ((bitmap[block >> 3] ?? 0) & (1 << (block & 7))) !== 0;
@@ -41,6 +47,7 @@ function sameBytes(a: Uint8Array, b: Uint8Array, length: number): boolean {
 export function DiskMap({ kernel }: { kernel: Kernel }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<BaseLayer | null>(null);
+  const heatRef = useRef<HeatLayer | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
 
   const showTip = (event: ReactMouseEvent<HTMLCanvasElement>): void => {
@@ -75,7 +82,8 @@ export function DiskMap({ kernel }: { kernel: Kernel }) {
     else if (block >= layout.dataStart) region = '数据区';
     else region = '索引节点表';
 
-    let text = `块 ${block} · ${region} · ${used ? '已使用' : '空闲'}`;
+    const heat = kernel.cache.heat().find((entry) => entry.block === block)?.count ?? 0;
+    let text = `块 ${block} · ${region} · ${used ? '已使用' : '空闲'} · 访问 ${heat}`;
     if (region === '索引节点表') {
       const first = (block - layout.inodeTableStart) * 32;
       text += ` · 索引节点 ${first}–${first + 31}`;
@@ -133,6 +141,27 @@ export function DiskMap({ kernel }: { kernel: Kernel }) {
     const base = baseRef.current;
     if (!base) return;
     context.drawImage(base.canvas, 0, 0);
+
+    // Disk heat: colour each block by how often it was read or written.
+    const heat = kernel.cache.heat();
+    const heatKey = `${heat.length}:${heat.reduce((sum, entry) => sum + entry.count, 0)}`;
+    const nowHeat = performance.now();
+    if (!heatRef.current || (heatRef.current.key !== heatKey && nowHeat - heatRef.current.builtAt > 250)) {
+      const layer = document.createElement('canvas');
+      layer.width = MAP_SIZE;
+      layer.height = MAP_SIZE;
+      const layerContext = layer.getContext('2d');
+      if (layerContext) {
+        const max = heat.reduce((best, entry) => Math.max(best, entry.count), 1);
+        for (const entry of heat) {
+          const strength = Math.log1p(entry.count) / Math.log1p(max);
+          layerContext.fillStyle = `rgba(255, 159, 10, ${0.12 + strength * 0.75})`;
+          layerContext.fillRect((entry.block & (GRID - 1)) * CELL, (entry.block >> 7) * CELL, CELL, CELL);
+        }
+        heatRef.current = { canvas: layer, key: heatKey, builtAt: nowHeat };
+      }
+    }
+    if (heatRef.current) context.drawImage(heatRef.current.canvas, 0, 0);
 
     const now = performance.now();
     for (const event of kernel.bus.history()) {
