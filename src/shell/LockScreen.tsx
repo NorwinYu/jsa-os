@@ -28,9 +28,9 @@ export function LockScreen({ shell, wallpaper, pin, language, users, currentUser
   const [attempts, setAttempts] = useState(0);
   const [lockedUntil, setLockedUntil] = useState(0);
 
-  const unlock = (): void => {
+  const unlock = (value: string = entry): void => {
     if (leaving || Date.now() < lockedUntil) return;
-    if (selectedPin !== null && entry !== selectedPin) {
+    if (selectedPin !== null && value !== selectedPin) {
       const next = attempts + 1;
       setAttempts(next);
       setError(true);
@@ -126,16 +126,25 @@ export function LockScreen({ shell, wallpaper, pin, language, users, currentUser
       ) : null}
       {selectedPin !== null ? (
         <div className={`lock-pin${error ? ' is-error' : ''}`}>
+          <div className="lock-pin-dots" aria-hidden="true">
+            {[0, 1, 2, 3].map((position) => (
+              <span key={position} className={`lock-dot${entry.length > position ? ' is-on' : ''}`} />
+            ))}
+          </div>
           <input
             className="lock-pin-input"
             type="password"
             inputMode="numeric"
             autoFocus
             maxLength={4}
-            placeholder={tr(language, 'lock.pin')}
+            aria-label={tr(language, 'lock.pin')}
             value={entry}
             disabled={Date.now() < lockedUntil}
-            onChange={(event) => setEntry(event.target.value.replace(/\D/g, '').slice(0, 4))}
+            onChange={(event) => {
+              const next = event.target.value.replace(/\D/g, '').slice(0, 4);
+              setEntry(next);
+              if (next.length === 4) window.setTimeout(() => unlock(next), 120);
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();

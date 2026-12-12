@@ -2821,3 +2821,38 @@ html[data-theme='dark'] .menubar-desktop-dot.is-active {
 :root[data-theme='dark'] .dock-preview-meta {
   color: #aeaeb2;
 }
+
+/* Lock screen PIN dots and shake */
+.lock-pin-dots {
+  display: flex;
+  gap: 10px;
+}
+
+.lock-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: transparent;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.lock-dot.is-on {
+  background: #fff;
+  transform: scale(1.08);
+}
+
+.lock-pin.is-error {
+  animation: lock-shake 280ms ease;
+}
+
+.lock-pin.is-error .lock-dot {
+  border-color: #ff6961;
+}
+
+@keyframes lock-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-3px); }
+}
