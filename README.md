@@ -147,7 +147,9 @@ npm test
 | 虚拟桌面 / 总览 / 平铺 | `phase5-desktop2.png`、`phase5-overview.png`、`phase5-tile-right.png` |
 | 多用户 / 锁屏 / 独立 home | `phase5-settings-users.png`、`phase5-lock-users.png`、`phase5-user-home.png` |
 | 应用商店（推荐 / 在线目录 / 校验） | `phase5-appstore-catalog.png`、`phase5-online-catalog.png`、`phase5-hash-mismatch.png` |
-| 新应用 | `phase5-maps.png`、`phase5-music.png`、`phase5-dictionary.png`、`phase5-backup.png`、`phase5-activity.png`、`phase5-disk.png`、`phase5-automation.png` |
+| 系统工具 | `phase5-activity.png`、`phase5-disk.png`、`phase5-automation.png`、`phase5-logs.png`、`phase5-quick-look.png`、`phase5-open-terminal.png` |
+| 时间与游戏 | `phase5-clock-alarm.png`、`phase5-clock-system-timer.png`、`phase5-2048.png`、`phase5-minesweeper.png` |
+| 界面细节 | `phase5-snap-preview.png`、`phase5-quarter-snap.png`、`phase5-switcher.png`、`phase5-notify-groups.png`、`phase5-session-restore.png`、`phase5-auto-lock.png` |
 
 ## 文档
 
