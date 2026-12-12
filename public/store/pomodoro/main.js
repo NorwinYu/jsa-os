@@ -9791,6 +9791,7 @@ var ee = {
 	"te.done": ["完成", "Done"],
 	"te.replaceWith": ["替换为", "Replace with"],
 	"te.replaceAll": ["全部替换", "Replace all"],
+	"te.convertEol": ["切换换行符（LF ↔ CRLF）", "Toggle line endings (LF ↔ CRLF)"],
 	"te.lineColumn": ["第 {line} 行，第 {column} 列", "Line {line}, column {column}"],
 	"te.characters": ["个字符", "characters"],
 	"te.edited": ["已编辑", "Edited"],

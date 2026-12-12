@@ -34,6 +34,7 @@ function App() {
   const [dirty, setDirty] = useState(false);
   const [caret, setCaret] = useState({ line: 1, column: 1 });
   const [busy, setBusy] = useState(false);
+  const [bom, setBom] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
@@ -172,6 +173,7 @@ function App() {
           ? await sys.fs.read(handle.fd, stat.size, 0)
           : new Uint8Array();
       const text = new TextDecoder().decode(bytes);
+      setBom(bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf);
       setValue(text);
       setCurrent(target);
       setDirty(false);
@@ -502,6 +504,22 @@ function App() {
           {t('te.lineColumn').replace('{line}', String(caret.line)).replace('{column}', String(caret.column))}
         </span>
         <span>{value.length} {t('te.characters')}</span>
+        <span className="te-status-spacer" />
+        <span className="te-encoding">
+          UTF-8{bom ? ' BOM' : ''}
+        </span>
+        <button
+          type="button"
+          className="te-eol"
+          title={t('te.convertEol')}
+          onClick={() => {
+            const crlf = value.includes('\r\n');
+            setValue(crlf ? value.replace(/\r\n/g, '\n') : value.replace(/\n/g, '\r\n'));
+            setDirty(true);
+          }}
+        >
+          {value.includes('\r\n') ? 'CRLF' : 'LF'}
+        </button>
         <span>{dirty ? t('te.edited') : t('te.saved')}</span>
       </div>
     </div>

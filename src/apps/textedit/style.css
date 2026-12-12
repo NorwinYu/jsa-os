@@ -295,3 +295,31 @@ body,
   border-color: transparent;
   color: #fff;
 }
+
+/* Status bar: encoding and line endings */
+.te-status-spacer {
+  flex: 1;
+}
+
+.te-encoding {
+  opacity: 0.6;
+}
+
+.te-eol {
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10.5px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.te-eol:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+:root[data-theme='dark'] .te-eol {
+  border-color: rgba(255, 255, 255, 0.18);
+}
