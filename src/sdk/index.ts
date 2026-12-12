@@ -35,6 +35,7 @@ export interface AppSettings {
   lockAfterMinutes: number;
   trashRetentionDays: number;
   sessionApps: string[];
+  mutedApps: string[];
   disabledApps: string[];
 }
 
@@ -225,6 +226,7 @@ export const sys = {
       lockAfterMinutes?: number;
       trashRetentionDays?: number;
       sessionApps?: string[];
+      mutedApps?: string[];
       disabledApps?: string[];
     }): Promise<void> =>
       call<void>('settings.set', [patch]),

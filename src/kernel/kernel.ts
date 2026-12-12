@@ -199,6 +199,7 @@ export class Kernel {
       lockAfterMinutes: this.settingsValue.lockAfterMinutes,
       trashRetentionDays: this.settingsValue.trashRetentionDays,
       sessionApps: this.settingsValue.sessionApps,
+      mutedApps: this.settingsValue.mutedApps,
       disabledApps: [...this.settingsValue.disabledApps],
     };
   }
@@ -283,6 +284,14 @@ export class Kernel {
     }
 
     const clockPattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if ('mutedApps' in record) {
+      const value = record['mutedApps'];
+      if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
+        throw new SysError('EINVAL', 'bad mutedApps');
+      }
+      next.mutedApps = value.slice(0, 50);
+    }
+
     if ('sessionApps' in record) {
       const value = record['sessionApps'];
       if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {

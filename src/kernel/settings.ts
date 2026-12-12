@@ -40,6 +40,8 @@ export interface Settings {
   trashRetentionDays: number;
   /** Apps that had a window when the page last unloaded, restored on boot. */
   sessionApps: string[];
+  /** Apps whose notifications never show toasts (still recorded). */
+  mutedApps: string[];
   /** Apps launched automatically once the desktop is ready. */
   startup: string[];
   /** Apps the user uninstalled; boot skips reinstalling them. */
@@ -81,6 +83,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lockAfterMinutes: 0,
   trashRetentionDays: 30,
   sessionApps: [],
+  mutedApps: [],
   disabledApps: [],
 };
 
@@ -133,6 +136,9 @@ export function parseSettings(text: string | null): Settings {
     const dndTo = clock(raw['dndTo']);
     const lockAfter = Number(raw['lockAfterMinutes'] ?? 0);
     const trashDays = Number(raw['trashRetentionDays'] ?? 30);
+    const muted = Array.isArray(raw['mutedApps'])
+      ? (raw['mutedApps'] as unknown[]).filter((item): item is string => typeof item === 'string').slice(0, 50)
+      : [];
     const session = Array.isArray(raw['sessionApps'])
       ? (raw['sessionApps'] as unknown[]).filter((item): item is string => typeof item === 'string').slice(0, 8)
       : [];
@@ -163,6 +169,7 @@ export function parseSettings(text: string | null): Settings {
       lockAfterMinutes: Number.isFinite(lockAfter) && lockAfter >= 0 ? Math.min(240, Math.floor(lockAfter)) : 0,
       trashRetentionDays: Number.isFinite(trashDays) && trashDays >= 0 ? Math.min(365, Math.floor(trashDays)) : 30,
       sessionApps: session,
+      mutedApps: muted,
       disabledApps,
     };
   } catch {

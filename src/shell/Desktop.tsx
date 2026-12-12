@@ -131,7 +131,9 @@ export function Desktop({ kernel, shell }: DesktopProps) {
         persistNotes(next);
         return next;
       });
-      setToastIds((previous) => [note.id, ...previous].slice(0, 3));
+      if (!kernel.settings.mutedApps.includes(note.appId)) {
+        setToastIds((previous) => [note.id, ...previous].slice(0, 3));
+      }
       setUnread((value) => value + 1);
       window.setTimeout(() => {
         // Only hide the toast; the notification stays in the centre.
@@ -676,17 +678,34 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                       const collapsed = collapsedGroups[appId] === true && group.length > 1;
                       return (
                         <div key={appId} className="notify-group">
-                          <button
-                            type="button"
-                            className="notify-group-head"
-                            onClick={() =>
-                              setCollapsedGroups((previous) => ({ ...previous, [appId]: !previous[appId] }))
-                            }
-                          >
-                            <span className="notify-group-name">{label}</span>
-                            <span className="notify-group-count">{group.length}</span>
-                            <span className="notify-group-caret">{collapsed ? '▸' : '▾'}</span>
-                          </button>
+                          <div className="notify-group-row">
+                            <button
+                              type="button"
+                              className="notify-group-head"
+                              onClick={() =>
+                                setCollapsedGroups((previous) => ({ ...previous, [appId]: !previous[appId] }))
+                              }
+                            >
+                              <span className="notify-group-name">{label}</span>
+                              <span className="notify-group-count">{group.length}</span>
+                              <span className="notify-group-caret">{collapsed ? '▸' : '▾'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className={`notify-group-mute${kernel.settings.mutedApps.includes(appId) ? ' is-muted' : ''}`}
+                              title={tr(state.language, 'notify.mute')}
+                              onClick={() => {
+                                const muted = kernel.settings.mutedApps;
+                                const next = muted.includes(appId)
+                                  ? muted.filter((id) => id !== appId)
+                                  : [...muted, appId];
+                                kernel.updateSettings({ mutedApps: next });
+                                void kernel.flushSettings();
+                              }}
+                            >
+                              {kernel.settings.mutedApps.includes(appId) ? '🔕' : '🔔'}
+                            </button>
+                          </div>
                           {collapsed
                             ? null
                             : group.map((note) => (

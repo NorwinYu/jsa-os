@@ -1993,3 +1993,25 @@ html[data-theme='dark'] .fd-replace {
 .notify-dismiss:hover {
   opacity: 1;
 }
+
+.notify-group-row {
+  display: flex;
+  align-items: center;
+}
+
+.notify-group-row .notify-group-head {
+  flex: 1;
+}
+
+.notify-group-mute {
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  padding: 0 8px;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.notify-group-mute.is-muted {
+  opacity: 1;
+}

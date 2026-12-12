@@ -9660,6 +9660,7 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"spot.apps": ["应用", "Apps"],
 	"spot.files": ["文件", "Files"],
 	"spot.search": ["搜索", "Search"],
+	"notify.mute": ["静音此应用的通知吐司", "Mute toasts from this app"],
 	"notify.center": ["通知", "Notifications"],
 	"notify.clear": ["清空", "Clear"],
 	"notify.empty": ["没有通知", "No notifications"],
