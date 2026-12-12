@@ -34,6 +34,7 @@ function App() {
   const [folder, setFolder] = useState('');
   const [intervalMs, setIntervalMs] = useState(3000);
 
+
   const urlsRef = useRef<string[]>([]);
   const tokenRef = useRef(0);
 
@@ -434,6 +435,23 @@ function App() {
             <span className="photos-slide-caption">
               {visible[slideIndex].name} · {slideIndex + 1}/{visible.length}
             </span>
+            <span className={`photos-slide-progress${playing ? '' : ' is-paused'}`}>
+              <span
+                key={`${slideIndex}-${intervalMs}-${playing ? 'p' : 's'}`}
+                className="photos-slide-progress-fill"
+                style={{ animationDuration: `${intervalMs}ms` }}
+              />
+            </span>
+            <select
+              className="photos-slide-interval"
+              value={intervalMs}
+              onChange={(event) => setIntervalMs(Number(event.target.value))}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <option value={3000}>3s</option>
+              <option value={5000}>5s</option>
+              <option value={10000}>10s</option>
+            </select>
             <button type="button" onClick={() => setSlideIndex(null)} className="photos-slide-close">
               关闭
             </button>
