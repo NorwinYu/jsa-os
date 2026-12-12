@@ -56,6 +56,35 @@ function kindOf(entry: DirEntry): string {
   return t('fm.document');
 }
 
+/** File-type glyphs: folder, text, image, code and a generic document. */
+function FileKindIcon({ name, type }: { name: string; type: string }) {
+  if (type === 'dir') {
+    return (
+      <svg className="fm-kind" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M1.5 4a1 1 0 0 1 1-1h3.2l1.2 1.4h6.6a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V4Z" fill="#f5b73c" />
+        <path d="M1.5 6h13" stroke="#e2a120" />
+      </svg>
+    );
+  }
+  const ext = (name.split('.').pop() ?? '').toLowerCase();
+  const image = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].includes(ext);
+  const text = ext === 'txt' || ext === 'md';
+  const code = ['json', 'js', 'ts', 'tsx', 'css', 'html', 'htm'].includes(ext);
+  return (
+    <svg className="fm-kind" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3.5 1.5h6l3 3v10h-9v-13Z" fill="#f7f7fa" stroke="rgba(0,0,0,0.22)" />
+      <path d="M9.5 1.5v3h3" fill="#e3e3e8" stroke="rgba(0,0,0,0.18)" />
+      {image ? (
+        <path d="M5 11.5 7 9l1.4 1.6L10 8.5l1 3H5Z" fill="#bf5af2" />
+      ) : code ? (
+        <path d="m6 7.5-1.5 1.5L6 10.5M10 7.5 11.5 9 10 10.5" stroke="#0a84ff" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      ) : text ? (
+        <path d="M5 8h6M5 10h6M5 12h4" stroke="#9a9aa0" strokeWidth="1.1" strokeLinecap="round" />
+      ) : null}
+    </svg>
+  );
+}
+
 function describe(err: unknown): string {
   if (err instanceof SysError) return `${ERROR_TEXT[err.code] ?? t('fm.failed')}${documentLanguage() === 'en' ? ' (' + err.code + ')' : '（' + err.code + '）'}`;
   return t('fm.failed');
@@ -1116,7 +1145,7 @@ function App() {
                     {thumbs[entry.name] ? (
                       <img className="fm-thumb" src={thumbs[entry.name]} alt="" />
                     ) : (
-                      <span className={`fm-kind ${entry.type === 'dir' ? 'is-dir' : ''}`} />
+                      <FileKindIcon name={entry.name} type={entry.type} />
                     )}
                     {renaming?.original === entry.name ? (
                       <input

@@ -303,15 +303,10 @@ button.fm-col {
 }
 
 .fm-kind {
-  width: 11px;
-  height: 11px;
-  border-radius: 2px;
-  background: #c7c7cc;
+  width: 15px;
+  height: 15px;
   flex: none;
-}
-
-.fm-kind.is-dir {
-  background: #febc2e;
+  display: block;
 }
 
 .fm-row.is-drop {
