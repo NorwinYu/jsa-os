@@ -50,6 +50,8 @@ function App(): React.ReactElement {
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [volume, setVolume] = useState(0.35);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState<'off' | 'all' | 'one'>('off');
   const timerRef = useRef<number | null>(null);
 
   const track = TRACKS.find((item) => item.id === trackId) ?? TRACKS[0]!;
@@ -101,8 +103,23 @@ function App(): React.ReactElement {
     timerRef.current = window.setInterval(() => {
       step += 1;
       if (step >= total) {
-        if (autoNext) {
-          const position = TRACKS.findIndex((item) => item.id === target.id);
+        if (autoNext && repeat === 'one') {
+          startFrom(target, 0, true);
+          return;
+        }
+        const position = TRACKS.findIndex((item) => item.id === target.id);
+        const isLast = position === TRACKS.length - 1;
+        const randomNext = (): Track => {
+          const others = TRACKS.filter((item) => item.id !== target.id);
+          return others[Math.floor(Math.random() * others.length)] as Track;
+        };
+        if (autoNext && shuffle) {
+          const nextTrack = randomNext();
+          setTrackId(nextTrack.id);
+          startFrom(nextTrack, 0, true);
+          return;
+        }
+        if (autoNext && (!isLast || repeat === 'all')) {
           const nextTrack = TRACKS[(position + 1) % TRACKS.length] as Track;
           setTrackId(nextTrack.id);
           startFrom(nextTrack, 0, true);
@@ -126,6 +143,14 @@ function App(): React.ReactElement {
   };
 
   const stepTrack = (delta: number): void => {
+    if (shuffle && delta > 0) {
+      const others = TRACKS.filter((item) => item.id !== trackId);
+      const next = others[Math.floor(Math.random() * others.length)] as Track;
+      setTrackId(next.id);
+      if (playing) startFrom(next, 0, true);
+      else setPosition(0);
+      return;
+    }
     const position = TRACKS.findIndex((item) => item.id === trackId);
     const next = TRACKS[(position + delta + TRACKS.length) % TRACKS.length] as Track;
     setTrackId(next.id);
@@ -219,6 +244,35 @@ function App(): React.ReactElement {
         </button>
         <button type="button" className="music-button" onClick={stop} disabled={!playing}>
           {t('music.stop')}
+        </button>
+        <button
+          type="button"
+          className={`music-button${shuffle ? ' is-on' : ''}`}
+          onClick={() => setShuffle((value) => !value)}
+          title={t('music.shuffle')}
+          aria-pressed={shuffle}
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2 4h3l6 8h3" />
+            <path d="M2 12h3l6-8h3" />
+            <path d="M12 2l2 2-2 2" />
+            <path d="M12 10l2 2-2 2" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={`music-button${repeat !== 'off' ? ' is-on' : ''}`}
+          onClick={() => setRepeat((mode) => (mode === 'off' ? 'all' : mode === 'all' ? 'one' : 'off'))}
+          title={t(`music.repeat.${repeat}`)}
+          aria-pressed={repeat !== 'off'}
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 8a5 5 0 0 1 8.5-3.5L13 6" />
+            <path d="M13 3v3h-3" />
+            <path d="M13 8a5 5 0 0 1-8.5 3.5L3 10" />
+            <path d="M3 13v-3h3" />
+            {repeat === 'one' ? <path d="M8 6.6v2.8" strokeWidth="1.3" /> : null}
+          </svg>
         </button>
         <label className="music-volume">
           {t('music.volume')}

@@ -288,3 +288,15 @@
   background: var(--accent, #0a84ff);
   filter: brightness(1.06);
 }
+
+/* Toggle state for shuffle / repeat */
+.music-button.is-on {
+  background: var(--accent, #0a84ff);
+  border-color: transparent;
+  color: #fff;
+}
+
+.music-button {
+  flex: none;
+  white-space: nowrap;
+}
