@@ -1044,3 +1044,41 @@ button.fm-col {
   background: rgba(44, 44, 46, 0.98);
   border-color: rgba(255, 255, 255, 0.1);
 }
+
+/* Quick Look header: path, navigation, open */
+.fm-preview-path {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--muted, #6b6b70);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fm-preview-step,
+.fm-preview-open {
+  border: none;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.fm-preview-open {
+  font-size: 11.5px;
+}
+
+.fm-preview-step:hover,
+.fm-preview-open:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme='dark'] .fm-preview-step,
+:root[data-theme='dark'] .fm-preview-open {
+  background: rgba(255, 255, 255, 0.1);
+}

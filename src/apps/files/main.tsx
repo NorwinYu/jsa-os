@@ -142,6 +142,7 @@ function App() {
     text?: string;
     url?: string;
     size?: number;
+    mtime?: number;
   } | null>(null);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('name');
@@ -731,19 +732,34 @@ function App() {
       if (isImage) {
         const bytes = await sys.fs.readFile(path);
         const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: 'image/*' }));
-        setPreview({ name, path, kind: 'image', url, size: stat.size });
+        setPreview({ name, path, kind: 'image', url, size: stat.size, mtime: stat.mtime });
         return;
       }
       if (stat.size > 64 * 1024) {
         setPreview({ name, path, kind: 'text', text: t('fm.previewTooLarge'), size: stat.size });
         return;
       }
-      const text = await sys.fs.readText(path);
+      let text = await sys.fs.readText(path);
+      if (/\.json$/i.test(name)) {
+        try {
+          text = JSON.stringify(JSON.parse(text), null, 2);
+        } catch {
+          // Leave malformed JSON as-is.
+        }
+      }
       const kind = /\.(md|markdown)$/i.test(name) ? 'markdown' : 'text';
-      setPreview({ name, path, kind, text, size: stat.size });
+      setPreview({ name, path, kind, text, size: stat.size, mtime: stat.mtime });
     } catch (err) {
       setPreview({ name, path, kind: 'text', text: err instanceof Error ? err.message : String(err) });
     }
+  };
+
+  const stepPreview = (delta: number): void => {
+    if (!preview) return;
+    const files = sorted;
+    const index = files.findIndex((item) => item.name === preview.name);
+    const next = files[index + delta];
+    if (next) void openPreview(next.name);
   };
 
   useEffect(() => {
@@ -752,6 +768,11 @@ function App() {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       const modifier = event.ctrlKey || event.metaKey;
 
+      if (preview && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault();
+        stepPreview(event.key === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
       if (event.code === 'Space' && !modifier && !event.altKey) {
         if (preview) {
           event.preventDefault();
@@ -1445,6 +1466,18 @@ function App() {
                   : preview.size < 1024
                     ? `${preview.size} B`
                     : `${(preview.size / 1024).toFixed(1)} KB`}</span>
+              <span className="fm-preview-path" title={preview.path}>
+                {preview.path.slice(0, preview.path.lastIndexOf('/')) || '/'}
+              </span>
+              <button type="button" className="fm-preview-step" onClick={() => stepPreview(-1)} aria-label="previous">
+                ‹
+              </button>
+              <button type="button" className="fm-preview-step" onClick={() => stepPreview(1)} aria-label="next">
+                ›
+              </button>
+              <button type="button" className="fm-preview-open" onClick={() => void sys.proc.open(preview.path).catch(() => undefined)}>
+                {t('fm.previewOpen')}
+              </button>
               <button type="button" className="fm-preview-close" onClick={() => setPreview(null)} aria-label="close">
                 ×
               </button>
@@ -1460,7 +1493,10 @@ function App() {
                 />
               ) : null}
             </div>
-            <div className="fm-preview-foot">{t('fm.quickLookHint')}</div>
+            <div className="fm-preview-foot">
+              {preview.mtime ? `${new Date(preview.mtime).toLocaleString()} · ` : ''}
+              {t('fm.quickLookHint')}
+            </div>
           </div>
         </div>
       ) : null}

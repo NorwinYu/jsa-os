@@ -451,6 +451,7 @@ export const DICT: Record<string, [string, string]> = {
   'fm.deleteOne': ['要删除“{name}”吗？', 'Delete “{name}”?'],
   'fm.deleteMany': ['要删除这 {count} 项吗？', 'Delete these {count} items?'],
   'fm.deleteUndo': ['此操作无法撤销。', 'This cannot be undone.'],
+  'fm.previewOpen': ['打开', 'Open'],
   'fm.quickLookHint': ['空格或 Esc 关闭', 'Space or Esc to close'],
   'fm.previewTooLarge': ['文件太大，无法预览（上限 64 KB）', 'File is too large to preview (64 KB limit)'],
   'fm.cancel': ['取消', 'Cancel'],
