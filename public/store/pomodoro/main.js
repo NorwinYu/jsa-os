@@ -9728,6 +9728,7 @@ var ee = {
 	"photos.small": ["小", "S"],
 	"photos.medium": ["中", "M"],
 	"photos.large": ["大", "L"],
+	"photos.setWallpaper": ["设为壁纸", "Set as wallpaper"],
 	"photos.hint": ["选中一张图片，双击用预览打开", "Select a picture; double-click to preview"],
 	"photos.interval": ["间隔 {n} 秒", "Every {n}s"],
 	"photos.refresh": ["刷新", "Refresh"],

@@ -353,7 +353,7 @@ export class Shell implements WindowHost {
       return;
     }
     try {
-      const bytes = await this.kernel.vfs.readFile(target);
+      const bytes = await this.kernel.vfs.readFile(this.kernel.homePath(target));
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
       const url = URL.createObjectURL(new Blob([buffer], { type: imageMime(target) }));
       if (this.wallpaperUrl) URL.revokeObjectURL(this.wallpaperUrl);
