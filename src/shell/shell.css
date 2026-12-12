@@ -1296,10 +1296,11 @@ html[data-theme='dark'] .fd-replace {
   justify-content: center;
   gap: 10px;
   color: #fff;
+  /* A real lock screen blurs the desktop that is still underneath. */
   background:
-    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.22), transparent 55%),
-    linear-gradient(160deg, #44557a 0%, #2b3550 50%, #14181f 100%);
-  backdrop-filter: blur(18px);
+    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
+    rgba(10, 13, 20, 0.74);
+  backdrop-filter: blur(64px) saturate(1.1);
   user-select: none;
   animation: lock-in 220ms ease-out;
   transition: opacity 260ms ease, transform 260ms ease;
@@ -1323,17 +1324,19 @@ html[data-theme='dark'] .fd-replace {
 }
 
 .lock-clock {
-  font-size: 72px;
-  font-weight: 300;
+  font-size: 96px;
+  font-weight: 200;
   letter-spacing: 0.02em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .lock-date {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
-  margin-bottom: 22px;
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.78);
+  letter-spacing: 0.01em;
+  margin-bottom: 30px;
 }
 
 .lock-user {
@@ -1344,34 +1347,42 @@ html[data-theme='dark'] .fd-replace {
 }
 
 .lock-avatar {
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.28);
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 600;
   letter-spacing: 0.06em;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .lock-name {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.86);
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .lock-unlock {
-  margin-top: 14px;
-  padding: 6px 22px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  margin-top: 18px;
+  padding: 8px 26px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
   color: #fff;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: default;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.lock-unlock:active {
+  transform: scale(0.97);
 }
 
 .lock-unlock:hover {
