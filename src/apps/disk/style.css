@@ -133,3 +133,14 @@
   font-variant-numeric: tabular-nums;
   color: var(--muted, #6b6b70);
 }
+
+/* Filesystem check */
+.disk-fill.is-warn {
+  background: #ff9f0a;
+}
+
+.disk-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
