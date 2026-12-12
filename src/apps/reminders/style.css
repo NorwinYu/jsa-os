@@ -304,3 +304,23 @@
 :root[data-theme='dark'] .rm-sort {
   border-color: rgba(255, 255, 255, 0.16);
 }
+
+.rm-repeat-tag {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.14);
+  color: var(--accent, #0a84ff);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.rm-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.rm-select {
+  flex: none;
+}

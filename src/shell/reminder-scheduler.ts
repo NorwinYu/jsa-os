@@ -5,7 +5,11 @@ interface Reminder {
   text: string;
   at: number;
   done: boolean;
+  /** `daily` / `weekly` reminders reschedule instead of completing. */
+  repeat?: 'daily' | 'weekly';
 }
+
+const DAY = 24 * 60 * 60 * 1000;
 
 const FILE = '/home/.reminders.json';
 
@@ -27,9 +31,15 @@ export async function fireDueReminders(kernel: Kernel, now = Date.now()): Promis
     kernel.notify(0, '提醒事项', reminder.text);
   }
   const dueIds = new Set(due.map((reminder) => reminder.id));
-  await kernel.vfs.writeFile(
-    FILE,
-    new TextEncoder().encode(JSON.stringify(list.map((item) => (dueIds.has(item.id) ? { ...item, done: true } : item)))),
-  );
+  const next = list.map((item) => {
+    if (!dueIds.has(item.id)) return item;
+    const step = item.repeat === 'daily' ? DAY : item.repeat === 'weekly' ? DAY * 7 : 0;
+    if (step === 0) return { ...item, done: true };
+    // Advance to the next future occurrence so a suspended tab catches up once.
+    let at = item.at + step;
+    while (at <= now) at += step;
+    return { ...item, at, done: false };
+  });
+  await kernel.vfs.writeFile(FILE, new TextEncoder().encode(JSON.stringify(next)));
   return due.length;
 }

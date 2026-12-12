@@ -12,6 +12,7 @@ interface Reminder {
   text: string;
   at: number;
   done: boolean;
+  repeat?: 'daily' | 'weekly';
 }
 
 const read = async (): Promise<Reminder[]> => {
@@ -32,6 +33,7 @@ function App(): React.ReactElement {
   const [custom, setCustom] = useState<string>('');
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<'time' | 'name'>('time');
+  const [repeat, setRepeat] = useState<'none' | 'daily' | 'weekly'>('none');
   const timers = useRef<number[]>([]);
 
   // The shell fires due reminders (even with this window closed), so the app only
@@ -69,7 +71,13 @@ function App(): React.ReactElement {
         ? new Date(custom).getTime()
         : Date.now() + Number(minutes) * 60_000;
     if (!Number.isFinite(at) || at <= Date.now()) return;
-    const reminder: Reminder = { id: Date.now(), text: value, at, done: false };
+    const reminder: Reminder = {
+      id: Date.now(),
+      text: value,
+      at,
+      done: false,
+      ...(repeat === 'none' ? {} : { repeat }),
+    };
     const next = [...items, reminder].sort((a, b) => a.at - b.at);
     setItems(next);
     await write(next);
@@ -119,6 +127,16 @@ function App(): React.ReactElement {
             onChange={(event) => setCustom(event.target.value)}
           />
         ) : null}
+        <select
+          className="rm-select rm-repeat"
+          value={repeat}
+          onChange={(event) => setRepeat(event.target.value as 'none' | 'daily' | 'weekly')}
+          title={t('rm.repeat')}
+        >
+          <option value="none">{t('rm.repeatNone')}</option>
+          <option value="daily">{t('rm.repeatDaily')}</option>
+          <option value="weekly">{t('rm.repeatWeekly')}</option>
+        </select>
         <button type="button" className="rm-button" onClick={() => void add()}>
           {t('rm.add')}
         </button>
@@ -161,6 +179,11 @@ function App(): React.ReactElement {
                 <div className="rm-body">
                   <div className="rm-text">{item.text}</div>
                   <div className="rm-meta">
+                    {item.repeat ? (
+                      <span className="rm-repeat-tag">
+                        {item.repeat === 'daily' ? t('rm.repeatDaily') : t('rm.repeatWeekly')}
+                      </span>
+                    ) : null}
                     {overdue
                       ? `${t('rm.overdue')} · ${new Date(item.at).toLocaleString(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', { hour12: false })}`
                       : delta <= 1
