@@ -558,6 +558,21 @@ function App() {
         print(`pi 已在终端内启动（pid ${pid}，tty ${ttyId}），exit 退出`);
         return '';
       }
+      case 'top': {
+        const procs = await sys.proc.list();
+        procs.sort((a, b) => b.calls - a.calls);
+        const rows = procs.map(
+          (proc) =>
+            `${String(proc.pid).padStart(3)}  ${proc.appId.padEnd(14)} ${proc.state.padEnd(8)} ${String(proc.calls).padStart(6)} ${String(proc.files).padStart(5)}`,
+        );
+        const totalCalls = procs.reduce((sum, proc) => sum + proc.calls, 0);
+        print(
+          `${'PID'.padStart(3)}  ${'APP'.padEnd(14)} ${'STATE'.padEnd(8)} ${'CALLS'.padStart(6)} ${'FILES'.padStart(5)}`,
+        );
+        for (const row of rows) print(row);
+        print(`— ${procs.length} 个进程 · 共 ${totalCalls} 次系统调用`);
+        return '';
+      }
       case 'ps': {
         const list = await sys.proc.list();
         const header = 'PID   APP            STATE     CALLS  FILES  UPTIME';
