@@ -2872,3 +2872,28 @@ html[data-theme='dark'] .menubar-desktop-dot.is-active {
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.1);
 }
+
+/* Accessibility preferences */
+#screen[data-reduce-motion='true'] *,
+#screen[data-reduce-motion='true'] *::before,
+#screen[data-reduce-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+#screen[data-high-contrast='true'] {
+  --border-subtle: rgba(0, 0, 0, 0.45);
+  --border: rgba(0, 0, 0, 0.5);
+  --muted: #3a3a3c;
+}
+
+#screen[data-high-contrast='true'] .wm-window {
+  border-width: 2px;
+  border-color: rgba(0, 0, 0, 0.55);
+}
+
+#screen[data-high-contrast='true'] .wm-titlebar {
+  font-weight: 650;
+}

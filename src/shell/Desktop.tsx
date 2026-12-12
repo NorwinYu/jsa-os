@@ -417,6 +417,8 @@ export function Desktop({ kernel, shell }: DesktopProps) {
       <div id="computer" ref={computerRef}>
         <div
           id="screen"
+          data-reduce-motion={kernel.settings.reduceMotion ? 'true' : 'false'}
+          data-high-contrast={kernel.settings.highContrast ? 'true' : 'false'}
           ref={screenRef}
           tabIndex={-1}
             onPointerDown={pointer('down')}

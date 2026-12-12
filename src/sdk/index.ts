@@ -37,6 +37,8 @@ export interface AppSettings {
   sessionApps: string[];
   mutedApps: string[];
   disabledApps: string[];
+  reduceMotion: boolean;
+  highContrast: boolean;
 }
 
 interface ContainerState {

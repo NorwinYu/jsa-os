@@ -32,6 +32,7 @@ const NAV: { title: string; items: { id: string; label: string }[] }[] = [
       { id: 'defaultApps', label: 'set.defaultApps' },
       { id: 'startup', label: 'set.startup' },
       { id: 'shortcuts', label: 'set.shortcuts' },
+      { id: 'accessibility', label: 'set.accessibility' },
     ],
   },
   {
@@ -202,6 +203,8 @@ function App() {
     lockAfterMinutes?: number;
     trashRetentionDays?: number;
     mutedApps?: string[];
+    reduceMotion?: boolean;
+    highContrast?: boolean;
   }): Promise<void> => {
     setNotice('');
     try {
@@ -901,6 +904,37 @@ function App() {
               </div>
             );
           })}
+      </section>
+
+      <section id="sec-accessibility">
+        <h2>{t('set.accessibility')}</h2>
+        <div className="muted">{t('set.a11yHint')}</div>
+        {settings ? (
+          <>
+            <label className="row toggle-row">
+              <span>
+                {t('set.reduceMotion')}
+                <span className="muted"> · {t('set.reduceMotionHint')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={settings.reduceMotion}
+                onChange={(event) => void applySettings({ reduceMotion: event.target.checked })}
+              />
+            </label>
+            <label className="row toggle-row">
+              <span>
+                {t('set.highContrast')}
+                <span className="muted"> · {t('set.highContrastHint')}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={settings.highContrast}
+                onChange={(event) => void applySettings({ highContrast: event.target.checked })}
+              />
+            </label>
+          </>
+        ) : null}
       </section>
 
       <section id="sec-notifications">

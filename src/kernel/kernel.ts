@@ -228,6 +228,8 @@ export class Kernel {
       sessionApps: this.settingsValue.sessionApps,
       mutedApps: this.settingsValue.mutedApps,
       disabledApps: [...this.settingsValue.disabledApps],
+      reduceMotion: this.settingsValue.reduceMotion,
+      highContrast: this.settingsValue.highContrast,
     };
   }
 
@@ -308,6 +310,16 @@ export class Kernel {
     if ('dnd' in record) {
       if (typeof record['dnd'] !== 'boolean') throw new SysError('EINVAL', 'bad dnd');
       next.dnd = record['dnd'];
+    }
+
+    if ('reduceMotion' in record) {
+      if (typeof record['reduceMotion'] !== 'boolean') throw new SysError('EINVAL', 'bad reduceMotion');
+      next.reduceMotion = record['reduceMotion'];
+    }
+
+    if ('highContrast' in record) {
+      if (typeof record['highContrast'] !== 'boolean') throw new SysError('EINVAL', 'bad highContrast');
+      next.highContrast = record['highContrast'];
     }
 
     const clockPattern = /^([01]\d|2[0-3]):[0-5]\d$/;

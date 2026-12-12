@@ -46,6 +46,10 @@ export interface Settings {
   startup: string[];
   /** Apps the user uninstalled; boot skips reinstalling them. */
   disabledApps: string[];
+  /** Accessibility: disable window/overlay animations. */
+  reduceMotion: boolean;
+  /** Accessibility: stronger borders and text contrast. */
+  highContrast: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -85,6 +89,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sessionApps: [],
   mutedApps: [],
   disabledApps: [],
+  reduceMotion: false,
+  highContrast: false,
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -173,6 +179,8 @@ export function parseSettings(text: string | null): Settings {
       sessionApps: session,
       mutedApps: muted,
       disabledApps,
+      reduceMotion: raw['reduceMotion'] === true,
+      highContrast: raw['highContrast'] === true,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, windows: {} };
