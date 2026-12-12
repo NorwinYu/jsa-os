@@ -63,6 +63,16 @@ const NAV: { title: string; items: { id: string; label: string }[] }[] = [
   },
 ];
 
+const OPENED_AT = Date.now();
+
+function formatUptime(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ${seconds % 60}s`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
 function App() {
   const [activeSection, setActiveSection] = useState('about');
   const settingsRef = useRef<HTMLDivElement | null>(null);
@@ -348,20 +358,55 @@ function App() {
       <div className="settings-body" ref={settingsRef}>
       <section id="sec-about">
         <h2>{t('set.about')}</h2>
-        <div className="row"><span>{t('set.system')}</span><span>JS Anything 0.1.0</span></div>
-        <div className="row"><span>{t('set.app')}</span><span>{sys.appId} · {t('set.pid')} {sys.pid}</span></div>
-        <div className="row"><span>{t('set.window')}</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
-        <div className="row">
-          <span>{t('set.language')}</span>
-          <span>{settings?.language === 'en' ? 'English' : '中文'}</span>
+        <div className="about-hero">
+          <div className="about-mark">JS</div>
+          <div className="about-hero-text">
+            <div className="about-name">JS Anything</div>
+            <div className="about-version">{t('about.version')} 0.1.0</div>
+          </div>
         </div>
-        <div className="row">
-          <span>{t('set.appCount')}</span>
-          <span>{appCount}</span>
-        </div>
-        <div className="row">
-          <span>{t('set.userCount')}</span>
-          <span>{settings?.users.length ?? 1}</span>
+        <div className="about-grid">
+          <div className="about-block">
+            <div className="about-title">{t('about.groupSystem')}</div>
+            <div className="about-row"><span>{t('about.kernel')}</span><span>js-kernel</span></div>
+            <div className="about-row"><span>{t('about.runtime')}</span><span>{t('about.runtimeValue')}</span></div>
+            <div className="about-row"><span>{t('about.uptime')}</span><span>{formatUptime(Date.now() - OPENED_AT)}</span></div>
+          </div>
+          <div className="about-block">
+            <div className="about-title">{t('about.groupHardware')}</div>
+            <div className="about-row"><span>{t('about.cpu')}</span><span>{t('about.cpuValue')}</span></div>
+            <div className="about-row">
+              <span>{t('about.memory')}</span>
+              <span>{memory ? `${formatBytes(memory.used)} / ${formatBytes(memory.totalLimit)}` : '…'}</span>
+            </div>
+            <div className="about-row">
+              <span>{t('about.perProcess')}</span>
+              <span>{memory ? formatBytes(memory.perProcessLimit) : '…'}</span>
+            </div>
+          </div>
+          <div className="about-block">
+            <div className="about-title">{t('about.groupStorage')}</div>
+            <div className="about-row">
+              <span>{t('about.disk')}</span>
+              <span>
+                {disk
+                  ? `${formatBytes((disk.totalBlocks - disk.freeBlocks) * disk.blockSize)} / ${formatBytes(disk.totalBlocks * disk.blockSize)}`
+                  : '…'}
+              </span>
+            </div>
+            <div className="about-row"><span>{t('set.appCount')}</span><span>{appCount}</span></div>
+            <div className="about-row"><span>{t('about.window')}</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
+          </div>
+          <div className="about-block">
+            <div className="about-title">{t('about.groupAccount')}</div>
+            <div className="about-row"><span>{t('about.user')}</span><span>{settings?.user ?? '—'}</span></div>
+            <div className="about-row"><span>{t('set.userCount')}</span><span>{settings?.users.length ?? 1}</span></div>
+            <div className="about-row">
+              <span>{t('set.language')}</span>
+              <span>{settings?.language === 'en' ? 'English' : '中文'}</span>
+            </div>
+            <div className="about-row"><span>{t('set.app')}</span><span>{sys.appId} · pid {sys.pid}</span></div>
+          </div>
         </div>
       </section>
 

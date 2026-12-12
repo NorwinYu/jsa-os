@@ -689,3 +689,76 @@ input[type='checkbox'] {
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.08);
 }
+
+/* About machine summary */
+.about-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 14px;
+}
+
+.about-mark {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #0a84ff, #5e5ce6);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  box-shadow: 0 3px 10px rgba(10, 132, 255, 0.35);
+}
+
+.about-name {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.about-version {
+  font-size: 11.5px;
+  color: var(--muted, #6b6b70);
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.about-block {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.about-title {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted, #6b6b70);
+  margin-bottom: 4px;
+}
+
+.about-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  padding: 2px 0;
+}
+
+.about-row span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+:root[data-theme='dark'] .about-block {
+  background: rgba(255, 255, 255, 0.06);
+}
