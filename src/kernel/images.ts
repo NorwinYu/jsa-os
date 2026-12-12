@@ -282,12 +282,21 @@ export async function installImages(
   let recordChanged = false;
 
   // Apps that used to ship but were removed from the index must go away, so an
-  // old profile cannot keep a retired image (and its Dock pin) forever. The
-  // sanity check avoids pruning everything when a half-written index is read.
+  // old profile cannot keep a retired image (and its Dock pin) forever. Store
+  // apps are installed from the catalogue and must survive this cleanup.
   const shipped = new Set(index.images.map((image) => image.id));
   const trustedIndex = index.images.length >= 10;
+  const storeIds = new Set<string>();
+  try {
+    const store = JSON.parse(new TextDecoder().decode(await vfs.readFile('/system/store/index.json'))) as {
+      apps?: { id?: unknown }[];
+    };
+    for (const entry of store.apps ?? []) if (typeof entry.id === 'string') storeIds.add(entry.id);
+  } catch {
+    // No store catalogue yet.
+  }
   for (const id of Object.keys(record)) {
-    if (!trustedIndex || shipped.has(id)) continue;
+    if (!trustedIndex || shipped.has(id) || storeIds.has(id)) continue;
     try {
       const removeTree = async (target: string): Promise<void> => {
         const stat = await vfs.stat(null, target);

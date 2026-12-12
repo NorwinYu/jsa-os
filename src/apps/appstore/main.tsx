@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import type { Manifest } from '../../shared/protocol';
@@ -279,6 +279,41 @@ function App(): React.ReactElement {
     }
   };
 
+  const pendingUpdates = useMemo(() => {
+    const entries = [...remote, ...catalog];
+    const seen = new Set<string>();
+    const updates: CatalogEntry[] = [];
+    for (const entry of entries) {
+      if (seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      const installed = apps.find((app) => app.id === entry.id);
+      if (installed && compareVersions(entry.version, installed.version) > 0) updates.push(entry);
+    }
+    return updates;
+  }, [remote, catalog, apps]);
+
+  const updateAll = async (): Promise<void> => {
+    if (pendingUpdates.length === 0) return;
+    const choice = await sys.dialog.message({
+      title: t('store.updateAll'),
+      message: t('store.updateConfirm').replace('{n}', String(pendingUpdates.length)),
+      kind: 'warning',
+      buttons: [t('fm.cancel'), t('store.update')],
+    });
+    if (choice !== 1) return;
+    let done = 0;
+    for (const entry of pendingUpdates) {
+      try {
+        await sys.images.install(`/system/store/${entry.id}`);
+        done += 1;
+      } catch (err) {
+        setNotice(`${t('store.installFailed')}: ${entry.id} · ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    setNotice(t('store.updated').replace('{n}', String(done)));
+    await refresh();
+  };
+
   const install = async (): Promise<void> => {
     try {
       if (!(await confirmPermissions(installPath.trim(), installPath.trim()))) {
@@ -305,6 +340,14 @@ function App(): React.ReactElement {
     <div className="store">
       <header className="store-head">
         <span className="store-title">{t('store.title')}</span>
+        {pendingUpdates.length > 0 ? (
+          <div className="store-updates">
+            <span className="store-updates-count">{t('store.updates').replace('{n}', String(pendingUpdates.length))}</span>
+            <button type="button" className="store-button store-update-all" onClick={() => void updateAll()}>
+              {t('store.updateAll')}
+            </button>
+          </div>
+        ) : null}
         <input
           className="store-url"
           value={remoteUrl}
