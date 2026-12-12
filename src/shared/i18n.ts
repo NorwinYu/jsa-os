@@ -5,7 +5,7 @@ export const LANGUAGES: readonly Language[] = ['zh', 'en'];
 
 export const isLanguage = (value: unknown): value is Language => value === 'zh' || value === 'en';
 
-const DICT: Record<string, [string, string]> = {
+export const DICT: Record<string, [string, string]> = {
   'app.desktop': ['桌面', 'Desktop'],
   'menubar.inspector': ['监视', 'Monitor'],
   'menubar.inspectorTitle': ['显示或隐藏监视面板', 'Show or hide the inspector'],
