@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import type { AppSettings, StatFs } from '@js-anything/sdk';
@@ -22,7 +22,45 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const NAV: { title: string; items: { id: string; label: string }[] }[] = [
+  {
+    title: 'set.grpGeneral',
+    items: [
+      { id: 'about', label: 'set.about' },
+      { id: 'appearance', label: 'set.appearance' },
+      { id: 'dock', label: 'set.dock' },
+      { id: 'defaultApps', label: 'set.defaultApps' },
+      { id: 'startup', label: 'set.startup' },
+      { id: 'shortcuts', label: 'set.shortcuts' },
+    ],
+  },
+  {
+    title: 'set.grpPrivacy',
+    items: [
+      { id: 'security', label: 'set.security' },
+      { id: 'permissions', label: 'set.permissions' },
+      { id: 'users', label: 'set.users' },
+    ],
+  },
+  {
+    title: 'set.grpSystem',
+    items: [
+      { id: 'machine', label: 'set.machine' },
+      { id: 'disk', label: 'set.disk' },
+      { id: 'autoLock', label: 'set.autoLock' },
+      { id: 'trashSection', label: 'set.trashSection' },
+      { id: 'quietHours', label: 'set.quietHours' },
+    ],
+  },
+  {
+    title: 'set.grpAgent',
+    items: [{ id: 'agent', label: 'agent.title' }],
+  },
+];
+
 function App() {
+  const [activeSection, setActiveSection] = useState('about');
+  const settingsRef = useRef<HTMLDivElement | null>(null);
   const [disk, setDisk] = useState<StatFs | null>(null);
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -41,6 +79,23 @@ function App() {
   const [notice, setNotice] = useState('');
   const [newUser, setNewUser] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = settingsRef.current;
+    if (!el) return;
+    const onScroll = (): void => {
+      const sections = [...el.querySelectorAll<HTMLElement>('section[id]')];
+      let current = sections[0]?.id.replace('sec-', '') ?? 'about';
+      const top = el.getBoundingClientRect().top;
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top - top <= 60) current = section.id.replace('sec-', '');
+      }
+      setActiveSection(current);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -248,7 +303,28 @@ function App() {
 
   return (
     <div className="settings">
-      <section>
+      <nav className="settings-nav">
+        {NAV.map((group) => (
+          <div key={group.title} className="settings-nav-group">
+            <div className="settings-nav-title">{t(group.title)}</div>
+            {group.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`settings-nav-item${activeSection === item.id ? ' is-active' : ''}`}
+                onClick={() => {
+                  document.getElementById(`sec-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  setActiveSection(item.id);
+                }}
+              >
+                {t(item.label)}
+              </button>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="settings-body" ref={settingsRef}>
+      <section id="sec-about">
         <h2>{t('set.about')}</h2>
         <div className="row"><span>{t('set.system')}</span><span>JS Anything 0.1.0</span></div>
         <div className="row"><span>{t('set.app')}</span><span>{sys.appId} · {t('set.pid')} {sys.pid}</span></div>
@@ -256,7 +332,7 @@ function App() {
         <div className="row"><span>{t('set.language')}</span><span>{navigator.language}</span></div>
       </section>
 
-      <section>
+      <section id="sec-agent">
         <h2>{t('agent.title')}</h2>
         <div className="row">
           <span>{t('agent.modelSource')}</span>
@@ -320,7 +396,7 @@ function App() {
         </div>
       </section>
 
-      <section>
+      <section id="sec-security">
         <h2>{t('set.security')}</h2>
         <div className="row">
           <span>{t('set.pin')}</span>
@@ -355,7 +431,7 @@ function App() {
         <div className="row-hint">{t('set.pinHint')}</div>
       </section>
 
-      <section>
+      <section id="sec-machine">
         <h2>{t('set.machine')}</h2>
         <div className="row"><span>{t('set.browser')}</span><span>{browser.trim()}</span></div>
         <div className="row"><span>{t('set.platform')}</span><span>{navigator.platform || t('set.unknown')}</span></div>
@@ -379,7 +455,7 @@ function App() {
         </div>
       </section>
 
-      <section>
+      <section id="sec-disk">
         <h2>{t('set.disk')}</h2>
         {disk ? (
           <>
@@ -399,7 +475,7 @@ function App() {
         )}
       </section>
 
-      <section>
+      <section id="sec-apps">
         <h2>{t('set.apps')}</h2>
         {apps.length === 0 ? (
           <div className="muted">{t('set.noApps')}</div>
@@ -418,7 +494,7 @@ function App() {
         )}
       </section>
 
-      <section>
+      <section id="sec-appearance">
         <h2>{t('set.appearance')}</h2>
         <div className="row">
           <span>{t('set.theme')}</span>
@@ -498,7 +574,7 @@ function App() {
         </div>
       </section>
 
-      <section>
+      <section id="sec-dock">
         <h2>{t('set.dock')}</h2>
         {settings ? (
           apps.map((app) => (
@@ -516,7 +592,7 @@ function App() {
         )}
       </section>
 
-      <section>
+      <section id="sec-defaultApps">
         <h2>{t('set.defaultApps')}</h2>
         {extensions.length === 0 ? (
           <div className="muted">{t('set.noFileTypes')}</div>
@@ -579,7 +655,7 @@ function App() {
         )}
       </section>
 
-      <section>
+      <section id="sec-trashSection">
         <h2>{t('set.trashSection')}</h2>
         {settings ? (
           <div className="row">
@@ -598,7 +674,7 @@ function App() {
         ) : null}
       </section>
 
-      <section>
+      <section id="sec-autoLock">
         <h2>{t('set.autoLock')}</h2>
         {settings ? (
           <div className="row">
@@ -620,7 +696,7 @@ function App() {
         )}
       </section>
 
-      <section>
+      <section id="sec-quietHours">
         <h2>{t('set.quietHours')}</h2>
         {settings ? (
           <>
@@ -658,7 +734,7 @@ function App() {
         )}
       </section>
 
-      <section>
+      <section id="sec-permissions">
         <h2>{t('set.permissions')}</h2>
         <div className="muted">{t('set.permHint')}</div>
         {apps.map((app) => {
@@ -689,7 +765,7 @@ function App() {
         })}
       </section>
 
-      <section>
+      <section id="sec-startup">
         <h2>{t('set.startup')}</h2>
         {settings ? (
           <>
@@ -715,7 +791,7 @@ function App() {
         )}
       </section>
 
-      <section>
+      <section id="sec-users">
         <h2>{t('set.users')}</h2>
         {settings ? (
           <>
@@ -764,7 +840,7 @@ function App() {
         )}
       </section>
 
-      <section>
+      <section id="sec-shortcuts">
         <h2>{t('set.shortcuts')}</h2>
         <div className="row"><span>{t('set.shortcutInspector')}</span><span>Ctrl + Alt + M</span></div>
         <div className="row"><span>{t('set.shortcutFullscreen')}</span><span>Ctrl + Alt + F</span></div>
@@ -775,6 +851,7 @@ function App() {
 
       {notice ? <div className="notice">{notice}</div> : null}
       {error ? <div className="error">{error}</div> : null}
+      </div>
     </div>
   );
 }

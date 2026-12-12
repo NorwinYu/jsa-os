@@ -4,8 +4,8 @@
   "nameEn": "Settings",
   "version": "0.1.0",
   "window": {
-    "width": 560,
-    "height": 460,
+    "width": 760,
+    "height": 560,
     "minWidth": 420,
     "minHeight": 320
   },

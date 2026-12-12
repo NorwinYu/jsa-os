@@ -415,3 +415,122 @@ input[type='checkbox'] {
 .agent-input {
   width: 210px;
 }
+
+/* Settings navigation: sticky left column, scrolling body. */
+.settings {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  max-width: 900px;
+  padding: 18px 20px 28px;
+}
+
+.settings-nav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0 8px;
+}
+
+.settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.settings-nav-title {
+  padding: 0 10px 4px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8e8e93;
+}
+
+.settings-nav-item {
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12.5px;
+  color: #3a3a3c;
+  transition: background 110ms ease;
+}
+
+.settings-nav-item:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.settings-nav-item.is-active {
+  background: color-mix(in srgb, var(--accent, #0a84ff) 14%, transparent);
+  color: var(--accent, #0a84ff);
+  font-weight: 600;
+}
+
+.settings-body {
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .settings {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .settings-nav-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .settings-nav-title {
+    display: none;
+  }
+}
+
+/* Compact navigation so all groups fit a 560px-tall window. */
+.settings-nav {
+  gap: 9px;
+}
+
+.settings-nav-item {
+  padding: 4px 9px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.settings-nav-title {
+  padding: 0 9px 3px;
+  font-size: 10px;
+}
+
+/* Independent scrolling: navigation on the left, sections on the right. */
+.settings {
+  height: 100%;
+  overflow: hidden;
+  align-items: stretch;
+}
+
+.settings-nav {
+  max-height: 100%;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.settings-body {
+  height: 100%;
+  overflow: auto;
+  padding-right: 4px;
+  scroll-behavior: smooth;
+}
