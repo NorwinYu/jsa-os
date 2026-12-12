@@ -15,10 +15,7 @@
     ],
     "spawn": false,
     "net": [
-      "api.deepseek.com",
-      "*.deepseek.com",
-      "api.openai.com",
-      "*.openai.com"
+      "*"
     ]
   }
 }

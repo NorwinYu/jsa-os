@@ -4,6 +4,7 @@ export const isHostAllowed = (patterns: readonly string[], host: string): boolea
   for (const pattern of patterns) {
     const value = pattern.trim().toLowerCase();
     if (!value) continue;
+    if (value === '*') return true;
     if (value === needle) return true;
     if (value.startsWith('*.')) {
       const suffix = value.slice(2);

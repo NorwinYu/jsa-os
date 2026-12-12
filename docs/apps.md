@@ -89,10 +89,10 @@
 | 工具调用（读写文件、列目录等） | ✅ | ✅ 同一套 `TOOL_SPECS` / `runTool` |
 | 流式输出 | ✅ | ✅ |
 | 切换模型 | `/model`、下拉框 | `/model <name>` |
-| 切换 provider | 下拉框（mock / pi / pi-openai / pi-deepseek / openai） | ✅ `/provider mock\|pi\|pi-openai\|pi-deepseek\|openai`，写回 `/home/.agent.json` |
+| 切换 provider | 下拉框（5 种） | ✅ 按需求精简为 `deepseek` / `mock`：`/provider deepseek\|mock`，写回 `/home/.agent.json` |
 | 清屏 / 新会话 | `/clear`、`/new` | ✅ `/clear`、`/new` |
 | 多会话列表 / 恢复 | `/sessions`、`/resume` | ✅ 会话存 `/home/.pi-sessions/<id>.json`，`/sessions` 列出、`/resume <id 前缀>` 恢复 |
-| 工具清单 | `/tools` | ✅ `/tools` |
+| 工具清单 | `/tools` | ✅ `/tools`；工具集：read_file、write_file、edit_file、install_app、list_dir、**web_search**、**fetch_url**、make_dir、delete_file、move_file |
 | 自检 | 按钮 | ❌ 仍缺（其余能力已对齐） |
 | 完成后通知 | ✅ | ✅ `sys.notify` |
 

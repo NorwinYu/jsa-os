@@ -8,7 +8,6 @@ import { runAgent } from '../agent/lib/loop';
 import { TOOL_SPECS, runTool } from '../agent/lib/tools';
 import { listSessions, newSessionId, saveSession } from '../agent/lib/sessions';
 import { installFetchBridge } from '../agent/lib/net-bridge';
-import { createPiProvider } from '../agent/lib/pi-provider';
 import { createPiOpenAiProvider } from '../agent/lib/pi-openai';
 
 // `pi` as a console program: it owns a tty, so the terminal can run it inline.
@@ -49,9 +48,8 @@ const loadProvider = async (): Promise<{
   try {
     const text = await sys.fs.readText('/home/.agent.json');
     const config = JSON.parse(text) as AgentConfig;
-    const kind: ProviderKind =
-      config.provider && (KINDS as string[]).includes(config.provider) ? (config.provider as ProviderKind) : 'openai';
-    const provider = config.apiKey || kind === 'mock' || kind === 'pi' ? providerFor(kind, config) : null;
+    const kind = normalizeKind(config.provider);
+    const provider = config.apiKey || kind === 'mock' ? providerFor(kind, config) : null;
     if (provider) {
       return { provider, label: provider.label ?? kind, kind, model: config.model ?? '', config };
     }
@@ -137,9 +135,12 @@ const runTask = async (task: string): Promise<void> => {
   void sys.notify(t('notify.taskDone'), (summary.split('\n')[0] ?? '').slice(0, 80)).catch(() => undefined);
 };
 
-type ProviderKind = 'mock' | 'openai' | 'pi' | 'pi-openai' | 'pi-deepseek';
+type ProviderKind = 'mock' | 'deepseek';
 
-const KINDS: ProviderKind[] = ['mock', 'openai', 'pi', 'pi-openai', 'pi-deepseek'];
+const KINDS: ProviderKind[] = ['mock', 'deepseek'];
+
+/** Providers written by older builds collapse onto the two supported kinds. */
+const normalizeKind = (raw: string | undefined): ProviderKind => (raw === 'mock' ? 'mock' : 'deepseek');
 
 const agent = {
   provider: createMockProvider() as ModelProvider,
@@ -153,20 +154,12 @@ const providerFor = (kind: ProviderKind, config: AgentConfig): ModelProvider | n
   switch (kind) {
     case 'mock':
       return createMockProvider();
-    case 'pi':
-      return createPiProvider();
-    case 'pi-openai':
-      return config.apiKey ? createPiOpenAiProvider({ model: config.model || 'gpt-4o-mini', apiKey: config.apiKey, vendor: 'openai' }) : null;
-    case 'pi-deepseek':
-      return config.apiKey ? createPiOpenAiProvider({ model: config.model || 'deepseek-flash', apiKey: config.apiKey, vendor: 'deepseek' }) : null;
-    default:
+    case 'deepseek':
       return config.apiKey
-        ? createOpenAiProvider({
-            baseUrl: config.baseUrl || 'https://api.deepseek.com',
-            model: config.model || 'deepseek-flash',
-            apiKey: config.apiKey,
-          })
+        ? createPiOpenAiProvider({ model: config.model || 'deepseek-flash', apiKey: config.apiKey, vendor: 'deepseek' })
         : null;
+    default:
+      return createMockProvider();
   }
 };
 
@@ -199,6 +192,7 @@ const handleCommand = async (line: string): Promise<boolean> => {
           '/new             start a new session',
           '/sessions        list saved sessions',
           '/resume <id>     resume a session (latest by default)',
+          '/tool <name> <json>  run one tool directly',
         ].join('\n'),
       );
       return true;
@@ -275,6 +269,21 @@ const handleCommand = async (line: string): Promise<boolean> => {
       await sys.tty.write(ttyId, '\u001b[2J\r\n');
       await drawHeader();
       await write(`${t('console.restored')} ${history.length} ${t('console.messages')} · ${match.title}`);
+      return true;
+    }
+    case 'tool': {
+      const [name, ...json] = argument.split(' ');
+      if (!name) {
+        await write('usage: /tool <name> <json-args>');
+        return true;
+      }
+      try {
+        const args = json.length > 0 ? (JSON.parse(json.join(' ')) as Record<string, unknown>) : {};
+        const result = await runTool(name, args);
+        await write(result.length > 1500 ? `${result.slice(0, 1500)}…` : result);
+      } catch (err) {
+        await write(`tool failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
       return true;
     }
     case 'status':

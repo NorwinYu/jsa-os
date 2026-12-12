@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { isAllowedUrl, isHostAllowed } from './net';
 
 describe('isHostAllowed', () => {
+  it('lets a manifest opt into every host with *', () => {
+    expect(isHostAllowed(['*'], 'example.com')).toBe(true);
+    expect(isHostAllowed(['*'], 'api.deepseek.com')).toBe(true);
+    expect(isHostAllowed(['api.deepseek.com'], 'example.com')).toBe(false);
+  });
+
   it('matches exact hosts case-insensitively', () => {
     expect(isHostAllowed(['example.com'], 'example.com')).toBe(true);
     expect(isHostAllowed(['Example.COM'], 'example.com')).toBe(true);

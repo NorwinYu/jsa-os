@@ -65,8 +65,8 @@ function App() {
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [pinDraft, setPinDraft] = useState('');
-  const [agent, setAgent] = useState<{ provider: string; model: string; baseUrl: string; apiKey: string }>({
-    provider: 'pi-deepseek',
+  const [agent, setAgent] = useState<{ provider: string; model: string; baseUrl: string; apiKey: string; searxUrl?: string }>({
+    provider: 'deepseek',
     model: 'deepseek-flash',
     baseUrl: 'https://api.deepseek.com',
     apiKey: '',
@@ -79,6 +79,21 @@ function App() {
   const [notice, setNotice] = useState('');
   const [newUser, setNewUser] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const text = await sys.fs.readText('/home/.agent.json');
+        const parsed = JSON.parse(text) as Record<string, string>;
+        setAgent((previous) => ({
+          ...previous,
+          ...Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === 'string')),
+        }));
+      } catch {
+        // No saved config yet.
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     const el = settingsRef.current;
@@ -343,10 +358,7 @@ function App() {
               onChange={(event) => setAgent({ ...agent, provider: event.target.value })}
             >
               <option value="mock">{t('agent.providerMock')}</option>
-              <option value="pi">{t('agent.providerPi')}</option>
-              <option value="pi-deepseek">{t('agent.providerDeepseek')}</option>
-              <option value="pi-openai">{t('agent.providerOpenai')}</option>
-              <option value="openai">{t('agent.providerCompat')}</option>
+              <option value="deepseek">{t('agent.providerDeepseek')}</option>
             </select>
           </span>
         </div>
@@ -389,6 +401,18 @@ function App() {
             <button type="button" className="theme-button" onClick={() => void clearAgent()}>
               {t('set.clear')}
             </button>
+          </span>
+        </div>
+        <div className="row">
+          <span>{t('set.searxLabel')}</span>
+          <span className="theme-group">
+            <input
+              className="pin-input agent-input"
+              value={agent.searxUrl ?? ''}
+              placeholder={t('set.searxPlaceholder')}
+              onChange={(event) => setAgent({ ...agent, searxUrl: event.target.value })}
+              title={t('set.searxHint')}
+            />
           </span>
         </div>
         <div className="row-hint">
