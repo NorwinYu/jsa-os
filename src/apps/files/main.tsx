@@ -713,16 +713,32 @@ function App() {
     try {
       const stat = await sys.fs.stat(target);
       const mtime = new Date(stat.mtime).toLocaleString(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', { hour12: false });
-      await sys.dialog.message({
+      let children = '';
+      if (stat.type === 'dir') {
+        try {
+          const entries = await sys.fs.readdir(target);
+          children = `${t('fm.itemsCount')}: ${entries.length}`;
+        } catch {
+          // Unreadable folder: omit the count.
+        }
+      }
+      const entry = sorted.find((item) => item.name === name);
+      const kind = stat.type === 'dir' ? t('fm.folder') : entry ? kindOf(entry) : t('fm.file');
+      const choice = await sys.dialog.message({
         title: name,
         message: [
           `${t('fm.path')}: ${target}`,
-          `${t('fm.kind')}: ${stat.type === 'dir' ? t('fm.folder') : kindOf(sorted.find((item) => item.name === name) ?? { name, type: 'file', size: 0, mtime: 0 } as never)}`,
+          `${t('fm.kind')}: ${kind}`,
           `${t('fm.size')}: ${stat.type === 'dir' ? '—' : formatSize(stat.size)}`,
+          ...(children === '' ? [] : [children]),
           `${t('fm.modified')}: ${mtime}`,
         ].join('\n'),
-        buttons: [t('fm.ok')],
+        buttons: [t('fm.ok'), t('fm.copyPath')],
       });
+      if (choice === 1) {
+        await sys.clipboard.write(target).catch(() => undefined);
+        setNotice(t('fm.pathCopied'));
+      }
     } catch (err) {
       await sys.dialog.message({
         title: name,
@@ -810,6 +826,11 @@ function App() {
         return;
       }
 
+      if (modifier && event.code === 'KeyI') {
+        event.preventDefault();
+        if (selected.length === 1 && selected[0]) void showProperties(selected[0]);
+        return;
+      }
       if (modifier && event.code === 'KeyO') {
         event.preventDefault();
         if (selected.length === 1) {
