@@ -216,6 +216,8 @@ export const DICT: Record<string, [string, string]> = {
   'set.defaultGradient': ['默认渐变', 'Default gradient'],
   'set.reset': ['恢复默认', 'Reset'],
   'set.dock': ['Dock 显示', 'Dock'],
+  'set.defaultCount': ['已自定义 {n} 个文件类型', '{n} file types customised'],
+  'set.defaultReset': ['全部恢复自动', 'Reset all to automatic'],
   'set.defaultApps': ['默认打开方式', 'Default apps'],
   'set.noFileTypes': ['没有可配置的文件类型', 'No configurable file types'],
   'set.auto': ['自动（按 id 排序）', 'Automatic (by id)'],

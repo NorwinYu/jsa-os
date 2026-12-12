@@ -707,47 +707,26 @@ function App() {
 
       <section id="sec-defaultApps">
         <h2>{t('set.defaultApps')}</h2>
+        {settings && Object.keys(settings.defaultApps).length > 0 ? (
+          <div className="row">
+            <span className="muted">
+              {t('set.defaultCount').replace('{n}', String(Object.keys(settings.defaultApps).length))}
+            </span>
+            <button
+              type="button"
+              className="theme-button"
+              onClick={() => void sys.settings.set({ defaultApps: {} }).then(() => sys.settings.get()).then(setSettings).catch(() => undefined)}
+            >
+              {t('set.defaultReset')}
+            </button>
+          </div>
+        ) : null}
         {extensions.length === 0 ? (
           <div className="muted">{t('set.noFileTypes')}</div>
         ) : (
           extensions.map((extension) => {
             const candidates = apps.filter((app) => app.opens.includes(extension));
-            const ensureUsersDir = async (): Promise<void> => {
-    try {
-      await sys.fs.mkdir('/system/users');
-    } catch {
-      // Already there.
-    }
-  };
-
-  const switchUser = async (name: string): Promise<void> => {
-    const current = await sys.settings.get();
-    if (name === current.user) return;
-    await sys.system.switchProfile(name);
-  };
-
-  const createUser = async (): Promise<void> => {
-    const name = newUser.trim().slice(0, 24);
-    if (!name || !settings || settings.users.includes(name)) return;
-    const current = await sys.settings.get();
-    await ensureUsersDir();
-    await sys.fs.writeText(`/system/users/${name}.json`, JSON.stringify({ ...current, user: name, windows: {} }, null, 2));
-    await sys.settings.set({ users: [...settings.users, name] });
-    setNewUser('');
-    setNotice(`${t('set.createUser')}: ${name}`);
-  };
-
-  const deleteUser = async (name: string): Promise<void> => {
-    if (!settings || name === settings.user || settings.users.length <= 1) return;
-    try {
-      await sys.fs.unlink(`/system/users/${name}.json`);
-    } catch {
-      // Already gone.
-    }
-    await sys.settings.set({ users: settings.users.filter((item) => item !== name) });
-  };
-
-  return (
+            return (
               <div key={extension} className="row">
                 <span>{extension}</span>
                 <select
