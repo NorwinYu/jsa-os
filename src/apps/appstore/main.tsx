@@ -17,6 +17,55 @@ const sizeOf = async (id: string): Promise<number> => {
   }
 };
 
+/** Groups shown in the installed grid, in display order. */
+const CATEGORY_ORDER = ['tools', 'productivity', 'media', 'games', 'system'] as const;
+type Category = (typeof CATEGORY_ORDER)[number];
+
+const CATEGORY_OF: Record<string, Category> = {
+  files: 'tools',
+  terminal: 'tools',
+  disk: 'tools',
+  settings: 'tools',
+  appstore: 'tools',
+  activity: 'tools',
+  logs: 'tools',
+  vault: 'tools',
+  backup: 'tools',
+  notes: 'productivity',
+  textedit: 'productivity',
+  calendar: 'productivity',
+  reminders: 'productivity',
+  mail: 'productivity',
+  automation: 'productivity',
+  calculator: 'productivity',
+  converter: 'productivity',
+  dictionary: 'productivity',
+  photos: 'media',
+  imageviewer: 'media',
+  paint: 'media',
+  music: 'media',
+  maps: 'media',
+  '2048': 'games',
+  game2048: 'games',
+  minesweeper: 'games',
+  agent: 'system',
+  clock: 'system',
+  trash: 'system',
+  hello: 'system',
+  'console-demo': 'system',
+  'pi-console': 'system',
+  pomodoro: 'productivity',
+  weather: 'system',
+};
+
+const CATEGORY_LABEL: Record<Category, string> = {
+  tools: 'store.catTools',
+  productivity: 'store.catProductivity',
+  media: 'store.catMedia',
+  games: 'store.catGames',
+  system: 'store.catSystem',
+};
+
 /** Development images; they stay installed but are hidden from the store grid. */
 const DEMO_APPS = new Set(['hello', 'console-demo', 'pi-console']);
 
@@ -439,9 +488,16 @@ function App(): React.ReactElement {
         </div>
       ) : null}
       <div className="store-grid">
-        {apps
-          .filter((app) => !DEMO_APPS.has(app.id))
-          .map((app) => {
+        {CATEGORY_ORDER.flatMap((category) => {
+          const group = apps.filter(
+            (app) => !DEMO_APPS.has(app.id) && (CATEGORY_OF[app.id] ?? 'system') === category,
+          );
+          if (group.length === 0) return [];
+          return [
+            <div key={`cat-${category}`} className="store-section store-cat">
+              {t(CATEGORY_LABEL[category])}
+            </div>,
+            ...group.map((app) => {
           const inDock = dock.includes(app.id);
           const name = language === 'en' && app.nameEn ? app.nameEn : app.name;
           return (
@@ -463,7 +519,9 @@ function App(): React.ReactElement {
               </div>
               </div>
             );
-          })}
+            }),
+          ];
+        })}
       </div>
 
       <footer className="store-foot">{notice || t('store.hint')}</footer>

@@ -115,3 +115,10 @@
   background: transparent;
   color: inherit;
 }
+
+.store-cat {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
