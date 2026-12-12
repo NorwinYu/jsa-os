@@ -22,6 +22,40 @@ export interface DesktopProps {
  * The desktop. Every window is keyed by pid and the window list is sorted by pid,
  * so React never moves an iframe in the DOM (that would reload the container).
  */
+/** macOS-like desktop icons drawn as SVG: distinct by kind instead of emoji. */
+function DesktopIconArt({ name, type }: { name: string; type: string }) {
+  if (type === 'dir') {
+    return (
+      <svg className="desktop-icon-art" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="folder-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#7cc4ff" />
+            <stop offset="1" stopColor="#2f83e8" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M6 14a3 3 0 0 1 3-3h9l4 4h17a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V14Z"
+          fill="url(#folder-fill)"
+          stroke="rgba(255,255,255,0.55)"
+        />
+        <path d="M6 19h36" stroke="rgba(255,255,255,0.35)" />
+      </svg>
+    );
+  }
+  const ext = (name.split('.').pop() ?? '').toLowerCase();
+  const accent =
+    ext === 'md' ? '#0a84ff' : ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].includes(ext) ? '#bf5af2' : ext === 'html' || ext === 'htm' ? '#ff453a' : '#8e8e93';
+  return (
+    <svg className="desktop-icon-art" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M12 5h16l8 8v30a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="#fbfbfd" stroke="rgba(0,0,0,0.16)" />
+      <path d="M28 5v8h8" fill="#e5e5ea" stroke="rgba(0,0,0,0.12)" />
+      <g stroke={accent} strokeWidth="2.4" strokeLinecap="round">
+        <path d="M18 20h13M18 26h13M18 32h9" />
+      </g>
+    </svg>
+  );
+}
+
 export function Desktop({ kernel, shell }: DesktopProps) {
   const state = useSyncExternalStore(shell.subscribe, shell.getState);
   const wmState = useSyncExternalStore(
@@ -447,9 +481,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                       void kernel.openPathAsShell(`/home/桌面/${item.name}`).catch(() => undefined);
                     }}
                   >
-                    <span className="desktop-icon-art" aria-hidden="true">
-                      {item.type === 'dir' ? '📁' : '📄'}
-                    </span>
+                    <DesktopIconArt name={item.name} type={item.type} />
                     <span className="desktop-icon-name">{item.name}</span>
                   </button>
                   );

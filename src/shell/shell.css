@@ -1820,12 +1820,16 @@ html[data-theme='dark'] .fd-replace {
 }
 
 .desktop-icon-art {
-  font-size: 26px;
-  line-height: 1;
+  display: block;
+  width: 46px;
+  height: 46px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
 }
 
 .desktop-icon-name {
   font-size: 11px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   max-width: 84px;
   white-space: nowrap;
   overflow: hidden;
