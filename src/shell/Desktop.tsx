@@ -710,7 +710,14 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                     Array.from(new Set(notes.map((note) => note.appId))).map((appId) => {
                       const group = notes.filter((note) => note.appId === appId);
                       const app = state.apps.find((item) => item.id === appId);
-                      const label = app ? (state.language === 'en' && app.nameEn ? app.nameEn : app.name) : appId;
+                      const label = app
+                        ? state.language === 'en' && app.nameEn
+                          ? app.nameEn
+                          : app.name
+                        : appId === 'system'
+                          ? tr(state.language, 'notify.system')
+                          : appId;
+                      const hue = [...appId].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 360;
                       const collapsed = collapsedGroups[appId] === true && group.length > 1;
                       return (
                         <div key={appId} className="notify-group">
@@ -722,6 +729,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                                 setCollapsedGroups((previous) => ({ ...previous, [appId]: !previous[appId] }))
                               }
                             >
+                              <span className="notify-app-dot" style={{ background: `hsl(${hue} 62% 56%)` }} />
                               <span className="notify-group-name">{label}</span>
                               <span className="notify-group-count">{group.length}</span>
                               <span className="notify-group-caret">{collapsed ? '▸' : '▾'}</span>
@@ -757,10 +765,17 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                                     <div className="notify-item-title">{note.title}</div>
                                     {note.body ? <div className="notify-body">{note.body}</div> : null}
                                     <div className="notify-time">
-                                      {new Date(note.at).toLocaleTimeString(
-                                        state.language === 'en' ? 'en-US' : 'zh-CN',
-                                        { hour12: false },
-                                      )}
+                                      {(() => {
+                                        const minutes = Math.round((Date.now() - note.at) / 60_000);
+                                        if (minutes < 1) return tr(state.language, 'notify.justNow');
+                                        if (minutes < 60) {
+                                          return tr(state.language, 'notify.minutesAgo').replace('{n}', String(minutes));
+                                        }
+                                        return new Date(note.at).toLocaleTimeString(
+                                          state.language === 'en' ? 'en-US' : 'zh-CN',
+                                          { hour12: false },
+                                        );
+                                      })()}
                                     </div>
                                   </button>
                                   <button
