@@ -24,7 +24,9 @@ const formatUptime = (startedAt: number): string => {
 
 function App(): React.ReactElement {
   const [rows, setRows] = useState<ProcRow[]>([]);
-  const [sortKey, setSortKey] = useState<'pid' | 'calls'>('pid');
+  const [sortKey, setSortKey] = useState<'pid' | 'appId' | 'calls' | 'rate' | 'files'>('pid');
+  const [descending, setDescending] = useState(false);
+  const [filter, setFilter] = useState('');
   const [error, setError] = useState('');
   const [rates, setRates] = useState<Record<number, number>>({});
   const lastSample = useRef<{ at: number; calls: Map<number, number> }>({ at: 0, calls: new Map() });
@@ -61,10 +63,19 @@ function App(): React.ReactElement {
   }, []);
 
   const sorted = useMemo(() => {
-    const copy = [...rows];
-    copy.sort((a, b) => (sortKey === 'pid' ? a.pid - b.pid : b.calls - a.calls));
+    const needle = filter.trim().toLowerCase();
+    const copy = rows.filter((row) => needle === '' || row.appId.toLowerCase().includes(needle));
+    copy.sort((a, b) => {
+      let diff = 0;
+      if (sortKey === 'pid') diff = a.pid - b.pid;
+      else if (sortKey === 'appId') diff = a.appId.localeCompare(b.appId);
+      else if (sortKey === 'files') diff = a.files - b.files;
+      else if (sortKey === 'rate') diff = (rates[a.pid] ?? 0) - (rates[b.pid] ?? 0);
+      else diff = a.calls - b.calls;
+      return descending ? -diff : diff;
+    });
     return copy;
-  }, [rows, sortKey]);
+  }, [rows, sortKey, descending, filter, rates]);
 
   const totalCalls = rows.reduce((sum, row) => sum + row.calls, 0);
 
@@ -89,22 +100,40 @@ function App(): React.ReactElement {
       <header className="act-head">
         <span className="act-title">{t('act.title')}</span>
         <span className="act-summary">{t('act.summary').replace('{procs}', String(rows.length)).replace('{calls}', String(totalCalls))}</span>
-        <button type="button" className={`act-sort${sortKey === 'pid' ? ' is-on' : ''}`} onClick={() => setSortKey('pid')}>
-          PID
-        </button>
-        <button type="button" className={`act-sort${sortKey === 'calls' ? ' is-on' : ''}`} onClick={() => setSortKey('calls')}>
-          {t('act.calls')}
+        <input
+          className="act-filter"
+          value={filter}
+          placeholder={t('act.filter')}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+        <button
+          type="button"
+          className="act-sort"
+          onClick={() => setDescending((value) => !value)}
+          title={t('act.toggleOrder')}
+        >
+          {descending ? '↓' : '↑'}
         </button>
       </header>
 
       <div className="act-table">
         <div className="act-row act-row-head">
-          <span>PID</span>
-          <span>{t('act.app')}</span>
+          <button type="button" className={`act-col${sortKey === 'pid' ? ' is-on' : ''}`} onClick={() => setSortKey('pid')}>
+            PID
+          </button>
+          <button type="button" className={`act-col${sortKey === 'appId' ? ' is-on' : ''}`} onClick={() => setSortKey('appId')}>
+            {t('act.app')}
+          </button>
           <span>{t('act.state')}</span>
-          <span>{t('act.calls')}</span>
-          <span>{t('act.rate')}</span>
-          <span>{t('act.files')}</span>
+          <button type="button" className={`act-col${sortKey === 'calls' ? ' is-on' : ''}`} onClick={() => setSortKey('calls')}>
+            {t('act.calls')}
+          </button>
+          <button type="button" className={`act-col${sortKey === 'rate' ? ' is-on' : ''}`} onClick={() => setSortKey('rate')}>
+            {t('act.rate')}
+          </button>
+          <button type="button" className={`act-col${sortKey === 'files' ? ' is-on' : ''}`} onClick={() => setSortKey('files')}>
+            {t('act.files')}
+          </button>
           <span>{t('act.uptime')}</span>
           <span />
         </div>

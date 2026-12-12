@@ -121,3 +121,29 @@
   opacity: 1;
   color: #ff453a;
 }
+
+.act-filter {
+  height: 24px;
+  width: 130px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.16));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  padding: 0 7px;
+}
+
+.act-col {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+
+.act-col.is-on {
+  color: var(--accent, #0a84ff);
+  font-weight: 600;
+}
