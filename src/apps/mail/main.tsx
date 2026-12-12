@@ -71,6 +71,7 @@ function App(): React.ReactElement {
   const [to, setTo] = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [query, setQuery] = useState('');
 
   const refresh = async (which: 'inbox' | 'sent'): Promise<void> => {
     setMails(await load(which === 'inbox' ? INBOX : SENT));
@@ -115,6 +116,29 @@ function App(): React.ReactElement {
     void sys.notify(t('mail.sent'), mail.subject).catch(() => undefined);
   };
 
+  const reply = (): void => {
+    if (!selected) return;
+    setComposing(true);
+    setTo(selected.from);
+    setSubject(selected.subject.startsWith('Re:') ? selected.subject : `Re: ${selected.subject}`);
+    setBody(`\n\n---\n${new Date(selected.at).toLocaleString()}\n${selected.body}`);
+  };
+
+  const remove = async (): Promise<void> => {
+    if (!selected) return;
+    const dir = box === 'inbox' ? INBOX : SENT;
+    const choice = await sys.dialog.message({
+      title: t('mail.delete'),
+      message: `${t('mail.deleteAsk')}\n${selected.subject}`,
+      kind: 'warning',
+      buttons: [t('fm.cancel'), t('mail.delete')],
+    });
+    if (choice !== 1) return;
+    await sys.fs.unlink(`${dir}/${selected.id}.json`).catch(() => undefined);
+    setSelected(null);
+    await refresh(box);
+  };
+
   const switchBox = async (which: 'inbox' | 'sent'): Promise<void> => {
     setBox(which);
     setSelected(null);
@@ -123,6 +147,13 @@ function App(): React.ReactElement {
   };
 
   const unread = mails.filter((mail) => !mail.read).length;
+  const needle = query.trim().toLowerCase();
+  const shown =
+    needle === ''
+      ? mails
+      : mails.filter((mail) =>
+          `${mail.subject} ${mail.from} ${mail.to} ${mail.body}`.toLowerCase().includes(needle),
+        );
 
   return (
     <div className="mail">
@@ -167,18 +198,36 @@ function App(): React.ReactElement {
           </div>
         ) : selected ? (
           <div className="mail-view">
-            <div className="mail-view-subject">{selected.subject}</div>
-            <div className="mail-view-meta">
-              {selected.from} → {selected.to} · {new Date(selected.at).toLocaleString()}
+            <div className="mail-view-head">
+              <div>
+                <div className="mail-view-subject">{selected.subject}</div>
+                <div className="mail-view-meta">
+                  {selected.from} → {selected.to} · {new Date(selected.at).toLocaleString()}
+                </div>
+              </div>
+              <div className="mail-view-actions">
+                <button type="button" className="mail-action" onClick={reply}>
+                  {t('mail.reply')}
+                </button>
+                <button type="button" className="mail-action" onClick={() => void remove()}>
+                  {t('mail.delete')}
+                </button>
+              </div>
             </div>
             <pre className="mail-view-body">{selected.body}</pre>
           </div>
         ) : (
           <div className="mail-list">
-            {mails.length === 0 ? (
+            <input
+              className="mail-search"
+              value={query}
+              placeholder={t('mail.search')}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {shown.length === 0 ? (
               <div className="mail-empty">{t('mail.empty')}</div>
             ) : (
-              mails.map((mail) => (
+              shown.map((mail) => (
                 <button type="button" key={mail.id} className={`mail-item${mail.read ? '' : ' is-unread'}`} onClick={() => void open(mail)}>
                   <span className="mail-item-subject">{mail.subject}</span>
                   <span className="mail-item-meta">

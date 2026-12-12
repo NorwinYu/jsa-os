@@ -315,3 +315,45 @@
   white-space: pre-wrap;
   font-family: inherit;
 }
+
+/* Search and message actions */
+.mail-search {
+  margin: 8px 10px;
+  height: 28px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.14));
+  border-radius: 7px;
+  padding: 0 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  width: calc(100% - 20px);
+  box-sizing: border-box;
+}
+
+.mail-view-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mail-view-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.mail-action {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.14));
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mail-action:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
