@@ -14,6 +14,7 @@ export const DICT: Record<string, [string, string]> = {
   'browser.back': ['后退', 'Back'],
   'browser.forward': ['前进', 'Forward'],
   'browser.reload': ['重新加载', 'Reload'],
+  'browser.find': ['在页面中查找', 'Find in page'],
   'browser.go': ['打开', 'Open'],
   'browser.demo': ['示例页', 'Sample page'],
   'browser.bookmark': ['收藏当前页', 'Bookmark this page'],

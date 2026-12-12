@@ -335,3 +335,61 @@ body,
 :root[data-theme='dark'] .browser-recent-row:hover {
   background: rgba(255, 255, 255, 0.08);
 }
+
+/* In-page find bar */
+.browser-find {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.browser-find-input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+.browser-find-count {
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}
+
+.browser-find-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.browser-hit {
+  background: rgba(255, 214, 10, 0.55);
+  color: inherit;
+  border-radius: 2px;
+}
+
+.browser-hit.is-current {
+  background: #ff9f0a;
+  color: #fff;
+}
+
+:root[data-theme='dark'] .browser-find {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme='dark'] .browser-find-input {
+  border-color: rgba(255, 255, 255, 0.18);
+}

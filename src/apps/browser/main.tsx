@@ -89,6 +89,10 @@ function App(): React.ReactElement {
   const index = useRef(-1);
   const [bookmarks, setBookmarks] = useState<{ url: string; title: string }[]>([]);
   const [recent, setRecent] = useState<{ url: string; title: string; at: number }[]>([]);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [findIndex, setFindIndex] = useState(0);
+  const findRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void (async () => {
@@ -127,6 +131,22 @@ function App(): React.ReactElement {
       void sys.fs.writeText('/home/.browser-history.json', JSON.stringify(next, null, 2)).catch(() => undefined);
       return next;
     });
+  };
+
+  const findMatches = (text: string, needle: string): { before: string; match: string }[] => {
+    const segments: { before: string; match: string }[] = [];
+    if (needle === '') return segments;
+    const lower = text.toLowerCase();
+    const target = needle.toLowerCase();
+    let at = lower.indexOf(target);
+    let cursor = 0;
+    while (at >= 0) {
+      segments.push({ before: text.slice(cursor, at), match: text.slice(at, at + needle.length) });
+      cursor = at + needle.length;
+      at = lower.indexOf(target, cursor);
+    }
+    if (cursor < text.length) segments.push({ before: text.slice(cursor), match: '' });
+    return segments;
   };
 
   const toggleBookmark = (): void => {
@@ -199,6 +219,23 @@ function App(): React.ReactElement {
     void navigate(sys.args[0] ?? 'jsa://start');
   }, []);
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        setFindOpen(true);
+        requestAnimationFrame(() => findRef.current?.select());
+        return;
+      }
+      if (event.key === 'Escape' && findOpen) {
+        event.preventDefault();
+        setFindOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [findOpen]);
+
   const back = (): void => {
     if (index.current <= 0) return;
     index.current -= 1;
@@ -265,6 +302,41 @@ function App(): React.ReactElement {
         </button>
       </div>
 
+      {findOpen ? (
+        <div className="browser-find">
+          <input
+            ref={findRef}
+            className="browser-find-input"
+            value={findQuery}
+            placeholder={t('browser.find')}
+            onChange={(event) => {
+              setFindQuery(event.target.value);
+              setFindIndex(0);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                const total = findMatches(page?.text ?? '', findQuery).filter((item) => item.match !== '').length;
+                if (total > 0) setFindIndex((index) => (index + (event.shiftKey ? -1 : 1) + total) % total);
+              } else if (event.key === 'Escape') {
+                event.preventDefault();
+                setFindOpen(false);
+              }
+            }}
+          />
+          <span className="browser-find-count">
+            {findQuery === ''
+              ? ''
+              : `${findMatches(page?.text ?? '', findQuery).filter((item) => item.match !== '').length === 0 ? 0 : findIndex + 1}/${
+                  findMatches(page?.text ?? '', findQuery).filter((item) => item.match !== '').length
+                }`}
+          </span>
+          <button type="button" className="browser-find-close" onClick={() => setFindOpen(false)} aria-label="close">
+            ×
+          </button>
+        </div>
+      ) : null}
+
       <div className="browser-page">
         {busy ? <div className="browser-empty">{t('browser.loading')}</div> : null}
         {!busy && url === 'jsa://start' ? (
@@ -316,7 +388,24 @@ function App(): React.ReactElement {
         ) : !busy && page ? (
           <>
             <h1 className="browser-title">{page.title}</h1>
-            <pre className="browser-text">{page.text || t('browser.emptyPage')}</pre>
+            <pre className="browser-text">
+              {findOpen && findQuery !== '' && findMatches(page.text, findQuery).length > 0
+                ? (() => {
+                    let matchNo = -1;
+                    return findMatches(page.text, findQuery).map((segment, index) => {
+                      if (segment.match === '') return <span key={`t-${index}`}>{segment.before}</span>;
+                      matchNo += 1;
+                      const current = matchNo === findIndex;
+                      return (
+                        <span key={`t-${index}`}>
+                          {segment.before}
+                          <mark className={`browser-hit${current ? ' is-current' : ''}`}>{segment.match}</mark>
+                        </span>
+                      );
+                    });
+                  })()
+                : page.text || t('browser.emptyPage')}
+            </pre>
             {page.links.length > 0 ? (
               <div className="browser-links">
                 <div className="browser-links-title">{t('browser.links')}</div>
