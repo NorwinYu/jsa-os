@@ -44,6 +44,7 @@ function App(): React.ReactElement {
   const [text, setText] = useState('');
   const [appId, setAppId] = useState('files');
   const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState<number | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -61,6 +62,30 @@ function App(): React.ReactElement {
 
   const add = async (): Promise<void> => {
     if (name.trim() === '') return;
+    if (editing !== null) {
+      const next = items.map((item) =>
+        item.id === editing
+          ? {
+              ...item,
+              name: name.trim(),
+              schedule: kind === 'interval' ? { type: 'interval' as const, minutes } : { type: 'daily' as const, at },
+              action:
+                action === 'notify'
+                  ? { type: 'notify' as const, text: text.trim() || name.trim() }
+                  : action === 'app'
+                    ? { type: 'app' as const, appId }
+                    : { type: action },
+            }
+          : item,
+      );
+      setItems(next);
+      await write(next);
+      setEditing(null);
+      setName('');
+      setText('');
+      setNotice(t('auto.saved'));
+      return;
+    }
     const automation: Automation = {
       id: Date.now(),
       name: name.trim(),
@@ -86,6 +111,31 @@ function App(): React.ReactElement {
     const next = items.map((item) => (item.id === id ? { ...item, enabled: !item.enabled } : item));
     setItems(next);
     await write(next);
+  };
+
+  const startEdit = (automation: Automation): void => {
+    setEditing(automation.id);
+    setName(automation.name);
+    setKind(automation.schedule.type);
+    if (automation.schedule.type === 'interval') setMinutes(automation.schedule.minutes);
+    else setAt(automation.schedule.at);
+    setAction(automation.action.type);
+    if (automation.action.type === 'notify') setText(automation.action.text);
+    if (automation.action.type === 'app') setAppId(automation.action.appId);
+    setNotice('');
+  };
+
+  const nextRun = (automation: Automation): number | null => {
+    if (!automation.enabled) return null;
+    const now = Date.now();
+    if (automation.schedule.type === 'interval') {
+      return automation.lastRun > 0 ? automation.lastRun + automation.schedule.minutes * 60_000 : now;
+    }
+    const [hours, minutes] = automation.schedule.at.split(':').map(Number) as [number, number];
+    const at = new Date();
+    at.setHours(hours, minutes, 0, 0);
+    if (at.getTime() <= now) at.setDate(at.getDate() + 1);
+    return at.getTime();
   };
 
   const remove = async (id: number): Promise<void> => {
@@ -162,8 +212,21 @@ function App(): React.ReactElement {
           </select>
         ) : null}
         <button type="button" className="auto-button" onClick={() => void add()}>
-          {t('auto.add')}
+          {editing === null ? t('auto.add') : t('auto.save')}
         </button>
+        {editing !== null ? (
+          <button
+            type="button"
+            className="auto-button"
+            onClick={() => {
+              setEditing(null);
+              setName('');
+              setText('');
+            }}
+          >
+            {t('auto.cancel')}
+          </button>
+        ) : null}
       </div>
 
       <div className="auto-list">
@@ -177,8 +240,22 @@ function App(): React.ReactElement {
                 <div className="auto-meta">
                   {scheduleText(automation)} · {actionText(automation)}
                   {automation.lastRun > 0 ? ` · ${t('auto.lastRun')} ${new Date(automation.lastRun).toLocaleTimeString()}` : ''}
+                  {(() => {
+                    const at = nextRun(automation);
+                    if (at === null) return '';
+                    const label =
+                      at <= Date.now()
+                        ? t('auto.dueNow')
+                        : at - Date.now() < 3_600_000
+                          ? `${Math.max(1, Math.round((at - Date.now()) / 60_000))} ${t('auto.minutesShort')}`
+                          : new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+                    return ` · ${t('auto.next')} ${label}`;
+                  })()}
                 </div>
               </div>
+              <button type="button" className="auto-toggle" onClick={() => startEdit(automation)}>
+                {t('auto.edit')}
+              </button>
               <button type="button" className="auto-toggle" onClick={() => void toggle(automation.id)}>
                 {automation.enabled ? t('auto.on') : t('auto.off')}
               </button>
