@@ -9054,7 +9054,8 @@ var ee = {
 	args: p.args,
 	system: {
 		switchProfile: (e) => _("settings.switchProfile", [e]),
-		reload: () => _("system.reload")
+		reload: () => _("system.reload"),
+		info: () => _("system.info", [])
 	},
 	clipboard: {
 		write: (e) => _("clipboard.write", [e.slice(0, 4e3)]),
@@ -9326,6 +9327,9 @@ var ee = {
 	"about.cpuValue": ["虚拟 CPU · 8 ms 时间片", "Virtual CPU · 8 ms quantum"],
 	"about.memory": ["内存", "Memory"],
 	"about.perProcess": ["单进程上限", "Per-process limit"],
+	"about.display": ["显示", "Display"],
+	"about.windows": ["窗口", "Windows"],
+	"about.processes": ["进程", "Processes"],
 	"about.disk": ["磁盘", "Disk"],
 	"about.window": ["窗口", "Window"],
 	"about.user": ["当前用户", "Current user"],

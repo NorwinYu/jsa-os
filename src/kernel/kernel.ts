@@ -111,6 +111,15 @@ export class Kernel {
   readonly audioStats = { tones: 0, stops: 0, gain: 0.8, recent: [] as number[] };
   /** Security view: per-process denied operations (EACCES). */
   readonly denials = new Map<number, { count: number; lastCall: string; at: number }>();
+  /** Desktop pixel size, reported by the shell on resize. */
+  readonly screenSize = { width: 0, height: 0 };
+  readonly bootedAt = Date.now();
+
+  setScreenSize(width: number, height: number): void {
+    this.screenSize.width = Math.round(width);
+    this.screenSize.height = Math.round(height);
+  }
+
   /** Recent net requests for the inspector (newest last). */
   readonly netLog: { at: number; appId: string; url: string; status: number; bytes: number; error: string }[] = [];
 

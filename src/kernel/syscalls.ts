@@ -366,6 +366,13 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     return kernel.getAppSettings();
   });
 
+  table.set('system.info', () => ({
+    screen: { width: kernel.screenSize.width, height: kernel.screenSize.height },
+    windows: kernel.host.windowCount(),
+    processes: kernel.procs.list().length,
+    uptimeMs: Date.now() - kernel.bootedAt,
+  }));
+
   table.set('memory.get', async () => kernel.memoryReport());
   table.set('memory.setLimit', async (proc, args) => {
     if (proc.manifest.permissions?.system !== true) throw new SysError('EACCES', 'system permission required');

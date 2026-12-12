@@ -216,6 +216,11 @@ export class Shell implements WindowHost {
 
   setScreen(screen: ScreenSize): void {
     this.wm.setScreen(screen);
+    this.kernel.setScreenSize(screen.width, screen.height);
+  }
+
+  windowCount(): number {
+    return this.wm.getState().windows.length;
   }
 
   /** Re-read installed images and their icons (called after an app is installed). */

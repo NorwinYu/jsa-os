@@ -81,6 +81,7 @@ function App() {
   const [memory, setMemory] = useState<{ used: number; totalLimit: number; perProcessLimit: number } | null>(null);
   const [appCount, setAppCount] = useState(0);
   const [permQuery, setPermQuery] = useState('');
+  const [sysInfo, setSysInfo] = useState<{ screen: { width: number; height: number }; windows: number; processes: number; uptimeMs: number } | null>(null);
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [pinDraft, setPinDraft] = useState('');
@@ -148,6 +149,7 @@ function App() {
       }
       try {
         setSettings(await sys.settings.get());
+        setSysInfo(await sys.system.info().catch(() => null));
       } catch {
         setError(t('set.settingsError'));
       }
@@ -372,6 +374,10 @@ function App() {
           <div className="about-block">
             <div className="about-title">{t('about.groupSystem')}</div>
             <div className="about-row"><span>{t('about.kernel')}</span><span>js-kernel</span></div>
+            <div className="about-row">
+              <span>{t('about.display')}</span>
+              <span>{sysInfo && sysInfo.screen.width > 0 ? `${sysInfo.screen.width} × ${sysInfo.screen.height}` : '—'}</span>
+            </div>
             <div className="about-row"><span>{t('about.runtime')}</span><span>{t('about.runtimeValue')}</span></div>
             <div className="about-row"><span>{t('about.uptime')}</span><span>{formatUptime(Date.now() - OPENED_AT)}</span></div>
           </div>
@@ -398,7 +404,8 @@ function App() {
               </span>
             </div>
             <div className="about-row"><span>{t('set.appCount')}</span><span>{appCount}</span></div>
-            <div className="about-row"><span>{t('about.window')}</span><span>{window.innerWidth} × {window.innerHeight}</span></div>
+            <div className="about-row"><span>{t('about.windows')}</span><span>{sysInfo?.windows ?? 0}</span></div>
+            <div className="about-row"><span>{t('about.processes')}</span><span>{sysInfo?.processes ?? 0}</span></div>
           </div>
           <div className="about-block">
             <div className="about-title">{t('about.groupAccount')}</div>

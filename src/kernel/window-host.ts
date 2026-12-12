@@ -23,6 +23,8 @@ export interface WindowHost {
   closeActive(): void;
   /** Cmd/Ctrl+M: minimize the focused window. */
   minimizeActive(): void;
+  /** Number of windows currently on the desktop. */
+  windowCount(): number;
   switchDesktop(delta: number): void;
   moveActiveToDesktop(delta: number): void;
 }

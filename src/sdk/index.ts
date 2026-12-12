@@ -144,6 +144,8 @@ export const sys = {
     switchProfile: (name: string): Promise<void> => call<void>('settings.switchProfile', [name]),
     /** Ask the shell to reload the whole desktop (used after switching profiles). */
     reload: (): Promise<void> => call<void>('system.reload'),
+    info: (): Promise<{ screen: { width: number; height: number }; windows: number; processes: number; uptimeMs: number }> =>
+      call('system.info', []),
   },
 
   clipboard: {

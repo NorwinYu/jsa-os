@@ -66,6 +66,9 @@ class FakeHost implements WindowHost {
   moveActiveToDesktop(): void {}
   closeActive(): void {}
   minimizeActive(): void {}
+  windowCount(): number {
+    return 0;
+  }
 }
 
 function attach(kernel: Kernel, pid: number): { port: MessagePort; next: () => Promise<ToContainer> } {
