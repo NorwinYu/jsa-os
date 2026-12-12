@@ -85,10 +85,9 @@ function App() {
       try {
         const text = await sys.fs.readText('/home/.agent.json');
         const parsed = JSON.parse(text) as Record<string, string>;
-        setAgent((previous) => ({
-          ...previous,
-          ...Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === 'string')),
-        }));
+        const next = Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === 'string'));
+        if (next['provider'] !== undefined && next['provider'] !== 'mock') next['provider'] = 'deepseek';
+        setAgent((previous) => ({ ...previous, ...next }));
       } catch {
         // No saved config yet.
       }

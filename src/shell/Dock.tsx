@@ -174,7 +174,6 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
         <span className="dock-glyph">▦</span>
       </button>
       <span className="dock-sep" />
-      <span className="dock-hint">{running.size === 0 ? tr(language, 'dock.hint') : ''}</span>
     </div>
   );
 }

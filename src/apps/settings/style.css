@@ -534,3 +534,51 @@ input[type='checkbox'] {
   padding-right: 4px;
   scroll-behavior: smooth;
 }
+
+/* Narrow windows: labels stay on one line, controls wrap and stay readable. */
+.row {
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+}
+
+.row > span:first-child {
+  flex: none;
+  white-space: nowrap;
+  min-width: 78px;
+}
+
+.row > span:last-child,
+.row > .theme-group {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.theme-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.agent-input,
+.agent-select {
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+}
+
+.theme-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.row-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #8e8e93;
+  line-height: 1.5;
+}
