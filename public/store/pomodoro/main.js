@@ -9880,6 +9880,8 @@ var ee = {
 	"mail.to": ["收件人", "To"],
 	"mail.subject": ["主题", "Subject"],
 	"mail.body": ["正文", "Message"],
+	"mail.attach": ["添加附件", "Attach"],
+	"mail.draftSaved": ["草稿已保存", "Draft saved"],
 	"mail.sendNow": ["发送", "Send"],
 	"mail.cancel": ["取消", "Cancel"],
 	"mail.sentOk": ["已发送", "Sent"],

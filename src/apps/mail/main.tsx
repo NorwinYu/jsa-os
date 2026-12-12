@@ -17,6 +17,7 @@ interface Mail {
   body: string;
   at: number;
   read: boolean;
+  attachments?: string[];
 }
 
 const seed = async (): Promise<void> => {
@@ -72,6 +73,8 @@ function App(): React.ReactElement {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [query, setQuery] = useState('');
+  const [attachments, setAttachments] = useState<string[]>([]);
+  const [draftSavedAt, setDraftSavedAt] = useState(0);
 
   const refresh = async (which: 'inbox' | 'sent'): Promise<void> => {
     setMails(await load(which === 'inbox' ? INBOX : SENT));
@@ -104,12 +107,16 @@ function App(): React.ReactElement {
       body,
       at: Date.now(),
       read: true,
+      ...(attachments.length > 0 ? { attachments: [...attachments] } : {}),
     };
     await sys.fs.writeText(`${SENT}/${mail.id}.json`, JSON.stringify(mail, null, 2));
     setComposing(false);
     setTo('');
     setSubject('');
     setBody('');
+    setAttachments([]);
+    setDraftSavedAt(0);
+    void sys.fs.unlink('/home/邮件/草稿.json').catch(() => undefined);
     setBox('sent');
     await refresh('sent');
     setSelected(null);
@@ -148,6 +155,46 @@ function App(): React.ReactElement {
 
   const unread = mails.filter((mail) => !mail.read).length;
   const needle = query.trim().toLowerCase();
+  useEffect(() => {
+    if (!composing) return;
+    if (to.trim() === '' && subject.trim() === '' && body.trim() === '' && attachments.length === 0) return;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          await sys.fs.writeText(
+            '/home/邮件/草稿.json',
+            JSON.stringify({ to, subject, body, attachments, savedAt: Date.now() }, null, 2),
+          );
+          setDraftSavedAt(Date.now());
+        } catch {
+          // Drafts are best effort.
+        }
+      })();
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [composing, to, subject, body, attachments]);
+
+  const restoreDraft = async (): Promise<void> => {
+    try {
+      const draft = JSON.parse(await sys.fs.readText('/home/邮件/草稿.json')) as {
+        to?: string;
+        subject?: string;
+        body?: string;
+        attachments?: string[];
+        savedAt?: number;
+      };
+      setTo(draft.to ?? '');
+      setSubject(draft.subject ?? '');
+      setBody(draft.body ?? '');
+      setAttachments(Array.isArray(draft.attachments) ? draft.attachments.filter((item) => typeof item === 'string') : []);
+      setDraftSavedAt(draft.savedAt ?? 0);
+    } catch {
+      setDraftSavedAt(0);
+    }
+    setComposing(true);
+    setSelected(null);
+  };
+
   const shown =
     needle === ''
       ? mails
@@ -158,7 +205,7 @@ function App(): React.ReactElement {
   return (
     <div className="mail">
       <aside className="mail-side">
-        <button type="button" className="mail-compose" onClick={() => { setComposing(true); setSelected(null); }}>
+        <button type="button" className="mail-compose" onClick={() => void restoreDraft()}>
           {t('mail.compose')}
         </button>
         <button type="button" className={`mail-box${box === 'inbox' ? ' is-active' : ''}`} onClick={() => void switchBox('inbox')}>
@@ -187,6 +234,40 @@ function App(): React.ReactElement {
               value={body}
               onChange={(event) => setBody(event.target.value)}
             />
+            <div className="mail-attach-row">
+              <button
+                type="button"
+                className="mail-action"
+                onClick={() => {
+                  void (async () => {
+                    const path = await sys.dialog.openFile({ title: t('mail.attach') }).catch(() => null);
+                    if (path && !attachments.includes(path)) setAttachments((previous) => [...previous, path]);
+                  })();
+                }}
+              >
+                {t('mail.attach')}
+              </button>
+              {attachments.map((path) => (
+                <span key={path} className="mail-attach-chip">
+                  <button type="button" className="mail-attach-open" onClick={() => void sys.proc.open(path).catch(() => undefined)}>
+                    {path.slice(path.lastIndexOf('/') + 1)}
+                  </button>
+                  <button
+                    type="button"
+                    className="mail-attach-remove"
+                    aria-label="remove"
+                    onClick={() => setAttachments((previous) => previous.filter((item) => item !== path))}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              {draftSavedAt > 0 ? (
+                <span className="mail-draft">
+                  {t('mail.draftSaved')} {new Date(draftSavedAt).toLocaleTimeString(undefined, { hour12: false })}
+                </span>
+              ) : null}
+            </div>
             <div className="mail-actions">
               <button type="button" className="mail-send" onClick={() => void send()}>
                 {t('mail.sendNow')}
@@ -215,6 +296,20 @@ function App(): React.ReactElement {
               </div>
             </div>
             <pre className="mail-view-body">{selected.body}</pre>
+            {selected.attachments && selected.attachments.length > 0 ? (
+              <div className="mail-view-attachments">
+                {selected.attachments.map((path) => (
+                  <button
+                    key={path}
+                    type="button"
+                    className="mail-attach-chip"
+                    onClick={() => void sys.proc.open(path).catch(() => undefined)}
+                  >
+                    {path.slice(path.lastIndexOf('/') + 1)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="mail-list">
