@@ -17,6 +17,7 @@ export class AudioDevice {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private scheduled = 0;
+  private level = 0.8;
 
   private ensure(): AudioContext | null {
     if (this.context) return this.context;
@@ -28,13 +29,26 @@ export class AudioDevice {
     try {
       this.context = new Ctor();
       this.master = this.context.createGain();
-      this.master.gain.value = 0.9;
+      this.master.gain.value = this.level;
       this.master.connect(this.context.destination);
     } catch {
       this.context = null;
       this.master = null;
     }
     return this.context;
+  }
+
+  /** Master volume, applied live to whatever is already playing. */
+  setGain(value: number): number {
+    this.level = Math.min(Math.max(value, 0), 1);
+    if (this.master && this.context) {
+      this.master.gain.setTargetAtTime(this.level, this.context.currentTime, 0.02);
+    }
+    return this.level;
+  }
+
+  get gain(): number {
+    return this.level;
   }
 
   play(tone: ToneRequest): boolean {

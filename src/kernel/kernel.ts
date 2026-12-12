@@ -100,7 +100,7 @@ export class Kernel {
   readonly audio = new AudioDevice();
   /** Observable device counters for the inspector. */
   readonly netStats = { requests: 0, blocked: 0, errors: 0, bytes: 0, lastStatus: 0, lastUrl: '' };
-  readonly audioStats = { tones: 0, stops: 0, recent: [] as number[] };
+  readonly audioStats = { tones: 0, stops: 0, gain: 0.8, recent: [] as number[] };
   /** Recent net requests for the inspector (newest last). */
   readonly netLog: { at: number; appId: string; url: string; status: number; bytes: number; error: string }[] = [];
 
@@ -555,6 +555,16 @@ export class Kernel {
       type: type as 'sine' | 'square' | 'sawtooth' | 'triangle',
     });
     return { played };
+  }
+
+  audioGain(pid: number, raw: unknown): unknown {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0 || value > 1) throw new SysError('EINVAL', 'bad gain');
+    const gain = this.audio.setGain(value);
+    this.audioStats.gain = gain;
+    return { gain };
   }
 
   audioStop(pid: number): unknown {

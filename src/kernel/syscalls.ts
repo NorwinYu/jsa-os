@@ -329,6 +329,7 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
   });
 
   table.set('audio.tone', async (proc, args) => kernel.audioTone(proc.pid, args[0]));
+  table.set('audio.gain', async (proc, args) => kernel.audioGain(proc.pid, args[0]));
   table.set('audio.stop', async (proc) => kernel.audioStop(proc.pid));
   table.set('net.fetch', async (proc, args) => kernel.netFetch(proc.pid, args[0]));
 

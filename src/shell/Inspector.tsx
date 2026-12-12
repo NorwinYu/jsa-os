@@ -221,7 +221,7 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
         <div className="insp-kv">
           <span>音频</span>
           <b>
-            {kernel.audioStats.tones} 音符 · 活跃声部 {kernel.audio.pending} · 停止 {kernel.audioStats.stops}
+            {kernel.audioStats.tones} 音符 · 活跃 {kernel.audio.pending} · 增益 {Math.round(kernel.audioStats.gain * 100)}%
           </b>
         </div>
         <div className="insp-kv">

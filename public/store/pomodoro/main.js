@@ -9091,7 +9091,8 @@ var ee = {
 	},
 	audio: {
 		tone: (e) => _("audio.tone", [e]),
-		stop: () => _("audio.stop", [])
+		stop: () => _("audio.stop", []),
+		gain: (e) => _("audio.gain", [e])
 	},
 	net: {
 		fetch: (e) => _("net.fetch", [e]),

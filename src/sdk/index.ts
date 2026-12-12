@@ -198,6 +198,7 @@ export const sys = {
       atMs?: number;
     }): Promise<{ played: boolean }> => call('audio.tone', [tone]),
     stop: (): Promise<{ stopped: boolean }> => call('audio.stop', []),
+    gain: (value: number): Promise<{ gain: number }> => call('audio.gain', [value]),
   },
 
   net: {

@@ -78,7 +78,7 @@ function App(): React.ReactElement {
         .tone({
           frequency: FREQ[note] ?? 440,
           durationMs: Math.max(60, beat * 900),
-          gain: Math.max(0, Math.min(1, volume)),
+          gain: 0.85,
           type: 'triangle',
           atMs: Math.round(index * beat * 1000),
         })
@@ -193,7 +193,11 @@ function App(): React.ReactElement {
             max={1}
             step={0.05}
             value={volume}
-            onChange={(event) => setVolume(Number(event.target.value))}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              setVolume(next);
+              void sys.audio.gain(next).catch(() => undefined);
+            }}
           />
         </label>
       </div>

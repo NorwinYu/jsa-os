@@ -165,6 +165,8 @@ describe('Kernel', () => {
     expect(() => kernel.audioTone(pid, { frequency: 440, durationMs: 100, type: 'noise' })).toThrowError(/type/);
     // No AudioContext under Vitest: the device reports that nothing played.
     expect(kernel.audioTone(pid, { frequency: 440, durationMs: 100 })).toEqual({ played: false });
+    expect(() => kernel.audioGain(pid, 2)).toThrowError(/gain/);
+    expect(kernel.audioGain(pid, 0.3)).toEqual({ gain: 0.3 });
   });
 
   it('keeps repetitive notifications out and caps noisy apps', () => {
