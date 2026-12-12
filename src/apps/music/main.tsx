@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { sys } from '@js-anything/sdk';
 import { documentLanguage, tr } from '../../shared/i18n';
 import './style.css';
 
@@ -49,7 +50,6 @@ function App(): React.ReactElement {
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [volume, setVolume] = useState(0.35);
-  const audioRef = useRef<{ ctx: AudioContext; gain: GainNode } | null>(null);
   const timerRef = useRef<number | null>(null);
 
   const track = TRACKS.find((item) => item.id === trackId) ?? TRACKS[0]!;
@@ -57,7 +57,7 @@ function App(): React.ReactElement {
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearInterval(timerRef.current);
-      audioRef.current?.ctx.close().catch(() => undefined);
+      void sys.audio.stop().catch(() => undefined);
     };
   }, []);
 
@@ -65,37 +65,24 @@ function App(): React.ReactElement {
     setPlaying(false);
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
     timerRef.current = null;
-    const audio = audioRef.current;
-    if (audio) {
-      audio.gain.gain.setValueAtTime(0, audio.ctx.currentTime);
-      void audio.ctx.close().catch(() => undefined);
-    }
-    audioRef.current = null;
+    void sys.audio.stop().catch(() => undefined);
     setPosition(0);
   };
 
   const playTrack = (target: Track, autoNext = false): void => {
     stop();
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    const ctx = new Ctor();
-    const gain = ctx.createGain();
-    gain.gain.value = volume;
-    gain.connect(ctx.destination);
-    audioRef.current = { ctx, gain };
     const beat = 60 / target.tempo;
+    // Notes are scheduled through the kernel audio device, not WebAudio directly.
     target.notes.forEach((note, index) => {
-      const osc = ctx.createOscillator();
-      const envelope = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = FREQ[note] ?? 440;
-      envelope.gain.setValueAtTime(0, ctx.currentTime + index * beat);
-      envelope.gain.linearRampToValueAtTime(0.9, ctx.currentTime + index * beat + 0.02);
-      envelope.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + index * beat + beat * 0.9);
-      osc.connect(envelope);
-      envelope.connect(gain);
-      osc.start(ctx.currentTime + index * beat);
-      osc.stop(ctx.currentTime + index * beat + beat);
+      void sys.audio
+        .tone({
+          frequency: FREQ[note] ?? 440,
+          durationMs: Math.max(60, beat * 900),
+          gain: Math.max(0, Math.min(1, volume)),
+          type: 'triangle',
+          atMs: Math.round(index * beat * 1000),
+        })
+        .catch(() => undefined);
     });
     setPlaying(true);
     setPosition(0);
@@ -126,10 +113,6 @@ function App(): React.ReactElement {
     setTrackId(next.id);
     if (playing) playTrack(next, true);
   };
-
-  useEffect(() => {
-    if (audioRef.current) audioRef.current.gain.gain.value = volume;
-  }, [volume]);
 
   const seconds = position * (60 / track.tempo);
   const mmss = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;

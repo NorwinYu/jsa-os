@@ -73,7 +73,7 @@
 | 浏览器存储配额（`navigator.storage`） | 0 处：设置页「存储」已改为读取虚拟磁盘 `sys.fs.statfs` |
 | `canvas` | 画图、预览、地图、终端：纯渲染（像素、图片、地图、字符网格） |
 | 宿主信息（`navigator.userAgent/platform/hardwareConcurrency`） | 设置「本机」里只读展示，已明确标注为「宿主平台 / 宿主 CPU 线程」 |
-| `AudioContext` | 音乐：WebAudio 合成音色（模拟系统没有音频设备调用） |
+| `AudioContext` | 0 处应用内使用：音乐改为 `sys.audio.tone` 走内核音频设备（`src/devices/audio.ts`），WebAudio 只出现在设备实现里 |
 
 ### 应用分类（30 个镜像）
 

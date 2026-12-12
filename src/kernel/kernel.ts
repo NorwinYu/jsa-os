@@ -27,6 +27,7 @@ import type {
 import { Clock } from '../devices/clock';
 import { IndexedDbDisk, type BlockDevice } from '../devices/disk';
 import { GLOBAL_SHORTCUTS, InputDevice } from '../devices/input';
+import { AudioDevice } from '../devices/audio';
 import { CachedDisk, type BlockCache } from '../fs/block-cache';
 import { JsFs } from '../fs/jsfs';
 import {
@@ -96,6 +97,7 @@ export class Kernel {
   private vfsImpl: Vfs | null = null;
   private netSeq = 0;
   private readonly netAborts = new Map<number, AbortController>();
+  readonly audio = new AudioDevice();
   private settingsValue: Settings = { ...DEFAULT_SETTINGS, windows: {} };
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -516,6 +518,39 @@ export class Kernel {
   }
 
   /** `notify`: an app tells the desktop to show a notification. */
+  /** `audio.tone`: applications schedule notes through the kernel's audio device. */
+  audioTone(pid: number, raw: unknown): unknown {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new SysError('EINVAL', 'bad tone');
+    const tone = raw as { frequency?: unknown; durationMs?: unknown; gain?: unknown; type?: unknown; atMs?: unknown };
+    const frequency = Number(tone.frequency);
+    const durationMs = Number(tone.durationMs);
+    if (!Number.isFinite(frequency) || frequency < 20 || frequency > 20000) throw new SysError('EINVAL', 'bad frequency');
+    if (!Number.isFinite(durationMs) || durationMs < 10 || durationMs > 60000) throw new SysError('EINVAL', 'bad duration');
+    const gain = tone.gain === undefined ? 0.5 : Number(tone.gain);
+    if (!Number.isFinite(gain) || gain < 0 || gain > 1) throw new SysError('EINVAL', 'bad gain');
+    const atMs = tone.atMs === undefined ? 0 : Number(tone.atMs);
+    if (!Number.isFinite(atMs) || atMs < 0 || atMs > 60000) throw new SysError('EINVAL', 'bad atMs');
+    const type = typeof tone.type === 'string' ? tone.type : 'sine';
+    if (!['sine', 'square', 'sawtooth', 'triangle'].includes(type)) throw new SysError('EINVAL', 'bad type');
+    const played = this.audio.play({
+      frequency,
+      durationMs,
+      gain,
+      atMs,
+      type: type as 'sine' | 'square' | 'sawtooth' | 'triangle',
+    });
+    return { played };
+  }
+
+  audioStop(pid: number): unknown {
+    const proc = this.procs.get(pid);
+    if (!proc) throw new SysError('ENOENT', 'no such process');
+    this.audio.stop();
+    return { stopped: true };
+  }
+
   /** Recent notifications per app, used to keep repetitive messages out. */
   private readonly notifyRecent = new Map<string, { at: number; key: string }[]>();
 

@@ -328,6 +328,8 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     return kernel.getAppSettings();
   });
 
+  table.set('audio.tone', async (proc, args) => kernel.audioTone(proc.pid, args[0]));
+  table.set('audio.stop', async (proc) => kernel.audioStop(proc.pid));
   table.set('net.fetch', async (proc, args) => kernel.netFetch(proc.pid, args[0]));
 
   table.set('images.install', async (proc, args) => kernel.installApp(proc.pid, args[0]));

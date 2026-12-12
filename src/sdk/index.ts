@@ -189,6 +189,17 @@ export const sys = {
     list: (): Promise<Manifest[]> => call<Manifest[]>('images.list'),
   },
 
+  audio: {
+    tone: (tone: {
+      frequency: number;
+      durationMs: number;
+      gain?: number;
+      type?: 'sine' | 'square' | 'sawtooth' | 'triangle';
+      atMs?: number;
+    }): Promise<{ played: boolean }> => call('audio.tone', [tone]),
+    stop: (): Promise<{ stopped: boolean }> => call('audio.stop', []),
+  },
+
   net: {
     fetch: (options: {
       url: string;

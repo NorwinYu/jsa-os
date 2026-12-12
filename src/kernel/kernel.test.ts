@@ -158,6 +158,15 @@ describe('Kernel', () => {
     expect(steps).toEqual(['devices', 'shell.start']);
   });
 
+  it('validates audio tone requests and tolerates a headless device', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    expect(() => kernel.audioTone(pid, { frequency: 0, durationMs: 100 })).toThrowError(/frequency/);
+    expect(() => kernel.audioTone(pid, { frequency: 440, durationMs: 1 })).toThrowError(/duration/);
+    expect(() => kernel.audioTone(pid, { frequency: 440, durationMs: 100, type: 'noise' })).toThrowError(/type/);
+    // No AudioContext under Vitest: the device reports that nothing played.
+    expect(kernel.audioTone(pid, { frequency: 440, durationMs: 100 })).toEqual({ played: false });
+  });
+
   it('keeps repetitive notifications out and caps noisy apps', () => {
     const seen: unknown[] = [];
     kernel.bus.subscribe((event) => {
