@@ -87,6 +87,57 @@ function App(): React.ReactElement {
   const [busy, setBusy] = useState(false);
   const history = useRef<string[]>([]);
   const index = useRef(-1);
+  const [bookmarks, setBookmarks] = useState<{ url: string; title: string }[]>([]);
+  const [recent, setRecent] = useState<{ url: string; title: string; at: number }[]>([]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.browser-bookmarks.json')) as { url?: string; title?: string }[];
+        if (Array.isArray(raw)) {
+          setBookmarks(raw.filter((item) => typeof item.url === 'string').map((item) => ({ url: item.url as string, title: typeof item.title === 'string' ? item.title : item.url as string })).slice(0, 40));
+        }
+      } catch {
+        // No bookmarks yet.
+      }
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.browser-history.json')) as { url?: string; title?: string; at?: number }[];
+        if (Array.isArray(raw)) {
+          setRecent(
+            raw
+              .filter((item) => typeof item.url === 'string')
+              .map((item) => ({ url: item.url as string, title: typeof item.title === 'string' ? item.title : item.url as string, at: typeof item.at === 'number' ? item.at : Date.now() }))
+              .slice(0, 30),
+          );
+        }
+      } catch {
+        // No history yet.
+      }
+    })();
+  }, []);
+
+  const saveBookmarks = (next: { url: string; title: string }[]): void => {
+    setBookmarks(next);
+    void sys.fs.writeText('/home/.browser-bookmarks.json', JSON.stringify(next, null, 2)).catch(() => undefined);
+  };
+
+  const remember = (target: string, pageTitle: string): void => {
+    setRecent((previous) => {
+      const next = [{ url: target, title: pageTitle, at: Date.now() }, ...previous.filter((item) => item.url !== target)].slice(0, 30);
+      void sys.fs.writeText('/home/.browser-history.json', JSON.stringify(next, null, 2)).catch(() => undefined);
+      return next;
+    });
+  };
+
+  const toggleBookmark = (): void => {
+    if (url === 'jsa://start') return;
+    const exists = bookmarks.some((item) => item.url === url);
+    if (exists) {
+      saveBookmarks(bookmarks.filter((item) => item.url !== url));
+      return;
+    }
+    saveBookmarks([{ url, title: page?.title ?? url }, ...bookmarks].slice(0, 40));
+  };
 
   const navigate = async (raw: string, record = true): Promise<void> => {
     const target = raw.trim();
@@ -137,6 +188,7 @@ function App(): React.ReactElement {
     });
     setUrl(target);
     setBusy(false);
+    if (target !== 'jsa://start' && !error) remember(target, rendered.title);
     if (record) {
       history.current = [...history.current.slice(0, index.current + 1), target];
       index.current = history.current.length - 1;
@@ -199,6 +251,15 @@ function App(): React.ReactElement {
         <button type="button" className="browser-go" onClick={() => void navigate(url)}>
           {t('browser.go')}
         </button>
+        <button
+          type="button"
+          className={`browser-go${bookmarks.some((item) => item.url === url) ? ' is-on' : ''}`}
+          onClick={toggleBookmark}
+          title={t('browser.bookmark')}
+          aria-pressed={bookmarks.some((item) => item.url === url)}
+        >
+          ★
+        </button>
         <button type="button" className="browser-go" onClick={() => void createDemo()} title={t('browser.demoTitle')}>
           {t('browser.demo')}
         </button>
@@ -206,7 +267,53 @@ function App(): React.ReactElement {
 
       <div className="browser-page">
         {busy ? <div className="browser-empty">{t('browser.loading')}</div> : null}
-        {!busy && page ? (
+        {!busy && url === 'jsa://start' ? (
+          <div className="browser-start">
+            <div className="browser-start-section">
+              <div className="browser-start-head">{t('browser.bookmarks')}</div>
+              {bookmarks.length === 0 ? (
+                <div className="browser-start-empty">{t('browser.noBookmarks')}</div>
+              ) : (
+                <div className="browser-grid">
+                  {bookmarks.map((item) => (
+                    <div key={item.url} className="browser-card">
+                      <button type="button" className="browser-card-open" onClick={() => void navigate(item.url)} title={item.url}>
+                        <span className="browser-card-title">{item.title}</span>
+                        <span className="browser-card-url">{item.url}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="browser-card-remove"
+                        aria-label="remove"
+                        onClick={() => saveBookmarks(bookmarks.filter((entry) => entry.url !== item.url))}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="browser-start-section">
+              <div className="browser-start-head">{t('browser.recent')}</div>
+              {recent.length === 0 ? (
+                <div className="browser-start-empty">{t('browser.noRecent')}</div>
+              ) : (
+                <div className="browser-recent-list">
+                  {recent.slice(0, 12).map((item) => (
+                    <button key={item.url} type="button" className="browser-recent-row" onClick={() => void navigate(item.url)}>
+                      <span className="browser-recent-title">{item.title}</span>
+                      <span className="browser-recent-url">{item.url}</span>
+                      <span className="browser-recent-time">
+                        {new Date(item.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : !busy && page ? (
           <>
             <h1 className="browser-title">{page.title}</h1>
             <pre className="browser-text">{page.text || t('browser.emptyPage')}</pre>
