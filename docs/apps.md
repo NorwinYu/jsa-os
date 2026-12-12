@@ -93,7 +93,7 @@
 | 清屏 / 新会话 | `/clear`、`/new` | ✅ `/clear`、`/new` |
 | 多会话列表 / 恢复 | `/sessions`、`/resume` | ✅ 会话存 `/home/.pi-sessions/<id>.json`，`/sessions` 列出、`/resume <id 前缀>` 恢复 |
 | 工具清单 | `/tools` | ✅ `/tools`；工具集：read_file、write_file、edit_file、install_app、list_dir、**web_search**、**fetch_url**、make_dir、delete_file、move_file |
-| 自检 | 按钮 | ❌ 仍缺（其余能力已对齐） |
+| 自检 | 按钮 | ✅ `/self-test`：发一次最小请求，显示耗时与回复 |
 | 完成后通知 | ✅ | ✅ `sys.notify` |
 
 实测（2026-12-12，开发实例）：终端输入 `pi` → 横幅 `pi · pi-deepseek · deepseek-flash`；

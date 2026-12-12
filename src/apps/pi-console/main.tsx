@@ -193,6 +193,7 @@ const handleCommand = async (line: string): Promise<boolean> => {
           '/sessions        list saved sessions',
           '/resume <id>     resume a session (latest by default)',
           '/tool <name> <json>  run one tool directly',
+          '/self-test      call the model once to verify the key',
         ].join('\n'),
       );
       return true;
@@ -269,6 +270,26 @@ const handleCommand = async (line: string): Promise<boolean> => {
       await sys.tty.write(ttyId, '\u001b[2J\r\n');
       await drawHeader();
       await write(`${t('console.restored')} ${history.length} ${t('console.messages')} · ${match.title}`);
+      return true;
+    }
+    case 'self-test':
+    case 'selftest': {
+      if (agent.kind === 'mock') {
+        await write('当前是 mock 来源，自检没有意义；先 /provider deepseek');
+        return true;
+      }
+      const started = Date.now();
+      await write(`${t('agent.selfTestRunning')} · ${agent.kind} · ${agent.model || 'default'}`);
+      try {
+        const reply = await agent.provider.complete(
+          [{ role: 'user', content: 'Reply with the single word: ok' }],
+          [],
+        );
+        const ms = Date.now() - started;
+        await write(`\u001b[32m✓\u001b[0m ${ms}ms · ${reply.text.slice(0, 200) || '(empty)'}`);
+      } catch (err) {
+        await write(`\u001b[31m✗\u001b[0m ${err instanceof Error ? err.message : String(err)}`);
+      }
       return true;
     }
     case 'tool': {
