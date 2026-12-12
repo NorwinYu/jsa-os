@@ -9360,6 +9360,7 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"fm.forward": ["前进", "Forward"],
 	"fm.up": ["上一级", "Up"],
 	"fm.showHiddenTitle": ["显示隐藏文件（Cmd/Ctrl+Shift+H）", "Show hidden files (Cmd/Ctrl+Shift+H)"],
+	"fm.filterPlaceholder": ["筛选当前目录（Ctrl+F）", "Filter this folder (Ctrl+F)"],
 	"fm.hiddenFiles": ["隐藏文件", "Hidden files"],
 	"fm.showHidden": ["显示隐藏", "Show hidden"],
 	"fm.bulkRename": ["批量重命名", "Bulk rename"],

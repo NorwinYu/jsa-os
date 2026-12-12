@@ -101,6 +101,8 @@ function App() {
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [showHidden, setShowHidden] = useState(false);
+  const [filter, setFilter] = useState('');
+  const filterRef = useRef<HTMLInputElement | null>(null);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [bulk, setBulk] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<{ mode: 'copy' | 'cut'; paths: string[] } | null>(null);
@@ -271,7 +273,10 @@ function App() {
   }, [cwd]);
 
   const sorted = useMemo(() => {
-    const list = entries.filter((entry) => showHidden || !entry.name.startsWith('.'));
+    const needle = filter.trim().toLowerCase();
+    const list = entries.filter(
+      (entry) => (showHidden || !entry.name.startsWith('.')) && (needle === '' || entry.name.toLowerCase().includes(needle)),
+    );
     list.sort((a, b) => {
       if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
       let cmp = 0;
@@ -283,7 +288,7 @@ function App() {
       return cmp * sortDir;
     });
     return list;
-  }, [entries, sortKey, sortDir, showHidden]);
+  }, [entries, sortKey, sortDir, showHidden, filter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -736,6 +741,11 @@ function App() {
         void pasteClipboard();
         return;
       }
+      if (modifier && event.code === 'KeyF') {
+        event.preventDefault();
+        filterRef.current?.focus();
+        return;
+      }
       if (modifier && event.code === 'KeyA') {
         event.preventDefault();
         setSelected(sorted.map((item) => item.name));
@@ -928,6 +938,20 @@ function App() {
             );
           })}
         </div>
+        <input
+          ref={filterRef}
+          className="fm-filter"
+          value={filter}
+          placeholder={t('fm.filterPlaceholder')}
+          onChange={(event) => setFilter(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              setFilter('');
+              event.currentTarget.blur();
+            }
+          }}
+        />
         <button
           type="button"
           className={`fm-action${showHidden ? ' is-on' : ''}`}
