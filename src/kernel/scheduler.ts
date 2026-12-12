@@ -10,6 +10,12 @@
  */
 export type SchedState = 'ready' | 'running';
 
+export interface Slice {
+  pid: number;
+  start: number;
+  end: number;
+}
+
 export interface SchedProc {
   pid: number;
   state: SchedState;
@@ -29,6 +35,7 @@ export class Scheduler {
   private started = 0;
   private switchCount = 0;
   private totalMs = 0;
+  private readonly log: Slice[] = [];
 
   register(pid: number): void {
     if (this.procs.has(pid)) return;
@@ -75,6 +82,8 @@ export class Scheduler {
         record.state = 'ready';
       }
       this.current = null;
+      this.log.push({ pid, start: this.started, end: this.started + elapsed });
+      if (this.log.length > 200) this.log.splice(0, this.log.length - 200);
       // Round robin: the process that just ran goes behind everyone waiting.
       const at = this.queue.indexOf(pid);
       if (at >= 0) this.queue.splice(at, 1);
@@ -102,6 +111,16 @@ export class Scheduler {
 
   get cpuMs(): number {
     return Math.round(this.totalMs);
+  }
+
+  /** Recent CPU slices (wall clock), newest last. */
+  timeline(): Slice[] {
+    return this.log.slice();
+  }
+
+  /** Pids waiting for the CPU, in service order. */
+  readyQueue(): number[] {
+    return this.queue.slice();
   }
 
   list(): SchedProc[] {

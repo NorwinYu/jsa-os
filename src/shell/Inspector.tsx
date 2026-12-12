@@ -347,6 +347,37 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
             {kernel.scheduler.quantumMs} ms · 切换 {kernel.scheduler.switches} 次 · 内核 CPU {kernel.scheduler.cpuMs} ms
           </b>
         </div>
+        <div className="insp-kv">
+          <span>就绪队列</span>
+          <b>{kernel.scheduler.readyQueue().join(' → ') || '空'}</b>
+        </div>
+        <div className="insp-timeline" title="最近 5 秒的内核 CPU 时间片">
+          {(() => {
+            const now = performance.now();
+            const recent = kernel.scheduler.timeline().filter((slice) => slice.end >= now - 5000);
+            // No activity in the last five seconds: fall back to the latest slices.
+            const slices = recent.length > 0 ? recent : kernel.scheduler.timeline().slice(-20);
+            if (slices.length === 0) return <span className="insp-note">还没有时间片</span>;
+            // Scale to the actual slice range so short kernel bursts stay visible.
+            const from = Math.min(...slices.map((slice) => slice.start));
+            const span = Math.max(50, Math.max(...slices.map((slice) => slice.end)) - from);
+            return slices.map((slice, position) => {
+              const left = ((slice.start - from) / span) * 100;
+              const width = Math.max(1, ((slice.end - slice.start) / span) * 100);
+              return (
+                <i
+                  key={`${slice.start}-${position}`}
+                  style={{
+                    left: `${left}%`,
+                    width: `${width}%`,
+                    background: `hsl(${(slice.pid * 57) % 360} 72% 58%)`,
+                  }}
+                  title={`pid ${slice.pid} · ${Math.round(slice.end - slice.start)} ms`}
+                />
+              );
+            });
+          })()}
+        </div>
         <table className="insp-table">
           <thead>
             <tr>

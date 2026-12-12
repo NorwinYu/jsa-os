@@ -2344,3 +2344,19 @@ html[data-theme='dark'] .menu-item {
   font-size: 10.5px;
   padding: 2px 3px;
 }
+
+.insp-timeline {
+  position: relative;
+  height: 16px;
+  margin: 4px 0;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.insp-timeline i {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 2px;
+}

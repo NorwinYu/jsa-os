@@ -49,6 +49,8 @@ describe('Scheduler', () => {
     expect(stats[0]?.cpuMs).toBeGreaterThanOrEqual(3);
     expect(scheduler.switches).toBe(1);
     expect(scheduler.cpuMs).toBeGreaterThanOrEqual(3);
+    expect(scheduler.timeline().map((slice) => slice.pid)).toEqual([1]);
+    expect(scheduler.timeline()[0]!.end).toBeGreaterThanOrEqual(scheduler.timeline()[0]!.start);
   });
 
   it('drops a killed process from the queue and frees the token', async () => {
