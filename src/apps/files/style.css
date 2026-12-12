@@ -1082,3 +1082,44 @@ button.fm-col {
 :root[data-theme='dark'] .fm-preview-open {
   background: rgba(255, 255, 255, 0.1);
 }
+
+/* Bulk rename preview */
+.fm-modal-preview li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fm-preview-old {
+  opacity: 0.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 45%;
+}
+
+.fm-preview-arrow {
+  opacity: 0.4;
+}
+
+.fm-preview-new {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fm-modal-preview li.is-conflict .fm-preview-new {
+  color: #d70015;
+}
+
+.fm-modal-warning {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: #d70015;
+}
+
+.fm-modal-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

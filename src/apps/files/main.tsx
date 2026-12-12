@@ -568,6 +568,23 @@ function App() {
     });
   };
 
+  const bulkPlan = (): { names: string[]; targets: string[]; conflicts: Set<number>; valid: boolean } => {
+    const names = [...selected].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true }));
+    const targets = bulkPreview(names);
+    const conflicts = new Set<number>();
+    const taken = new Set(entries.map((entry) => entry.name));
+    const selectedSet = new Set(names);
+    const seen = new Set<string>();
+    targets.forEach((target, index) => {
+      const original = names[index] as string;
+      if (target === '' || target === original) return;
+      if (seen.has(target) || (taken.has(target) && !selectedSet.has(target))) conflicts.add(index);
+      seen.add(target);
+    });
+    const valid = targets.length === names.length && targets.every((target, index) => target !== '' && !conflicts.has(index));
+    return { names, targets, conflicts, valid };
+  };
+
   const installApp = async (name: string): Promise<void> => {
     setMenu(null);
     try {
@@ -1437,18 +1454,38 @@ function App() {
                 }
               }}
             />
-            <ul className="fm-modal-preview">
-              {bulkPreview([...selected].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN', { numeric: true })))
-                .slice(0, 4)
-                .map((name) => (
-                  <li key={name}>{name}</li>
-                ))}
-            </ul>
+            {(() => {
+              const plan = bulkPlan();
+              if (plan.targets.length === 0) return null;
+              return (
+                <>
+                  <ul className="fm-modal-preview">
+                    {plan.names.slice(0, 6).map((name, index) => (
+                      <li key={name} className={plan.conflicts.has(index) ? 'is-conflict' : ''}>
+                        <span className="fm-preview-old">{name}</span>
+                        <span className="fm-preview-arrow">→</span>
+                        <span className="fm-preview-new">{plan.targets[index]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {plan.conflicts.size > 0 ? (
+                    <p className="fm-modal-warning">
+                      {t('fm.renameConflict').replace('{n}', String(plan.conflicts.size))}
+                    </p>
+                  ) : null}
+                </>
+              );
+            })()}
             <div className="fm-modal-actions">
               <button type="button" onClick={() => setBulk(null)}>
                 {t('fm.cancel')}
               </button>
-              <button type="button" className="is-primary" onClick={() => void commitBulk()}>
+              <button
+                type="button"
+                className="is-primary"
+                disabled={!bulkPlan().valid}
+                onClick={() => void commitBulk()}
+              >
                 {t('fm.rename')}
               </button>
             </div>

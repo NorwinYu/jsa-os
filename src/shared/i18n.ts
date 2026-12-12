@@ -445,6 +445,7 @@ export const DICT: Record<string, [string, string]> = {
   'fm.installFailed': ['安装失败', 'Install failed'],
   'fm.needNumber': ['模式里要包含 {n}，否则所有文件会重名', 'Include {n} in the pattern or every file gets the same name'],
   'fm.renamed': ['已重命名', 'Renamed'],
+  'fm.renameConflict': ['有 {n} 个目标名称冲突，请调整模式', '{n} target names conflict; adjust the pattern'],
   'fm.renameFailed': ['项重命名失败', 'items failed to rename'],
   'fm.cannotModify': ['不能修改', 'Cannot modify'],
   'fm.systemFolder': ['系统文件夹不能修改。', 'System folders cannot be modified.'],
