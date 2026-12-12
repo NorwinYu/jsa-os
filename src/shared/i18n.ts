@@ -463,6 +463,8 @@ export const DICT: Record<string, [string, string]> = {
   'fm.hiddenFiles': ['隐藏文件', 'Hidden files'],
   'fm.showHidden': ['显示隐藏', 'Show hidden'],
   'fm.bulkRename': ['批量重命名', 'Bulk rename'],
+  'fm.recent': ['最近使用', 'Recent'],
+  'fm.recentEmpty': ['最近还没有打开过文件', 'No recent files yet'],
   'fm.newFolder': ['新建文件夹', 'New folder'],
   'fm.name': ['名称', 'Name'],
   'fm.modified': ['修改日期', 'Modified'],

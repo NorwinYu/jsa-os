@@ -969,3 +969,78 @@ button.fm-col {
 .fm-side-item.is-active:hover {
   background: var(--accent, #0a84ff);
 }
+
+/* Recent files popover */
+.fm-recent-wrap {
+  position: relative;
+}
+
+.fm-action {
+  white-space: nowrap;
+}
+
+.fm-action.is-on {
+  background: rgba(10, 132, 255, 0.12);
+  color: var(--accent, #0a84ff);
+}
+
+.fm-recent-panel {
+  position: absolute;
+  top: 32px;
+  right: 0;
+  z-index: 60;
+  width: 260px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(250, 250, 252, 0.97);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.fm-recent-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fm-recent-item:hover {
+  background: var(--accent, #0a84ff);
+  color: #fff;
+}
+
+.fm-recent-name {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fm-recent-dir {
+  font-size: 10.5px;
+  opacity: 0.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fm-recent-empty {
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted, #6b6b70);
+}
+
+:root[data-theme='dark'] .fm-recent-panel {
+  background: rgba(44, 44, 46, 0.98);
+  border-color: rgba(255, 255, 255, 0.1);
+}

@@ -104,6 +104,8 @@ function clampMenu(x: number, y: number, name: string | null): { x: number; y: n
 }
 
 function App() {
+  const [recentOpen, setRecentOpen] = useState(false);
+  const [recent, setRecent] = useState<{ path: string; name: string }[]>([]);
   const [tabs, setTabs] = useState<{ key: number; cwd: string; history: string[]; index: number }[]>([
     { key: 1, cwd: '/home', history: ['/home'], index: 0 },
   ]);
@@ -117,6 +119,21 @@ function App() {
   };
   const setCwd = (next: string): void => updateActive({ cwd: next });
   const [entries, setEntries] = useState<DirEntry[]>([]);
+
+  const loadRecent = async (): Promise<void> => {
+    try {
+      const list = JSON.parse(await sys.fs.readText('/home/最近文档.json')) as string[];
+      const paths = Array.isArray(list) ? list.filter((item) => typeof item === 'string').slice(0, 8) : [];
+      setRecent(
+        paths.map((path) => ({
+          path,
+          name: path.slice(path.lastIndexOf('/') + 1),
+        })),
+      );
+    } catch {
+      setRecent([]);
+    }
+  };
   const [selected, setSelected] = useState<string[]>([]);
   const [preview, setPreview] = useState<{
     name: string;
@@ -1037,6 +1054,40 @@ function App() {
         <button type="button" className="fm-action" onClick={() => void createNew('dir')}>
           {t('fm.newFolder')}
         </button>
+        <div className="fm-recent-wrap">
+          <button
+            type="button"
+            className={`fm-action${recentOpen ? ' is-on' : ''}`}
+            onClick={() => {
+              setRecentOpen((value) => !value);
+              void loadRecent();
+            }}
+          >
+            {t('fm.recent')}
+          </button>
+          {recentOpen ? (
+            <div className="fm-recent-panel">
+              {recent.length === 0 ? (
+                <div className="fm-recent-empty">{t('fm.recentEmpty')}</div>
+              ) : (
+                recent.map((item) => (
+                  <button
+                    key={item.path}
+                    type="button"
+                    className="fm-recent-item"
+                    onClick={() => {
+                      setRecentOpen(false);
+                      void sys.proc.open(item.path).catch(() => undefined);
+                    }}
+                  >
+                    <span className="fm-recent-name">{item.name}</span>
+                    <span className="fm-recent-dir">{item.path.slice(0, item.path.lastIndexOf('/'))}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div className="fm-body">
