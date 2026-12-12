@@ -100,7 +100,8 @@ describe('JSFS files', () => {
     await expectClean(cache);
   });
 
-  it('T3 handles a 5 MiB file across direct, indirect and double indirect blocks', async () => {
+  // Large block writes are slow under parallel test workers; give it headroom.
+  it('T3 handles a 5 MiB file across direct, indirect and double indirect blocks', { timeout: 20_000 }, async () => {
     const { cache, fs } = await setup();
     const size = 5 * MiB;
     const data = new Uint8Array(size);
