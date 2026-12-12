@@ -17,6 +17,8 @@ export const DICT: Record<string, [string, string]> = {
   'browser.find': ['在页面中查找', 'Find in page'],
   'browser.go': ['打开', 'Open'],
   'browser.demo': ['示例页', 'Sample page'],
+  'browser.rename': ['重命名书签', 'Rename bookmark'],
+  'browser.pinTop': ['置顶书签', 'Move bookmark to top'],
   'browser.bookmark': ['收藏当前页', 'Bookmark this page'],
   'browser.bookmarks': ['收藏夹', 'Bookmarks'],
   'browser.noBookmarks': ['还没有收藏，点地址栏旁的 ★ 添加', 'No bookmarks yet; press ★ next to the address bar'],

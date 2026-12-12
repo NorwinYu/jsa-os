@@ -393,3 +393,37 @@ body,
 :root[data-theme='dark'] .browser-find-input {
   border-color: rgba(255, 255, 255, 0.18);
 }
+
+/* Bookmark actions */
+.browser-card-action {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.35;
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 3px;
+  cursor: pointer;
+}
+
+.browser-card-action:hover {
+  opacity: 0.9;
+}
+
+.browser-card-action:disabled {
+  opacity: 0.12;
+  cursor: default;
+}
+
+.browser-card-edit {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  border: 1px solid rgba(10, 132, 255, 0.5);
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 6px;
+}

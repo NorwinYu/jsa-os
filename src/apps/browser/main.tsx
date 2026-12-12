@@ -88,6 +88,7 @@ function App(): React.ReactElement {
   const history = useRef<string[]>([]);
   const index = useRef(-1);
   const [bookmarks, setBookmarks] = useState<{ url: string; title: string }[]>([]);
+  const [editingBookmark, setEditingBookmark] = useState<{ url: string; value: string } | null>(null);
   const [recent, setRecent] = useState<{ url: string; title: string; at: number }[]>([]);
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
@@ -349,9 +350,58 @@ function App(): React.ReactElement {
                 <div className="browser-grid">
                   {bookmarks.map((item) => (
                     <div key={item.url} className="browser-card">
-                      <button type="button" className="browser-card-open" onClick={() => void navigate(item.url)} title={item.url}>
-                        <span className="browser-card-title">{item.title}</span>
-                        <span className="browser-card-url">{item.url}</span>
+                      {editingBookmark?.url === item.url ? (
+                        <input
+                          className="browser-card-edit"
+                          value={editingBookmark.value}
+                          autoFocus
+                          onChange={(event) => setEditingBookmark({ url: item.url, value: event.target.value })}
+                          onKeyDown={(event) => {
+                            if (event.nativeEvent.isComposing) return;
+                            if (event.key === 'Enter') {
+                              event.preventDefault();
+                              const title = editingBookmark.value.trim();
+                              if (title !== '') {
+                                saveBookmarks(bookmarks.map((entry) => (entry.url === item.url ? { ...entry, title } : entry)));
+                              }
+                              setEditingBookmark(null);
+                            } else if (event.key === 'Escape') {
+                              event.preventDefault();
+                              setEditingBookmark(null);
+                            }
+                          }}
+                          onBlur={() => {
+                            const title = editingBookmark.value.trim();
+                            if (title !== '') {
+                              saveBookmarks(bookmarks.map((entry) => (entry.url === item.url ? { ...entry, title } : entry)));
+                            }
+                            setEditingBookmark(null);
+                          }}
+                        />
+                      ) : (
+                        <button type="button" className="browser-card-open" onClick={() => void navigate(item.url)} title={item.url}>
+                          <span className="browser-card-title">{item.title}</span>
+                          <span className="browser-card-url">{item.url}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="browser-card-action"
+                        title={t('browser.rename')}
+                        aria-label={t('browser.rename')}
+                        onClick={() => setEditingBookmark({ url: item.url, value: item.title })}
+                      >
+                        ✎
+                      </button>
+                      <button
+                        type="button"
+                        className="browser-card-action"
+                        title={t('browser.pinTop')}
+                        aria-label={t('browser.pinTop')}
+                        disabled={bookmarks[0]?.url === item.url}
+                        onClick={() => saveBookmarks([item, ...bookmarks.filter((entry) => entry.url !== item.url)])}
+                      >
+                        ↑
                       </button>
                       <button
                         type="button"
