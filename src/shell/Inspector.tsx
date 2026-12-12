@@ -10,6 +10,17 @@ export interface InspectorProps {
   visible: boolean;
 }
 
+const formatBytes = (bytes: number): string =>
+  bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+const hostOf = (url: string): string => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return '';
+  }
+};
+
 function timeOf(t: number): string {
   const date = new Date(performance.timeOrigin + t);
   const hh = String(date.getHours()).padStart(2, '0');
@@ -189,6 +200,35 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
               </div>
             );
           })}
+        </div>
+      </section>
+
+      <section className="insp-section">
+        <h3 className="insp-title">设备</h3>
+        <div className="insp-kv">
+          <span>网络</span>
+          <b>
+            {kernel.netStats.requests} 次 · {formatBytes(kernel.netStats.bytes)} · 失败 {kernel.netStats.errors} · 被拒{' '}
+            {kernel.netStats.blocked}
+          </b>
+        </div>
+        <div className="insp-kv">
+          <span>最近响应</span>
+          <b>
+            {kernel.netStats.lastStatus || '—'} {hostOf(kernel.netStats.lastUrl)}
+          </b>
+        </div>
+        <div className="insp-kv">
+          <span>音频</span>
+          <b>
+            {kernel.audioStats.tones} 音符 · 活跃声部 {kernel.audio.pending} · 停止 {kernel.audioStats.stops}
+          </b>
+        </div>
+        <div className="insp-kv">
+          <span>块缓存</span>
+          <b>
+            {cache ? `${cache.hits} 命中 / ${cache.misses} 未命中 · 脏块 ${cache.dirty}` : '—'}
+          </b>
         </div>
       </section>
 

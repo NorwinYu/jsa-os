@@ -98,6 +98,9 @@ export class Kernel {
   private netSeq = 0;
   private readonly netAborts = new Map<number, AbortController>();
   readonly audio = new AudioDevice();
+  /** Observable device counters for the inspector. */
+  readonly netStats = { requests: 0, blocked: 0, errors: 0, bytes: 0, lastStatus: 0, lastUrl: '' };
+  readonly audioStats = { tones: 0, stops: 0 };
   private settingsValue: Settings = { ...DEFAULT_SETTINGS, windows: {} };
   private settingsTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -534,6 +537,7 @@ export class Kernel {
     if (!Number.isFinite(atMs) || atMs < 0 || atMs > 60000) throw new SysError('EINVAL', 'bad atMs');
     const type = typeof tone.type === 'string' ? tone.type : 'sine';
     if (!['sine', 'square', 'sawtooth', 'triangle'].includes(type)) throw new SysError('EINVAL', 'bad type');
+    this.audioStats.tones += 1;
     const played = this.audio.play({
       frequency,
       durationMs,
@@ -548,6 +552,7 @@ export class Kernel {
     const proc = this.procs.get(pid);
     if (!proc) throw new SysError('ENOENT', 'no such process');
     this.audio.stop();
+    this.audioStats.stops += 1;
     return { stopped: true };
   }
 
@@ -581,8 +586,11 @@ export class Kernel {
     if (typeof request.url !== 'string' || request.url.length > 2048) throw new SysError('EINVAL', 'bad url');
     const allowed = proc.manifest.permissions?.net ?? [];
     if (!isAllowedUrl(allowed, request.url)) {
+      this.netStats.blocked += 1;
       throw new SysError('EACCES', `net access to ${request.url} is not permitted`);
     }
+    this.netStats.requests += 1;
+    this.netStats.lastUrl = request.url;
     const method = typeof request.method === 'string' ? request.method.toUpperCase() : 'GET';
     if (!/^[A-Z]{1,10}$/.test(method)) throw new SysError('EINVAL', 'bad method');
     const headers: Record<string, string> = {};
@@ -613,6 +621,7 @@ export class Kernel {
       response.headers.forEach((value, key) => {
         responseHeaders[key] = value;
       });
+      this.netStats.lastStatus = response.status;
 
       if (request.stream === true) {
         void this.pumpNet(pid, id, response, limit).finally(() => {
@@ -626,11 +635,16 @@ export class Kernel {
       this.netAborts.delete(id);
       clearTimeout(timer);
       if (text.length > limit) throw new SysError('EINVAL', 'response too large');
+      this.netStats.bytes += text.length;
       return { id, status: response.status, headers: responseHeaders, body: text };
     } catch (err) {
       this.netAborts.delete(id);
       clearTimeout(timer);
-      if (err instanceof SysError) throw err;
+      if (err instanceof SysError) {
+        if (err.code !== 'EACCES') this.netStats.errors += 1;
+        throw err;
+      }
+      this.netStats.errors += 1;
       throw new SysError('EIO', `network request failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }

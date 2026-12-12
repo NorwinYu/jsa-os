@@ -2236,3 +2236,22 @@ html[data-theme='dark'] .menu {
 html[data-theme='dark'] .menu-item {
   color: #f5f5f7;
 }
+
+/* Inspector: device counters */
+.insp-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  padding: 2px 0;
+  color: #6e6e73;
+}
+
+.insp-kv b {
+  font-weight: 600;
+  color: #3a3a3c;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
