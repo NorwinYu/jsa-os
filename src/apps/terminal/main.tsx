@@ -172,7 +172,8 @@ const HELP = [
 ];
 
 const HELP_EN = [
-  'help                show this help',
+  'help [command]      show help, or just one command',
+  'man [command]       alias of help',
   'pwd                 print the working directory',
   'ls [-l] [dir]       list a directory; -l shows modification times',
   'cd [dir]            change directory: ~ is home, - is the previous directory',
@@ -234,6 +235,7 @@ const COMMANDS = [
   'grep',
   'head',
   'help',
+  'man',
   'pi',
   'run',
   'history',
@@ -532,7 +534,14 @@ function App() {
 
     switch (command) {
       case 'help':
-        return (EN() ? HELP_EN : HELP).join('\n');
+      case 'man': {
+        const lines = EN() ? HELP_EN : HELP;
+        const target = args[0];
+        if (target === undefined) return lines.join('\n');
+        const matches = lines.filter((line) => line.trim().startsWith(target));
+        if (matches.length > 0) return matches.join('\n');
+        return EN() ? `no entry for ${target}` : `没有 ${target} 的说明`;
+      }
       case 'clear':
         setLines([]);
         return '';

@@ -9304,7 +9304,7 @@ var ee = {
 	"console.restored": ["已恢复", "restored"],
 	"agent.session": ["会话", "session"],
 	"set.grpGeneral": ["通用", "General"],
-	"set.grpPrivacy": ["安全", "Security"],
+	"set.grpPrivacy": ["隐私与安全", "Privacy & Security"],
 	"set.grpSystem": ["系统", "System"],
 	"set.grpAgent": ["智能体", "Agent"],
 	"set.navHint": ["设置分组", "Settings sections"],
