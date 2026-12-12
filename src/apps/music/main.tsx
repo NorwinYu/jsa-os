@@ -74,7 +74,7 @@ function App(): React.ReactElement {
     setPosition(0);
   };
 
-  const play = (): void => {
+  const playTrack = (target: Track, autoNext = false): void => {
     stop();
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
@@ -83,8 +83,8 @@ function App(): React.ReactElement {
     gain.gain.value = volume;
     gain.connect(ctx.destination);
     audioRef.current = { ctx, gain };
-    const beat = 60 / track.tempo;
-    track.notes.forEach((note, index) => {
+    const beat = 60 / target.tempo;
+    target.notes.forEach((note, index) => {
       const osc = ctx.createOscillator();
       const envelope = ctx.createGain();
       osc.type = 'triangle';
@@ -99,16 +99,32 @@ function App(): React.ReactElement {
     });
     setPlaying(true);
     setPosition(0);
-    const total = track.notes.length;
+    const total = target.notes.length;
     let step = 0;
     timerRef.current = window.setInterval(() => {
       step += 1;
       if (step >= total) {
+        if (autoNext) {
+          const index = TRACKS.findIndex((item) => item.id === target.id);
+          const nextTrack = TRACKS[(index + 1) % TRACKS.length] as Track;
+          setTrackId(nextTrack.id);
+          playTrack(nextTrack, true);
+          return;
+        }
         stop();
         return;
       }
       setPosition(step);
     }, beat * 1000);
+  };
+
+  const play = (): void => playTrack(track, true);
+
+  const stepTrack = (delta: number): void => {
+    const index = TRACKS.findIndex((item) => item.id === trackId);
+    const next = TRACKS[(index + delta + TRACKS.length) % TRACKS.length] as Track;
+    setTrackId(next.id);
+    if (playing) playTrack(next, true);
   };
 
   useEffect(() => {
@@ -150,8 +166,14 @@ function App(): React.ReactElement {
       </div>
 
       <div className="music-controls">
+        <button type="button" className="music-button" onClick={() => stepTrack(-1)} title={t('music.prev')}>
+          ‹
+        </button>
         <button type="button" className="music-button" onClick={() => (playing ? stop() : play())}>
           {playing ? t('music.pause') : t('music.play')}
+        </button>
+        <button type="button" className="music-button" onClick={() => stepTrack(1)} title={t('music.next')}>
+          ›
         </button>
         <button type="button" className="music-button" onClick={stop} disabled={!playing}>
           {t('music.stop')}

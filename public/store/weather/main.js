@@ -9630,6 +9630,8 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 	"dict.count": ["{n} 条", "{n} entries"],
 	"dict.empty": ["没有匹配的词条", "No matching entries"],
 	"music.title": ["音乐", "Music"],
+	"music.prev": ["上一首", "Previous track"],
+	"music.next": ["下一首", "Next track"],
 	"music.play": ["播放", "Play"],
 	"music.pause": ["暂停", "Pause"],
 	"music.stop": ["停止", "Stop"],
