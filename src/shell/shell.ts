@@ -382,6 +382,12 @@ export class Shell implements WindowHost {
     }
     void this.kernel.spawn(appId, [], 0).catch((err) => {
       console.error('spawn failed', err);
+      const language = this.kernel.settings.language;
+      if (err instanceof SysError && err.code === 'ENOMEM') {
+        this.kernel.notify(0, tr(language, 'shell.memFull'), tr(language, 'shell.memFullBody').replace('{app}', appId));
+      } else if (err instanceof SysError) {
+        this.kernel.notify(0, tr(language, 'shell.spawnFailed'), `${appId}: ${err.code}`);
+      }
     });
   }
 

@@ -6,8 +6,8 @@
   },
   "apps": [
     {
-      "mainHash": "f822dd53f16d97cb2651dcc475536f08485f91dd40e005fa32187b567d47c9c0",
-      "signature": "Dso8IQcKUytFmm0KSNujCAiZlq95A4camAhnWRQQuRCWzwgE/vFpKhNgFx4iNVrh0dnXDSipnNcSgg+K5qcpCw==",
+      "mainHash": "1769e000dec5d0e384734da63edfe5196fc7e06d7e096578e2ba4783bafe1476",
+      "signature": "FZ3BfayHQpx5FJ+a53+0JConJFRi/JYEo78cP0pC2M8S0Nt1LNiGP8Uc0UUACjP7+nW6XI1zuLn44jVCWdJFCw==",
       "id": "pomodoro",
       "name": "番茄钟",
       "nameEn": "Pomodoro",
