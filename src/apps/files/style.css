@@ -914,3 +914,63 @@ button.fm-col {
   font-size: 11px;
   padding: 0 7px;
 }
+
+/* Visual polish: roomier rows, softer controls, clearer selection. */
+.fm-toolbar {
+  padding: 7px 10px;
+  gap: 6px;
+  background: #f6f6f8;
+}
+
+.fm-action,
+.fm-nav {
+  border-radius: 7px;
+  transition: background 110ms ease, border-color 110ms ease;
+}
+
+.fm-action:hover:not(:disabled) {
+  background: #f0f0f3;
+}
+
+.fm-row {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  margin: 0 6px;
+}
+
+.fm-row:not(.fm-row-head):hover {
+  background: rgba(0, 0, 0, 0.045);
+}
+
+.fm-row.is-selected {
+  background: color-mix(in srgb, var(--accent, #0a84ff) 16%, transparent) !important;
+  color: #0b2a56;
+}
+
+.fm-row-head {
+  margin: 0;
+  border-radius: 0;
+  background: #fbfbfc;
+}
+
+.fm-sidebar {
+  width: 140px;
+  padding: 8px;
+  gap: 3px;
+  background: #f7f7f9;
+}
+
+.fm-side-item {
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+}
+
+.fm-side-item:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.fm-side-item.is-active:hover {
+  background: var(--accent, #0a84ff);
+}

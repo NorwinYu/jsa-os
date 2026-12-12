@@ -2,6 +2,22 @@
   --accent: var(--accent, #0a84ff);
   --menubar-h: 28px;
   --dock-h: 72px;
+
+  /* Shared design tokens */
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  --radius-window: 12px;
+  --radius-control: 8px;
+  --radius-dock: 20px;
+  --text-1: #1d1d1f;
+  --text-2: #5c5c61;
+  --text-3: #8e8e93;
+  --surface: #ffffff;
+  --surface-muted: #f5f5f7;
+  --titlebar: #f2f2f4;
+  --titlebar-inactive: #ececee;
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --shadow-window: 0 1px 1px rgba(0, 0, 0, 0.06), 0 10px 30px rgba(0, 0, 0, 0.16);
+  --shadow-window-active: 0 2px 4px rgba(0, 0, 0, 0.08), 0 22px 60px rgba(0, 0, 0, 0.32);
 }
 
 * {
@@ -16,8 +32,9 @@ body,
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-ui);
   font-size: 13px;
+  -webkit-font-smoothing: antialiased;
   color: #1d1d1f;
   background: #1c1c1e;
   overflow: hidden;
@@ -99,9 +116,10 @@ body {
 .wm-window {
   position: absolute;
   pointer-events: auto;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-window);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-window);
   display: flex;
   flex-direction: column;
   transform-origin: center center;
@@ -109,7 +127,7 @@ body {
 }
 
 .wm-window.is-active {
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-window-active);
 }
 
 .wm-window.is-maximized {
@@ -119,13 +137,18 @@ body {
 .wm-titlebar {
   position: relative;
   flex: none;
-  height: 28px;
-  border-radius: 10px 10px 0 0;
-  background: #ececec;
+  height: 30px;
+  border-radius: calc(var(--radius-window) - 1px) calc(var(--radius-window) - 1px) 0 0;
+  background: var(--titlebar-inactive);
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 13px;
   cursor: default;
+}
+
+.wm-window.is-active .wm-titlebar {
+  background: var(--titlebar);
 }
 
 .wm-window.is-maximized .wm-titlebar {
@@ -165,9 +188,10 @@ body {
   left: 0;
   right: 0;
   text-align: center;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #b0b0b0;
+  letter-spacing: 0.01em;
+  color: var(--text-3);
   pointer-events: none;
   white-space: nowrap;
   overflow: hidden;
@@ -176,14 +200,14 @@ body {
 }
 
 .wm-window.is-active .wm-title {
-  color: #1d1d1f;
+  color: var(--text-1);
 }
 
 .wm-content {
   position: relative;
   flex: 1;
   min-height: 0;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 calc(var(--radius-window) - 1px) calc(var(--radius-window) - 1px);
   overflow: hidden;
   background: #fff;
 }
@@ -377,36 +401,48 @@ body {
 
 .dock {
   position: absolute;
-  bottom: 8px;
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 9000;
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 60px;
-  padding: 6px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  gap: 7px;
+  height: 64px;
+  padding: 8px;
+  border-radius: var(--radius-dock);
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.22);
 }
 
 .dock-item {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: none;
   background: none;
   cursor: default;
+  transition: transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dock-item:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.dock-item:active {
+  transform: translateY(-1px) scale(0.98);
 }
 
 .dock-icon {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   display: block;
-  border-radius: 11px;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
 .dock-icon-placeholder {
