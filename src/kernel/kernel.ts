@@ -72,6 +72,8 @@ export class Kernel {
 
   /** Ring buffer of recent bus events, exposed to the optional log viewer. */
   readonly logs: { at: number; type: string; pid: number; data: string }[] = [];
+  private persistingLogs = false;
+  private logTimer: ReturnType<typeof setTimeout> | null = null;
   readonly procs = new Processes();
   readonly ttys = new TtyTable();
   readonly scheduler = new Scheduler();
@@ -122,9 +124,11 @@ export class Kernel {
   constructor(options: KernelOptions = {}) {
     this.bus = options.bus ?? new EventBus();
     this.bus.subscribe((event) => {
+      if (this.persistingLogs) return;
       if (/^(cache|disk)\./.test(event.type)) return;
       this.logs.push({ at: Date.now(), type: event.type, pid: event.pid, data: summarize(event.data) });
       if (this.logs.length > 500) this.logs.splice(0, this.logs.length - 500);
+      this.scheduleLogPersist();
     });
     this.explicitImages = options.images !== undefined;
     this.imageSource = options.images ?? new StaticImageSource();
@@ -462,6 +466,7 @@ export class Kernel {
       this.step('settings.load');
       await this.loadSettings();
       await this.ensureUserHomes();
+      await this.restoreLogs();
     }
 
     this.step('shell.start');
@@ -471,6 +476,50 @@ export class Kernel {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') void this.flush();
       });
+    }
+  }
+
+  /** Persist the event log to the disk at most once every couple of seconds. */
+  private scheduleLogPersist(): void {
+    if (this.logTimer !== null || !this.vfsImpl) return;
+    this.logTimer = setTimeout(() => {
+      this.logTimer = null;
+      void this.persistLogs();
+    }, 2000);
+  }
+
+  private async persistLogs(): Promise<void> {
+    const vfs = this.vfsImpl;
+    if (!vfs) return;
+    this.persistingLogs = true;
+    try {
+      const payload = new TextEncoder().encode(JSON.stringify(this.logs.slice(-500)));
+      await vfs.writeFile('/system/logs.json', payload);
+    } catch {
+      // Logs are best effort.
+    } finally {
+      this.persistingLogs = false;
+    }
+  }
+
+  /** Restore the previous session's event log so System Log survives a reload. */
+  private async restoreLogs(): Promise<void> {
+    const vfs = this.vfsImpl;
+    if (!vfs) return;
+    try {
+      const raw = JSON.parse(new TextDecoder().decode(await vfs.readFile('/system/logs.json'))) as unknown;
+      if (!Array.isArray(raw)) return;
+      const restored = raw.filter(
+        (item): item is { at: number; type: string; pid: number; data: string } =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as { at?: unknown }).at === 'number' &&
+          typeof (item as { type?: unknown }).type === 'string' &&
+          typeof (item as { data?: unknown }).data === 'string',
+      );
+      this.logs.splice(0, this.logs.length, ...restored.slice(-500));
+    } catch {
+      // First boot or unreadable file.
     }
   }
 
@@ -1202,6 +1251,7 @@ export class Kernel {
 
   /** Flush the block cache; failures are retried on the next tick (spec-storage 3.3). */
   async flush(): Promise<void> {
+    await this.persistLogs();
     if (!this.cacheImpl) return;
     try {
       await this.cacheImpl.flush();
