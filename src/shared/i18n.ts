@@ -88,6 +88,7 @@ export const DICT: Record<string, [string, string]> = {
   'agent.switchedProvider': ['模型来源已切换为', 'Provider switched to'],
   'agent.cleared': ['对话已清空', 'Transcript cleared'],
   'agent.newSession': ['已开始新会话', 'Started a new session'],
+  'agent.noTools': ['没有可用工具', 'No tools available'],
   'agent.noSessions': ['还没有保存的会话', 'No saved sessions yet'],
   'agent.noSessionsToResume': ['没有可恢复的会话', 'No session to resume'],
   'agent.resumed': ['已恢复会话', 'Resumed session'],

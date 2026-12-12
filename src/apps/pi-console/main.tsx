@@ -6,11 +6,23 @@ import { createOpenAiProvider } from '../agent/lib/openai';
 import type { ModelProvider } from '../agent/lib/types';
 import { runAgent } from '../agent/lib/loop';
 import { TOOL_SPECS, runTool } from '../agent/lib/tools';
+import { listSessions, newSessionId, saveSession, type Session } from '../agent/lib/sessions';
 
 // `pi` as a console program: it owns a tty, so the terminal can run it inline.
 const ttyId = Number(sys.args[0] ?? '-1');
 const history: ChatMessage[] = [];
 const HISTORY_FILE = '/home/.pi-console-history.json';
+let sessionId = newSessionId();
+
+const titleOf = (): string => {
+  const first = history.find((message) => message.role === 'user');
+  const text = (first?.content ?? '').replace(/\s+/g, ' ').trim();
+  return text === '' ? t('agent.newSession') : text.slice(0, 40);
+};
+
+const persistSession = async (): Promise<void> => {
+  await saveSession({ id: sessionId, title: titleOf(), updatedAt: Date.now(), messages: history.slice(-80) });
+};
 
 const cyan = (text: string): string => `\u001b[36m${text}\u001b[0m`;
 const green = (text: string): string => `\u001b[32m${text}\u001b[0m`;
@@ -113,6 +125,7 @@ const runTask = async (task: string): Promise<void> => {
   }
   await drawHeader();
   await saveHistory();
+  await persistSession();
   const summary = assistantTexts[assistantTexts.length - 1] ?? '';
   void sys.notify(t('notify.taskDone'), (summary.split('\n')[0] ?? '').slice(0, 80)).catch(() => undefined);
 };
@@ -162,6 +175,10 @@ const handleCommand = async (line: string): Promise<boolean> => {
           '/provider <kind> mock | openai',
           '/clear           clear the transcript',
           '/status          show provider and history size',
+          '/tools           list agent tools',
+          '/new             start a new session',
+          '/sessions        list saved sessions',
+          '/resume <id>     resume a session (latest by default)',
         ].join('\n'),
       );
       return true;
@@ -194,6 +211,54 @@ const handleCommand = async (line: string): Promise<boolean> => {
       await drawHeader();
       return true;
     }
+    case 'tools':
+      await write(
+        TOOL_SPECS.map((tool) => `${tool.name}  ${tool.description}`).join('\n') || t('agent.noTools'),
+      );
+      return true;
+    case 'new':
+      sessionId = newSessionId();
+      history.length = 0;
+      await persistSession();
+      await sys.tty.write(ttyId, '\u001b[2J\r\n');
+      await drawHeader();
+      await write(t('agent.newSession'));
+      return true;
+    case 'sessions': {
+      const sessions = await listSessions();
+      if (sessions.length === 0) {
+        await write(t('agent.noSessions'));
+        return true;
+      }
+      await write(
+        sessions
+          .slice(0, 10)
+          .map(
+            (session) =>
+              `${session.id === sessionId ? '*' : ' '} ${session.id}  ${new Date(session.updatedAt).toLocaleString('zh-CN', { hour12: false })}  ${session.title}`,
+          )
+          .join('\n'),
+      );
+      return true;
+    }
+    case 'resume': {
+      const sessions = await listSessions();
+      const match = argument === ''
+        ? sessions[0]
+        : sessions.find((session) => session.id === argument) ??
+          sessions.find((session) => session.id.startsWith(argument));
+      if (!match) {
+        await write(t('agent.noSessions'));
+        return true;
+      }
+      sessionId = match.id;
+      history.length = 0;
+      history.push(...match.messages.slice(-40));
+      await sys.tty.write(ttyId, '\u001b[2J\r\n');
+      await drawHeader();
+      await write(`${t('console.restored')} ${history.length} ${t('console.messages')} · ${match.title}`);
+      return true;
+    }
     case 'status':
       await write(`${t('agent.currentProvider')}: ${agent.kind} · ${agent.label} · ${history.length} messages`);
       return true;
@@ -218,9 +283,17 @@ const main = async (): Promise<void> => {
 
 const runMain = async (): Promise<void> => {
   try {
-    const raw = await sys.fs.readText(HISTORY_FILE);
-    const restored = JSON.parse(raw) as ChatMessage[];
-    if (Array.isArray(restored)) history.push(...restored.slice(-40));
+    const sessions = await listSessions();
+    const latest = sessions[0];
+    if (latest) {
+      sessionId = latest.id;
+      history.push(...latest.messages.slice(-40));
+    } else {
+      // Migrate the single-file history written by older builds.
+      const raw = await sys.fs.readText(HISTORY_FILE);
+      const restored = JSON.parse(raw) as ChatMessage[];
+      if (Array.isArray(restored) && restored.length > 0) history.push(...restored.slice(-40));
+    }
   } catch {
     // First run.
   }
