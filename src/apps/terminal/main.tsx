@@ -65,6 +65,9 @@ function parseAnsi(text: string): { segments: Segment[]; clear: boolean } {
 const EN = (): boolean => documentLanguage() === 'en';
 
 const TERM_EN: Record<string, string> = {
+  环境变量: 'Environment',
+  没有环境变量: 'No environment variables',
+  点击变量名插入到命令行: 'Click a name to insert it',
   '用法：cp <源> <目标>': 'usage: cp <src> <dst>',
   '用法：grep [-i] [-v] [-n] <模式> [文件]': 'usage: grep [-i] [-v] [-n] <pattern> [file]',
   '用法：mkdir <目录>': 'usage: mkdir <dir>',
@@ -342,6 +345,7 @@ function App() {
   ]);
   const [input, setInput] = useState('');
   const [search, setSearch] = useState<{ index: number } | null>(null);
+  const [envOpen, setEnvOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [consoleSession, setConsoleSession] = useState<{ pid: number; ttyId: number } | null>(null);
 
@@ -1277,6 +1281,39 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
             tf('未找到')}
         </div>
       ) : null}
+      {envOpen ? (
+        <div className="term-env-panel">
+          <div className="term-env-head">
+            <span>{tf('环境变量')}</span>
+            <button type="button" className="term-env-close" onClick={() => setEnvOpen(false)} aria-label="close">
+              ×
+            </button>
+          </div>
+          {Object.entries(env).length === 0 ? (
+            <div className="term-env-empty">{tf('没有环境变量')}</div>
+          ) : (
+            Object.entries(env)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([name, value]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="term-env-row"
+                  title={`$${name}`}
+                  onClick={() => {
+                    setInput((previous) => `${previous}${previous === '' || previous.endsWith(' ') ? '' : ' '}$${name}`);
+                    setEnvOpen(false);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <span className="term-env-name">{name}</span>
+                  <span className="term-env-value">{value}</span>
+                </button>
+              ))
+          )}
+          <div className="term-env-hint">{tf('点击变量名插入到命令行')}</div>
+        </div>
+      ) : null}
       <div className="term-input-row">
         <span className="term-prompt" ref={promptRef}>
           {consoleSession ? 'console >' : `${cwd} $`}
@@ -1439,6 +1476,17 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
             }
           }}
         />
+        <button
+          type="button"
+          className={`term-env-toggle${envOpen ? ' is-on' : ''}`}
+          title={tf('环境变量')}
+          onClick={(event) => {
+            event.stopPropagation();
+            setEnvOpen((value) => !value);
+          }}
+        >
+          ENV
+        </button>
       </div>
     </div>
   );

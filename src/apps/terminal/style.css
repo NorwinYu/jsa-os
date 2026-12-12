@@ -19,6 +19,7 @@ body,
 }
 
 .term {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -137,4 +138,99 @@ body,
 .term-input-row {
   border-top-color: #232527;
   padding-top: 8px;
+}
+
+/* Environment panel */
+.term-env-panel {
+  position: absolute;
+  right: 14px;
+  bottom: 44px;
+  z-index: 12;
+  width: 280px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(28, 28, 30, 0.97);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  color: #f5f5f7;
+  font-size: 11.5px;
+}
+
+.term-env-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.term-env-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  font: inherit;
+}
+
+.term-env-row {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  padding: 3px 4px;
+  cursor: pointer;
+}
+
+.term-env-row:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.term-env-name {
+  color: #64d2ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.term-env-value {
+  color: #d1d1d6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.term-env-hint {
+  margin-top: 6px;
+  font-size: 10px;
+  opacity: 0.55;
+}
+
+.term-env-toggle {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+  height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  background: transparent;
+  color: #9a9a9f;
+  font: inherit;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.term-env-toggle.is-on {
+  border-color: rgba(100, 210, 255, 0.6);
+  color: #64d2ff;
 }
