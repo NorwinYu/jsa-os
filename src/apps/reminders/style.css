@@ -324,3 +324,30 @@
 .rm-select {
   flex: none;
 }
+
+/* Inline reminder editor */
+.rm-edit-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  background: rgba(10, 132, 255, 0.08);
+  border-bottom: 1px solid rgba(10, 132, 255, 0.2);
+}
+
+.rm-edit {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.45;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.rm-edit:hover {
+  opacity: 1;
+  color: var(--accent, #0a84ff);
+}

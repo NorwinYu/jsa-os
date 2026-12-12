@@ -34,6 +34,7 @@ function App(): React.ReactElement {
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<'time' | 'name'>('time');
   const [repeat, setRepeat] = useState<'none' | 'daily' | 'weekly'>('none');
+  const [editing, setEditing] = useState<{ id: number; text: string; when: string; repeat: 'none' | 'daily' | 'weekly' } | null>(null);
   const timers = useRef<number[]>([]);
 
   // The shell fires due reminders (even with this window closed), so the app only
@@ -83,6 +84,29 @@ function App(): React.ReactElement {
     await write(next);
     setText('');
     schedule(next);
+  };
+
+  const saveEdit = async (): Promise<void> => {
+    if (!editing) return;
+    const text = editing.text.trim();
+    if (text === '') return;
+    const at = new Date(editing.when).getTime();
+    const next = items
+      .map((item) =>
+        item.id === editing.id
+          ? {
+              ...item,
+              text,
+              ...(Number.isFinite(at) ? { at } : {}),
+              ...(editing.repeat === 'none' ? { repeat: undefined } : { repeat: editing.repeat }),
+            }
+          : item,
+      )
+      .sort((a, b) => a.at - b.at);
+    setItems(next);
+    await write(next);
+    schedule(next);
+    setEditing(null);
   };
 
   const toggleDone = async (id: number): Promise<void> => {
@@ -160,6 +184,38 @@ function App(): React.ReactElement {
         <span className="rm-count">{t('rm.count').replace('{n}', String(items.filter((item) => !item.done).length))}</span>
       </div>
 
+      {editing ? (
+        <div className="rm-edit-bar">
+          <input
+            className="rm-input"
+            value={editing.text}
+            onChange={(event) => setEditing({ ...editing, text: event.target.value })}
+            autoFocus
+          />
+          <input
+            className="rm-when"
+            type="datetime-local"
+            value={editing.when}
+            onChange={(event) => setEditing({ ...editing, when: event.target.value })}
+          />
+          <select
+            className="rm-select rm-repeat"
+            value={editing.repeat}
+            onChange={(event) => setEditing({ ...editing, repeat: event.target.value as 'none' | 'daily' | 'weekly' })}
+          >
+            <option value="none">{t('rm.repeatNone')}</option>
+            <option value="daily">{t('rm.repeatDaily')}</option>
+            <option value="weekly">{t('rm.repeatWeekly')}</option>
+          </select>
+          <button type="button" className="rm-button" onClick={() => void saveEdit()}>
+            {t('rm.save')}
+          </button>
+          <button type="button" className="rm-button" onClick={() => setEditing(null)}>
+            {t('rm.cancel')}
+          </button>
+        </div>
+      ) : null}
+
       <div className="rm-list">
         {items.filter((item) => !item.done).length === 0 && items.length === 0 ? (
           <div className="rm-empty">{t('rm.empty')}</div>
@@ -191,6 +247,22 @@ function App(): React.ReactElement {
                         : `${t('rm.remaining')} ${delta} ${t('rm.minutes')}`}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  className="rm-edit"
+                  aria-label={t('rm.edit')}
+                  title={t('rm.edit')}
+                  onClick={() =>
+                    setEditing({
+                      id: item.id,
+                      text: item.text,
+                      when: new Date(item.at - new Date(item.at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16),
+                      repeat: item.repeat ?? 'none',
+                    })
+                  }
+                >
+                  ✎
+                </button>
                 <button type="button" className="rm-remove" onClick={() => void remove(item.id)}>
                   ×
                 </button>
