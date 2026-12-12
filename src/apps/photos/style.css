@@ -578,3 +578,25 @@ body,
 .photos-name {
   color: #6e6e73;
 }
+
+/* Album sections */
+.photos-section {
+  padding: 0 14px;
+}
+
+.photos-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 2px 4px;
+}
+
+.photos-section-name {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.photos-section-count {
+  font-size: 11px;
+  color: var(--muted, #6b6b70);
+}

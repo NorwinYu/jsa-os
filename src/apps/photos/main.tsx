@@ -347,8 +347,8 @@ function App() {
           {!loading ? <div className="photos-hint">{t('photos.emptyHint')}</div> : null}
         </div>
       ) : (
-        <div className="photos-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${cell}px, 1fr))` }}>
-          {visible.map((photo) => (
+        (() => {
+          const renderPhoto = (photo: Photo): React.ReactElement => (
             <button
               key={photo.path}
               type="button"
@@ -363,8 +363,27 @@ function App() {
               <img className="photos-thumb" src={photo.url} alt={photo.name} draggable={false} />
               <span className="photos-name">{photo.dir === '' ? photo.name : `${photo.dir}/${photo.name}`}</span>
             </button>
-          ))}
-        </div>
+          );
+          const columns = { gridTemplateColumns: `repeat(auto-fill, minmax(${cell}px, 1fr))` };
+          if (folder === '' && folders.length > 1) {
+            return folders.map(([dir, count]) => (
+              <div key={dir || 'root'} className="photos-section">
+                <div className="photos-section-head">
+                  <span className="photos-section-name">{dir === '' ? '根目录' : dir}</span>
+                  <span className="photos-section-count">{count}</span>
+                </div>
+                <div className="photos-grid" style={columns}>
+                  {visible.filter((photo) => photo.dir === dir).map(renderPhoto)}
+                </div>
+              </div>
+            ));
+          }
+          return (
+            <div className="photos-grid" style={columns}>
+              {visible.map(renderPhoto)}
+            </div>
+          );
+        })()
       )}
 
       <div className="photos-status">
