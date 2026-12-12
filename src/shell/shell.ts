@@ -261,6 +261,7 @@ export class Shell implements WindowHost {
         }
       }
       this.patch({ apps, icons });
+      await this.pruneDock(apps);
 
       const settings = this.kernel.settings;
       for (const [appId, rect] of Object.entries(settings.windows)) this.saved.set(appId, rect);

@@ -280,6 +280,30 @@ export async function installImages(
 
   let installed = false;
   let recordChanged = false;
+
+  // Apps that used to ship but were removed from the index must go away, so an
+  // old profile cannot keep a retired image (and its Dock pin) forever.
+  const shipped = new Set(index.images.map((image) => image.id));
+  for (const id of Object.keys(record)) {
+    if (shipped.has(id)) continue;
+    if (id !== 'agent') continue; // only retired built-ins we know about
+    try {
+      const removeTree = async (target: string): Promise<void> => {
+        const stat = await vfs.stat(null, target);
+        if (stat.type === 'dir') {
+          for (const entry of await vfs.readdir(null, target)) await removeTree(`${target}/${entry.name}`);
+          await vfs.rmdir(null, target);
+        } else {
+          await vfs.unlink(null, target);
+        }
+      };
+      if (await vfs.exists(`/apps/${id}`)) await removeTree(`/apps/${id}`);
+    } catch {
+      // Best effort; the record entry still goes away.
+    }
+    delete record[id];
+    recordChanged = true;
+  }
   for (const image of index.images) {
     if (!isRecord(image) || typeof image.id !== 'string' || typeof image.hash !== 'string') continue;
     if (skip.has(image.id)) {
