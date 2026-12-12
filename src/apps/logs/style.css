@@ -2,8 +2,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #151517;
-  color: #e6e6e8;
+  background: #fbfbfd;
+  color: #1d1d1f;
   font-size: 11px;
 }
 
@@ -12,7 +12,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 .logs-title {
@@ -22,9 +22,9 @@
 
 .logs-select {
   margin-left: auto;
-  background: #242427;
+  background: #ffffff;
   color: inherit;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 6px;
   font-size: 11px;
   padding: 2px 6px;
@@ -45,7 +45,7 @@
   grid-template-columns: 68px 132px 44px 1fr;
   gap: 8px;
   padding: 3px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .logs-row:hover {
@@ -57,7 +57,7 @@
 }
 
 .logs-type {
-  color: #64d2ff;
+  color: #0a6fd6;
 }
 
 .logs-pid {
@@ -79,7 +79,7 @@
 
 .logs-foot {
   padding: 6px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
   opacity: 0.55;
 }
 
@@ -146,4 +146,41 @@
 
 :root[data-theme='dark'] .logs-row:hover {
   background: rgba(255, 255, 255, 0.07);
+}
+
+/* Dark theme keeps the classic console look. */
+:root[data-theme='dark'] .logs {
+  background: #151517;
+  color: #e6e6e8;
+}
+
+:root[data-theme='dark'] .logs-head {
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-theme='dark'] .logs-select {
+  background: #242427;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+:root[data-theme='dark'] .logs-row {
+  border-bottom-color: rgba(255, 255, 255, 0.04);
+}
+
+:root[data-theme='dark'] .logs-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme='dark'] .logs-type {
+  color: #64d2ff;
+}
+
+:root[data-theme='dark'] .logs-type.kind-sys { color: #64d2ff; }
+:root[data-theme='dark'] .logs-type.kind-proc { color: #4cd964; }
+:root[data-theme='dark'] .logs-type.kind-irq { color: #8e8e93; }
+:root[data-theme='dark'] .logs-type.kind-notify { color: #ffd60a; }
+:root[data-theme='dark'] .logs-type.kind-disk { color: #bf5af2; }
+
+:root[data-theme='dark'] .logs-foot {
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
