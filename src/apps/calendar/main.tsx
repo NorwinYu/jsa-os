@@ -28,6 +28,8 @@ function App() {
   const [events, setEvents] = useState<Record<string, string[]>>({});
   const [reminders, setReminders] = useState<{ text: string; at: number }[]>([]);
   const [draft, setDraft] = useState('');
+  const [time, setTime] = useState('');
+  const [remind, setRemind] = useState(true);
   const [notice, setNotice] = useState('');
   const [mode, setMode] = useState<'month' | 'week'>('month');
 
@@ -78,12 +80,27 @@ function App() {
     void sys.fs.writeText(EVENTS_FILE, JSON.stringify(next, null, 2)).catch(() => {});
   };
 
-  const addEvent = (): void => {
+  const addEvent = async (): Promise<void> => {
     const text = draft.trim();
     if (text === '') return;
     const key = dateKey(selected);
-    persist({ ...events, [key]: [...(events[key] ?? []), text] });
+    const label = time === '' ? text : `${time} ${text}`;
+    const next = [...(events[key] ?? []), label].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+    persist({ ...events, [key]: next });
     setDraft('');
+    if (remind && time !== '') {
+      const at = new Date(`${key}T${time}:00`).getTime();
+      if (Number.isFinite(at) && at > Date.now()) {
+        try {
+          const raw = JSON.parse(await sys.fs.readText('/home/.reminders.json')) as { id: number; text: string; at: number; done: boolean }[];
+          const list = Array.isArray(raw) ? raw : [];
+          list.push({ id: Date.now(), text: `${key} ${label}`, at, done: false });
+          await sys.fs.writeText('/home/.reminders.json', JSON.stringify(list, null, 2));
+        } catch {
+          await sys.fs.writeText('/home/.reminders.json', JSON.stringify([{ id: Date.now(), text: `${key} ${label}`, at, done: false }], null, 2)).catch(() => undefined);
+        }
+      }
+    }
   };
 
   const removeEvent = (index: number): void => {
@@ -333,11 +350,22 @@ function App() {
               if (event.nativeEvent.isComposing) return;
               if (event.key === 'Enter') {
                 event.preventDefault();
-                addEvent();
+                void addEvent();
               }
             }}
           />
-          <button type="button" className="cal-event-button" onClick={addEvent}>
+          <input
+            className="cal-time"
+            type="time"
+            value={time}
+            aria-label={t('cal.time')}
+            onChange={(event) => setTime(event.target.value)}
+          />
+          <label className="cal-remind" title={t('cal.remindHint')}>
+            <input type="checkbox" checked={remind} onChange={(event) => setRemind(event.target.checked)} />
+            {t('cal.remind')}
+          </label>
+          <button type="button" className="cal-event-button" onClick={() => void addEvent()}>
             {t('cal.add')}
           </button>
         </div>
