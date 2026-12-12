@@ -144,7 +144,7 @@ function App(): React.ReactElement {
   };
 
   useEffect(() => {
-    void navigate('jsa://start');
+    void navigate(sys.args[0] ?? 'jsa://start');
   }, []);
 
   const back = (): void => {

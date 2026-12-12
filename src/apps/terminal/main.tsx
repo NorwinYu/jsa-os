@@ -146,11 +146,14 @@ const HELP = [
   'unset NAME          删除环境变量',
   'alias 名=命令       设置别名，alias 列出全部',
   'unalias 名          删除别名',
+  'stat <路径>         显示文件类型/大小/修改时间',
+  'browser [url]       用浏览器打开地址（默认起始页）',
   'df                  显示磁盘用量',
   'run <应用 id>       在终端内启动控制台应用（如 run pi-console）',
   'date                显示当前时间',
   'whoami              显示当前进程',
   'ps                  列出进程（PID/应用/状态/调用数/文件/运行时长）',
+  'curl [-o 文件] <url>  用内核网络抓取 URL，-o 保存到磁盘',
   'top                 按系统调用次数排序列出进程并汇总',
   'kill <pid>          结束进程',
   'clear               清屏',
@@ -187,6 +190,8 @@ const HELP_EN = [
   'unset NAME          remove an environment variable',
   'alias name=command  define an alias; alias lists them',
   'unalias name        remove an alias',
+  'stat <path>         show type, size and modification time',
+  'browser [url]       open the address in the browser (start page by default)',
   'df                  show disk usage',
   'run <app id>        start a console app inside this terminal (e.g. run pi-console)',
   'date                show the current time',
@@ -911,6 +916,39 @@ function App() {
         setAliases(next);
         writeRc(envRef.current, next);
         return '';
+      }
+      case 'curl': {
+        const raw = args.filter((arg) => !arg.startsWith('-'));
+        const url = raw[0];
+        if (!url) throw new Error(tf('用法：curl <url>（-o <文件> 保存到磁盘）'));
+        const outIndex = args.indexOf('-o');
+        const outFile = outIndex >= 0 ? args[outIndex + 1] : undefined;
+        const methodIndex = args.indexOf('-X');
+        const method = methodIndex >= 0 ? (args[methodIndex + 1] ?? 'GET').toUpperCase() : 'GET';
+        const dataIndex = args.indexOf('-d');
+        const data = dataIndex >= 0 ? args[dataIndex + 1] : undefined;
+        const response = await sys.net.fetch({ url, method, body: data, timeoutMs: 15000 });
+        if (outFile) {
+          await sys.fs.writeText(absolute(outFile), response.body);
+          return `${response.status} · ${new TextEncoder().encode(response.body).length} B → ${absolute(outFile)}`;
+        }
+        const lines = response.body.split('\n').slice(0, 40);
+        print(`HTTP ${response.status} · ${response.body.length} B`);
+        for (const line of lines) print(line);
+        if (response.body.split('\n').length > 40) print('…（输出已截断，用 -o 保存完整内容）');
+        return '';
+      }
+      case 'stat': {
+        if (!args[0]) throw new Error(tf('用法：stat <路径>'));
+        const path = absolute(args[0]);
+        const info = await sys.fs.stat(path);
+        const when = new Date(info.mtime).toLocaleString('zh-CN', { hour12: false });
+        return `${path}\n类型 ${info.type} · 大小 ${info.size} B · 修改 ${when}`;
+      }
+      case 'browser': {
+        const url = args[0] ?? 'jsa://start';
+        const pid = await sys.proc.spawn('browser', [url]);
+        return `浏览器已启动（pid ${pid}）：${url}`;
       }
       case 'df': {
         const stat = await sys.fs.statfs();
