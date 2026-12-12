@@ -30,6 +30,8 @@ function App(): React.ReactElement {
   const [text, setText] = useState('');
   const [minutes, setMinutes] = useState<string>('1');
   const [custom, setCustom] = useState<string>('');
+  const [query, setQuery] = useState('');
+  const [sortKey, setSortKey] = useState<'time' | 'name'>('time');
   const timers = useRef<number[]>([]);
 
   // The shell fires due reminders (even with this window closed), so the app only
@@ -122,13 +124,32 @@ function App(): React.ReactElement {
         </button>
       </header>
 
+      <div className="rm-tools">
+        <input
+          className="rm-search"
+          value={query}
+          placeholder={t('rm.search')}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <button
+          type="button"
+          className="rm-sort"
+          onClick={() => setSortKey((key) => (key === 'time' ? 'name' : 'time'))}
+          title={t('rm.sortHint')}
+        >
+          {sortKey === 'time' ? t('rm.sortTime') : t('rm.sortName')}
+        </button>
+        <span className="rm-count">{t('rm.count').replace('{n}', String(items.filter((item) => !item.done).length))}</span>
+      </div>
+
       <div className="rm-list">
         {items.filter((item) => !item.done).length === 0 && items.length === 0 ? (
           <div className="rm-empty">{t('rm.empty')}</div>
         ) : null}
         {items
           .filter((item) => !item.done)
-          .sort((a, b) => a.at - b.at)
+          .filter((item) => query.trim() === '' || item.text.toLowerCase().includes(query.trim().toLowerCase()))
+          .sort((a, b) => (sortKey === 'time' ? a.at - b.at : a.text.localeCompare(b.text, 'zh-Hans-CN')))
           .map((item) => {
             const overdue = item.at < Date.now();
             const delta = Math.round((item.at - Date.now()) / 60_000);
