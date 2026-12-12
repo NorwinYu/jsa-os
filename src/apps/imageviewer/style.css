@@ -143,3 +143,17 @@ body,
 :root[data-theme='dark'] .pv-viewport { background: #141416; }
 :root[data-theme='dark'] .pv-status { background: #2c2c2e; color: #8e8e93; border-top-color: rgba(255, 255, 255, 0.08); }
 :root[data-theme='dark'] .pv-zoom { color: #8e8e93; }
+
+/* Drag to pan, wheel to zoom */
+.pv-viewport {
+  cursor: grab;
+}
+
+.pv-viewport:active {
+  cursor: grabbing;
+}
+
+.pv-image {
+  pointer-events: none;
+  user-select: none;
+}

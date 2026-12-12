@@ -19,6 +19,8 @@ function App() {
   const [turn, setTurn] = useState(0);
   const [flip, setFlip] = useState(false);
   const [note, setNote] = useState('');
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const panDrag = useRef<{ x: number; y: number; startX: number; startY: number } | null>(null);
 
   const areaRef = useRef<HTMLDivElement>(null);
   const urlRef = useRef<string | null>(null);
@@ -161,13 +163,27 @@ function App() {
 
   const showFit = (): void => {
     setFit(true);
+    setPan({ x: 0, y: 0 });
     applyFit(size.width, size.height);
   };
 
   const actualSize = (): void => {
     setFit(false);
+    setPan({ x: 0, y: 0 });
     setZoom(1);
   };
+
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!area) return;
+    const onWheel = (event: WheelEvent): void => {
+      if (!url) return;
+      event.preventDefault();
+      zoomBy(event.deltaY < 0 ? 1.1 : 0.9);
+    };
+    area.addEventListener('wheel', onWheel, { passive: false });
+    return () => area.removeEventListener('wheel', onWheel);
+  }, [url]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -252,7 +268,31 @@ function App() {
         <span className="pv-zoom">{Math.round(zoom * 100)}%</span>
       </div>
 
-      <div className="pv-viewport" ref={areaRef}>
+      <div
+        className="pv-viewport"
+        ref={areaRef}
+        onPointerDown={(event) => {
+          if (!url || event.button !== 0) return;
+          panDrag.current = { x: pan.x, y: pan.y, startX: event.clientX, startY: event.clientY };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const drag = panDrag.current;
+          if (!drag) return;
+          setPan({ x: drag.x + event.clientX - drag.startX, y: drag.y + event.clientY - drag.startY });
+        }}
+        onPointerUp={(event) => {
+          panDrag.current = null;
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
+        onDoubleClick={() => {
+          if (!url) return;
+          if (fit) actualSize();
+          else showFit();
+        }}
+      >
         {url ? (
           <div
             className="pv-frame"
@@ -275,7 +315,7 @@ function App() {
                   ? {
                       width: size.width * zoom,
                       height: size.height * zoom,
-                      transform: `translate(-50%, -50%) rotate(${turn * 90}deg) scaleX(${flip ? -1 : 1})`,
+                      transform: `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px)) rotate(${turn * 90}deg) scaleX(${flip ? -1 : 1})`,
                     }
                   : undefined
               }
