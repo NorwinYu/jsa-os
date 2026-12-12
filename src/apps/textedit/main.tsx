@@ -130,6 +130,21 @@ function App() {
     });
   };
 
+  /** The editor keeps a read descriptor open while the file is loaded, like a real editor. */
+  const fdRef = useRef<{ path: string; fd: number } | null>(null);
+
+  const releaseHandle = async (): Promise<void> => {
+    const handle = fdRef.current;
+    fdRef.current = null;
+    if (handle) await sys.fs.close(handle.fd).catch(() => undefined);
+  };
+
+  const holdHandle = async (target: string): Promise<void> => {
+    await releaseHandle();
+    const fd = await sys.fs.open(target, 'r');
+    fdRef.current = { path: target, fd };
+  };
+
   const load = async (target: string): Promise<void> => {
     try {
       const stat = await sys.fs.stat(target);
@@ -141,7 +156,13 @@ function App() {
         await sys.dialog.message({ title: t('te.fileTooLarge'), message: t('te.fileTooLargeOpen'), kind: 'warning' });
         return;
       }
-      const text = await sys.fs.readText(target);
+      await holdHandle(target);
+      const handle = fdRef.current;
+      const bytes =
+        stat.size > 0 && handle
+          ? await sys.fs.read(handle.fd, stat.size, 0)
+          : new Uint8Array();
+      const text = new TextDecoder().decode(bytes);
       setValue(text);
       setCurrent(target);
       setDirty(false);
@@ -153,6 +174,12 @@ function App() {
   };
 
   useEffect(() => {
+    return () => {
+      void releaseHandle();
+    };
+  }, []);
+
+  useEffect(() => {
     const initial = sys.args[0];
     if (initial) void load(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -161,6 +188,7 @@ function App() {
   const saveTo = async (target: string): Promise<boolean> => {
     try {
       await sys.fs.writeText(target, valueRef.current);
+      await holdHandle(target);
       setCurrent(target);
       setDirty(false);
       remember(target);

@@ -1012,6 +1012,8 @@ export class Kernel {
       call.startsWith('net.') ||
       call.startsWith('audio.') ||
       call.startsWith('dialog.') ||
+      call === 'proc.open' ||
+      call === 'proc.spawn' ||
       call === 'proc.exit' ||
       call === 'tty.write' ||
       call === 'tty.read';
