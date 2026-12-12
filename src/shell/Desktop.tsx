@@ -370,6 +370,14 @@ export function Desktop({ kernel, shell }: DesktopProps) {
     state.language === 'en' && manifest.nameEn ? manifest.nameEn : manifest.name;
   const appName = activeProc ? localizedName(activeProc.manifest) : null;
   const manifests = new Map(state.apps.map((app) => [app.id, app]));
+  const bucketOf = (at: number): 'today' | 'yesterday' | 'earlier' => {
+    const date = new Date(at);
+    const today = new Date();
+    const startOf = (value: Date): number =>
+      new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+    const offset = Math.round((startOf(today) - startOf(date)) / 86_400_000);
+    return offset <= 0 ? 'today' : offset === 1 ? 'yesterday' : 'earlier';
+  };
 
   return (
     <>
@@ -775,8 +783,16 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                   {notes.length === 0 ? (
                     <div className="notify-empty">{tr(state.language, 'notify.empty')}</div>
                   ) : (
-                    Array.from(new Set(notes.map((note) => note.appId))).map((appId) => {
-                      const group = notes.filter((note) => note.appId === appId);
+                    [{ id: 'today', label: tr(state.language, 'notify.today') },
+                      { id: 'yesterday', label: tr(state.language, 'notify.yesterday') },
+                      { id: 'earlier', label: tr(state.language, 'notify.earlier') }].map((bucket) => {
+                      const bucketNotes = notes.filter((note) => bucketOf(note.at) === bucket.id);
+                      if (bucketNotes.length === 0) return null;
+                      return (
+                        <div key={bucket.id} className="notify-bucket">
+                          <div className="notify-bucket-title">{bucket.label}</div>
+                          {Array.from(new Set(bucketNotes.map((note) => note.appId))).map((appId) => {
+                      const group = bucketNotes.filter((note) => note.appId === appId);
                       const app = state.apps.find((item) => item.id === appId);
                       const label = app
                         ? state.language === 'en' && app.nameEn
@@ -904,6 +920,9 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                                   </button>
                                 </div>
                               ))}
+                        </div>
+                      );
+                          })}
                         </div>
                       );
                     })
