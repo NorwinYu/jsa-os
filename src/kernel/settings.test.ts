@@ -55,7 +55,8 @@ describe('parseSettings', () => {
 
     expect(settings.dock).toEqual(DEFAULT_SETTINGS.dock);
     expect(Object.keys(settings.windows)).toEqual(['files']);
-    expect(settings.inspectorVisible).toBe(true);
+    expect(settings.inspectorVisible).toBe(false);
+    expect(parseSettings(JSON.stringify({ version: 1, inspectorVisible: true })).inspectorVisible).toBe(true);
   });
 
   it('reads a wallpaper path and drops invalid values', () => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { BusEvent } from '../shared/bus';
 import type { Bus } from '../shared/bus';
 import type { Shell } from './shell';
+import type { Kernel } from '../kernel/kernel';
 import { tr, type Language } from '../shared/i18n';
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -16,6 +17,7 @@ function formatClock(date: Date, language: Language): string {
 }
 
 export interface MenubarProps {
+  kernel: Kernel;
   bus: Bus;
   shell: Shell;
   appName: string | null;
@@ -35,6 +37,7 @@ export interface MenubarProps {
 }
 
 export function Menubar({
+  kernel,
   bus,
   shell,
   appName,
@@ -54,6 +57,64 @@ export function Menubar({
 }: MenubarProps) {
   const [now, setNow] = useState(() => new Date());
   const [menuOpen, setMenuOpen] = useState(false);
+  const [appMenu, setAppMenu] = useState<string | null>(null);
+
+  const activePid = shell.wm.activePid;
+  const run = (action: () => void): void => {
+    setAppMenu(null);
+    action();
+  };
+
+  const MENUS: { id: string; label: string; items: { label: string; action: () => void; disabled?: boolean }[] }[] = [
+    {
+      id: 'file',
+      label: tr(language, 'menu.file'),
+      items: [
+        {
+          label: tr(language, 'menu.closeWindow'),
+          action: () => {
+            if (activePid !== null) kernel.requestClose(activePid);
+          },
+          disabled: activePid === null,
+        },
+        {
+          label: tr(language, 'menu.launchpad'),
+          action: () => shell.openLaunchpad(),
+        },
+      ],
+    },
+    {
+      id: 'view',
+      label: tr(language, 'menu.view'),
+      items: [
+        { label: fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen'), action: () => void shell.toggleFullscreen() },
+        { label: inspectorVisible ? tr(language, 'menu.hideInspector') : tr(language, 'menu.showInspector'), action: () => shell.toggleInspector() },
+        { label: tr(language, 'menu.switchDesktop'), action: () => onSwitchDesktop() },
+      ],
+    },
+    {
+      id: 'window',
+      label: tr(language, 'menu.window'),
+      items: [
+        {
+          label: tr(language, 'menu.minimize'),
+          action: () => {
+            if (activePid !== null) shell.wm.minimize(activePid);
+          },
+          disabled: activePid === null,
+        },
+        { label: tr(language, 'menu.overview'), action: () => onOverview() },
+      ],
+    },
+    {
+      id: 'help',
+      label: tr(language, 'menu.help'),
+      items: [
+        { label: tr(language, 'menubar.about'), action: () => shell.showAbout() },
+        { label: tr(language, 'menu.shortcuts'), action: () => shell.launch('settings') },
+      ],
+    },
+  ];
 
   useEffect(() => {
     const off = bus.subscribe((event: BusEvent) => {
@@ -79,24 +140,52 @@ export function Menubar({
           </svg>
         </button>
         <span className="menubar-app">{appName ?? '桌面'}</span>
+        <div className="menubar-menus">
+          {MENUS.map((menu) => (
+            <div key={menu.id} className="menubar-menu-wrap">
+              <button
+                type="button"
+                className={`menubar-menu-item${appMenu === menu.id ? ' is-open' : ''}`}
+                onClick={() => setAppMenu((current) => (current === menu.id ? null : menu.id))}
+              >
+                {menu.label}
+              </button>
+              {appMenu === menu.id ? (
+                <div className="menu menubar-menu-popup" onPointerLeave={() => setAppMenu(null)}>
+                  {menu.items.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      className="menu-item"
+                      disabled={item.disabled}
+                      onClick={() => run(item.action)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="menubar-right">
         <button
           type="button"
-          className={`menubar-button${inspectorVisible ? ' is-on' : ''}`}
+          className={`menubar-icon${inspectorVisible ? ' is-on' : ''}`}
           title={tr(language, 'menubar.inspectorTitle')}
           onClick={() => shell.toggleInspector()}
         >
-          {tr(language, 'menubar.inspector')}
+          ▣
         </button>
         <button
           type="button"
-          className={`menubar-button${fullscreen ? ' is-on' : ''}`}
+          className={`menubar-icon${fullscreen ? ' is-on' : ''}`}
           title={fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
           onClick={() => void shell.toggleFullscreen()}
         >
-          {fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
+          ⛶
         </button>
         <button type="button" className="menubar-icon" onClick={onOverview} title={tr(language, 'overview.title')}>
           ▦

@@ -50,27 +50,14 @@ body {
 #computer {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 32px;
-  overflow: auto;
-}
-
-#bezel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px 12px 0;
-  border-radius: 18px;
-  background: #0b0b0c;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  position: relative;
+  overflow: hidden;
 }
 
 #screen {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  border-radius: 6px;
   background: #c8d2e0;
   outline: none;
 }
@@ -80,28 +67,9 @@ body {
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.35), transparent 55%),
-    linear-gradient(160deg, #9db0d0 0%, #5d719c 45%, #2c3a5c 100%);
-}
-
-#chin {
-  width: 100%;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #8e8e93;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  background: linear-gradient(#f4f4f6, #dcdcdf);
-  border-radius: 0 0 6px 6px;
-}
-
-#stand {
-  width: 160px;
-  height: 64px;
-  background: linear-gradient(#cfcfd4, #8e8e93);
-  clip-path: polygon(39% 0, 61% 0, 73% 100%, 27% 100%);
+    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.28), transparent 55%),
+    radial-gradient(90% 70% at 85% 15%, rgba(120, 170, 255, 0.35), transparent 60%),
+    linear-gradient(160deg, #7f93bd 0%, #4c5f8c 45%, #1f2b47 100%);
 }
 
 /* ---- windows ---------------------------------------------------------- */
@@ -1147,15 +1115,6 @@ body {
 
 /* ---- dark theme ------------------------------------------------------- */
 
-html[data-theme='dark'] #bezel {
-  background: #050506;
-}
-
-html[data-theme='dark'] #chin {
-  background: linear-gradient(#2c2c2e, #1c1c1e);
-  color: #8e8e93;
-}
-
 html[data-theme='dark'] #wallpaper {
   background:
     radial-gradient(120% 90% at 15% 0%, rgba(120, 140, 190, 0.22), transparent 55%),
@@ -2185,4 +2144,52 @@ html[data-theme='dark'] .fd-replace {
 
 .dock-launchpad {
   background: rgba(255, 255, 255, 0.55);
+}
+
+/* Menubar: app menus on the left, quiet status icons on the right. */
+.menubar-left {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.menubar-app {
+  font-weight: 700;
+  padding: 0 8px 0 4px;
+  white-space: nowrap;
+}
+
+.menubar-menus {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.menubar-menu-wrap {
+  position: relative;
+}
+
+.menubar-menu-item {
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  padding: 2px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.menubar-menu-item:hover,
+.menubar-menu-item.is-open {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.menubar-menu-popup {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  z-index: 10000;
+  min-width: 168px;
 }

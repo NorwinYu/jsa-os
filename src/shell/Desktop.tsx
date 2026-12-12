@@ -134,7 +134,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
         return next;
       });
       if (!kernel.settings.mutedApps.includes(note.appId)) {
-        setToastIds((previous) => [note.id, ...previous].slice(0, 3));
+        setToastIds((previous) => [note.id, ...previous].slice(0, 2));
       }
       setUnread((value) => value + 1);
       window.setTimeout(() => {
@@ -243,37 +243,16 @@ export function Desktop({ kernel, shell }: DesktopProps) {
 
   const computerRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
-  const [screenSize, setScreenSize] = useState({ width: 1024, height: 640 });
 
   // Boot the kernel once the shell exists, so the boot screen can show the steps.
   useEffect(() => {
     void shell.boot();
   }, [shell]);
 
-  // Fit a 16:10 screen into the free space, never below 800x500.
-  useLayoutEffect(() => {
-    const el = computerRef.current;
-    if (!el) return;
-    const measure = (): void => {
-      // Reserve the page padding, the bezel padding, the chin and the stand so
-      // the whole computer fits without scrolling.
-      const availWidth = el.clientWidth - 64 - 24;
-      const availHeight = el.clientHeight - 64 - 12 - 44 - 64;
-      const scale = Math.min(availWidth / 16, availHeight / 10);
-      const width = Math.max(800, Math.floor(scale * 16));
-      const height = Math.round((width * 10) / 16);
-      setScreenSize((previous) => (previous.width === width ? previous : { width, height }));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
+  // The desktop fills the whole viewport like a real display.
   useEffect(() => {
     shell.attachScreen(screenRef.current);
-    shell.setScreen(screenSize);
-  }, [shell, screenSize]);
+  }, [shell]);
 
   // In fullscreen the screen element fills the viewport, so the window manager
   // must follow its real size rather than the computed 16:10 box.
@@ -344,12 +323,10 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   return (
     <>
       <div id="computer" ref={computerRef}>
-        <div id="bezel">
-          <div
-            id="screen"
-            ref={screenRef}
-            tabIndex={-1}
-            style={{ width: screenSize.width, height: screenSize.height }}
+        <div
+          id="screen"
+          ref={screenRef}
+          tabIndex={-1}
             onPointerDown={pointer('down')}
             onPointerUp={pointer('up')}
             onPointerMove={pointer('move')}
@@ -811,6 +788,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
         <Dock kernel={kernel} shell={shell} apps={dockApps} icons={state.icons} running={running} language={state.language} />
 
             <Menubar
+              kernel={kernel}
               bus={kernel.bus}
               shell={shell}
               language={state.language}
@@ -868,9 +846,6 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               onReinstall={() => void shell.requestReinstall()}
             />
           </div>
-          <div id="chin">JS Anything</div>
-          <div id="stand" />
-        </div>
       </div>
 
       {!state.fullscreen && state.inspectorVisible ? (
