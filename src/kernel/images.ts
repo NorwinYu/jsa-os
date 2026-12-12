@@ -289,12 +289,38 @@ export async function installImages(
       }
       continue;
     }
-    if (record[image.id] === image.hash) continue;
+    if (record[image.id] === image.hash) {
+      // Trust the hash, but repair installs damaged by an interrupted build.
+      let intact = false;
+      try {
+        const raw = new TextDecoder().decode(await vfs.readFile(`/apps/${image.id}/manifest.json`));
+        const icon = new TextDecoder().decode(await vfs.readFile(`/apps/${image.id}/icon.svg`));
+        intact = validateManifest(JSON.parse(raw) as unknown).id === image.id && icon.trimStart().startsWith('<svg');
+      } catch {
+        intact = false;
+      }
+      if (intact) continue;
+      delete record[image.id];
+    }
+
+    // A dev server may answer unknown paths with index.html; never install that as a manifest.
+    let manifest: Manifest;
+    // Cache-bust: a dev server may have cached an HTML fallback for an earlier 404.
+    const version = `?v=${encodeURIComponent(image.hash)}`;
+    try {
+      const manifestResponse = await fetcher(`${baseUrl}/${image.id}/manifest.json${version}`);
+      if (!manifestResponse.ok) continue;
+      manifest = validateManifest((await manifestResponse.json()) as unknown);
+      if (manifest.id !== image.id) continue;
+    } catch {
+      continue;
+    }
 
     const dir = `/apps/${image.id}`;
     if (!(await vfs.exists(dir))) await vfs.mkdir(null, dir);
-    for (const file of ['manifest.json', 'main.js', 'style.css', 'icon.svg']) {
-      const response = await fetcher(`${baseUrl}/${image.id}/${file}`);
+    await vfs.writeFile(`${dir}/manifest.json`, new TextEncoder().encode(JSON.stringify(manifest, null, 2)));
+    for (const file of ['main.js', 'style.css', 'icon.svg']) {
+      const response = await fetcher(`${baseUrl}/${image.id}/${file}${version}`);
       if (!response.ok) continue;
       await vfs.writeFile(`${dir}/${file}`, new Uint8Array(await response.arrayBuffer()));
     }

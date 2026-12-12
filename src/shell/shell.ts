@@ -40,6 +40,7 @@ export interface ShellState {
   fullscreen: boolean;
   locked: boolean;
   spotlightOpen: boolean;
+  launchpadOpen: boolean;
   language: Language;
   pin: string | null;
   wallpaper: string | null;
@@ -93,6 +94,7 @@ export class Shell implements WindowHost {
     fullscreen: false,
     locked: true,
     spotlightOpen: false,
+    launchpadOpen: false,
     users: [],
     dnd: false,
     dndScheduled: false,
@@ -217,6 +219,16 @@ export class Shell implements WindowHost {
   }
 
   /** Re-read installed images and their icons (called after an app is installed). */
+  /** Drop dock pins for apps that are no longer installed. */
+  private async pruneDock(apps: { id: string }[]): Promise<void> {
+    const ids = new Set(apps.map((app) => app.id));
+    const dock = this.kernel.settings.dock;
+    const next = dock.filter((id) => ids.has(id));
+    if (next.length === dock.length) return;
+    this.kernel.updateSettings({ dock: next });
+    await this.kernel.flushSettings().catch(() => undefined);
+  }
+
   private async refreshApps(): Promise<void> {
     try {
       const apps = await this.kernel.images.list();
@@ -229,6 +241,7 @@ export class Shell implements WindowHost {
         }
       }
       this.patch({ apps, icons });
+      await this.pruneDock(apps);
     } catch (err) {
       console.error('failed to refresh apps', err);
     }
@@ -537,6 +550,10 @@ export class Shell implements WindowHost {
 
   openSpotlight(): void {
     this.patch({ spotlightOpen: !this.state.spotlightOpen });
+  }
+
+  openLaunchpad(): void {
+    this.patch({ launchpadOpen: !this.state.launchpadOpen });
   }
 
   async toggleFullscreen(): Promise<void> {

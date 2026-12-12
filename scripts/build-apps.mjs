@@ -7,13 +7,18 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const appsDir = path.join(root, 'src/apps');
+/** Sources kept for reuse (models, tools) but not shipped as an app. */
+const EXCLUDED_APPS = new Set(['agent']);
 const outDir = path.join(root, 'public/images');
 const FILES = ['manifest.json', 'main.js', 'style.css', 'icon.svg'];
 
 await rm(outDir, { recursive: true, force: true });
 
 const entries = await readdir(appsDir, { withFileTypes: true });
-const ids = entries.filter((e) => e.isDirectory()).map((e) => e.name).sort();
+const ids = entries
+  .filter((e) => e.isDirectory() && !EXCLUDED_APPS.has(e.name))
+  .map((e) => e.name)
+  .sort();
 const images = [];
 const storeDir = path.join(root, 'store-apps');
 const keyPath = path.join(root, 'scripts/.store-key.json');

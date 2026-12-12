@@ -5,6 +5,7 @@ import { Dock } from './Dock';
 import { Inspector } from './Inspector';
 import { LockScreen } from './LockScreen';
 import { Spotlight } from './Spotlight';
+import { Launchpad } from './Launchpad';
 import { tr } from '../shared/i18n';
 import { Menubar } from './Menubar';
 import { MessageBox } from './dialogs/MessageBox';
@@ -647,6 +648,15 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                   })}
                 </div>
               </div>
+            ) : null}
+            {state.launchpadOpen ? (
+              <Launchpad
+                apps={state.apps}
+                icons={state.icons}
+                language={state.language}
+                onLaunch={(appId) => shell.launch(appId)}
+                onClose={() => shell.openLaunchpad()}
+              />
             ) : null}
             {state.spotlightOpen ? (
               <Spotlight

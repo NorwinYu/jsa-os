@@ -101,7 +101,7 @@ describe('Kernel with a disk', () => {
   beforeEach(async () => {
     host = new FakeHost();
     vi.stubGlobal('fetch', async (url: string) => {
-      const body = FILES[url];
+      const body = FILES[String(url).split('?')[0] as string];
       return body === undefined ? new Response('missing', { status: 404 }) : new Response(body, { status: 200 });
     });
     kernel = new Kernel({ disk: new MemoryDisk(512) });

@@ -213,7 +213,8 @@ describe('installImages', () => {
   };
 
   const fetcher = (async (input: URL | RequestInfo): Promise<Response> => {
-    const body = files[String(input)];
+    // Image URLs carry a ?v=<hash> cache-buster.
+    const body = files[String(input).split('?')[0] as string];
     return body === undefined ? new Response('missing', { status: 404 }) : new Response(body, { status: 200 });
   }) as typeof fetch;
 
@@ -229,14 +230,27 @@ describe('installImages', () => {
     expect(flushes).toBe(1);
   });
 
-  it('does nothing when the hashes match', async () => {
+  it('does nothing when the hashes match and the files are intact', async () => {
     const vfs = new FakeVfs();
     vfs.seed('/system/images.json', JSON.stringify({ hello: 'h1' }));
+    vfs.seed('/apps/hello/manifest.json', files['/images/hello/manifest.json'] as string);
+    vfs.seed('/apps/hello/main.js', 'export {}');
+    vfs.seed('/apps/hello/icon.svg', '<svg/>');
     const before = vfs.writes;
     const cache = { flush: async () => {} };
 
     expect(await installImages(cache, vfs as unknown as Vfs, '/images', fetcher)).toBe(false);
     expect(vfs.writes).toBe(before);
+  });
+
+  it('repairs an install whose files were replaced by an error page', async () => {
+    const vfs = new FakeVfs();
+    vfs.seed('/system/images.json', JSON.stringify({ hello: 'h1' }));
+    vfs.seed('/apps/hello/manifest.json', '<!doctype html><html></html>');
+    const cache = { flush: async () => {} };
+
+    expect(await installImages(cache, vfs as unknown as Vfs, '/images', fetcher)).toBe(true);
+    expect(vfs.files.get('/apps/hello/manifest.json')).toContain('"hello"');
   });
 
   it('skips the step when the index cannot be fetched', async () => {

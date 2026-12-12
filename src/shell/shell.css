@@ -2028,3 +2028,125 @@ html[data-theme='dark'] .fd-replace {
 .notify-snooze:hover {
   opacity: 1;
 }
+
+/* Launchpad: full-screen app browser */
+.launchpad {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: rgba(18, 22, 30, 0.55);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  animation: launchpad-in 160ms ease-out;
+}
+
+@keyframes launchpad-in {
+  from { opacity: 0; transform: scale(1.02); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.launchpad-inner {
+  width: min(1080px, 92%);
+  padding: 36px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: #f2f4f8;
+}
+
+.launchpad-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.launchpad-search {
+  flex: 1;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font-size: 14px;
+  padding: 0 12px;
+  outline: none;
+}
+
+.launchpad-search::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.launchpad-count {
+  font-size: 12px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.launchpad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 18px 12px;
+  align-content: start;
+  overflow: auto;
+  padding: 4px;
+}
+
+.launchpad-item {
+  border: none;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.launchpad-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.launchpad-icon,
+.launchpad-icon-placeholder {
+  width: 64px;
+  height: 64px;
+  border-radius: 15px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.launchpad-icon-placeholder {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.launchpad-name {
+  font-size: 12px;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.launchpad-empty {
+  padding: 60px 0;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.dock-glyph {
+  font-size: 20px;
+  line-height: 1;
+  color: #4b5563;
+}
+
+.dock-launchpad {
+  background: rgba(255, 255, 255, 0.55);
+}
