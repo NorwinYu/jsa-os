@@ -96,6 +96,14 @@ export function Desktop({ kernel, shell }: DesktopProps) {
 
   const [clearedNotes, setClearedNotes] = useState<{ list: typeof notes; until: number } | null>(null);
 
+  const scheduleToastDismiss = (id: number): void => {
+    const timer = window.setTimeout(() => {
+      toastTimers.current.delete(id);
+      setToasts((previous) => previous.filter((item) => item.id !== id));
+    }, 4500);
+    toastTimers.current.set(id, timer);
+  };
+
   useEffect(() => {
     if (!clearedNotes) return;
     const timer = window.setInterval(() => {
@@ -123,7 +131,16 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [deskMenu, setDeskMenu] = useState<{ x: number; y: number } | null>(null);
   const [iconMenu, setIconMenu] = useState<{ x: number; y: number; name: string } | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
-  const [toastIds, setToastIds] = useState<number[]>([]);
+  interface Toast {
+    id: number;
+    appId: string;
+    title: string;
+    body: string;
+    count: number;
+  }
+
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const toastTimers = useRef<Map<number, number>>(new Map());
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [switcher, setSwitcher] = useState<{ open: boolean; index: number; pids: number[] }>({
     open: false,
@@ -179,13 +196,19 @@ export function Desktop({ kernel, shell }: DesktopProps) {
         return next;
       });
       if (!kernel.settings.mutedApps.includes(note.appId)) {
-        setToastIds((previous) => [note.id, ...previous].slice(0, 2));
+        setToasts((previous) => {
+          const existing = previous.find((item) => item.appId === note.appId && item.title === note.title);
+          if (existing) {
+            const timer = toastTimers.current.get(existing.id);
+            if (timer !== undefined) window.clearTimeout(timer);
+            scheduleToastDismiss(existing.id);
+            return previous.map((item) => (item.id === existing.id ? { ...item, count: item.count + 1, body: note.body || item.body } : item));
+          }
+          scheduleToastDismiss(note.id);
+          return [{ id: note.id, appId: note.appId, title: note.title, body: note.body ?? '', count: 1 }, ...previous].slice(0, 2);
+        });
       }
       setUnread((value) => value + 1);
-      window.setTimeout(() => {
-        // Only hide the toast; the notification stays in the centre.
-        setToastIds((previous) => previous.filter((id) => id !== note.id));
-      }, 4500);
     });
     return () => {
       off();
@@ -539,10 +562,13 @@ export function Desktop({ kernel, shell }: DesktopProps) {
             </div>
 
             <div className="notify-layer">
-              {(state.dnd ? [] : notes.filter((note) => toastIds.includes(note.id))).map((note) => (
-                <div key={note.id} className="notify-toast">
-                  <div className="notify-title">{note.title}</div>
-                  {note.body ? <div className="notify-body">{note.body}</div> : null}
+              {(state.dnd ? [] : toasts).map((toast) => (
+                <div key={toast.id} className="notify-toast">
+                  <div className="notify-toast-head">
+                    <span className="notify-title">{toast.title}</span>
+                    {toast.count > 1 ? <span className="notify-toast-count">×{toast.count}</span> : null}
+                  </div>
+                  {toast.body ? <div className="notify-body">{toast.body}</div> : null}
                 </div>
               ))}
             </div>
@@ -932,7 +958,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                                           persistNotes(next);
                                           return next;
                                         });
-                                        setToastIds((previous) => previous.filter((id) => id !== note.id));
+                                        setToasts((previous) => previous.filter((item) => item.id !== note.id));
                                       })();
                                     }}
                                   >
@@ -948,7 +974,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                                         persistNotes(next);
                                         return next;
                                       });
-                                      setToastIds((previous) => previous.filter((id) => id !== note.id));
+                                      setToasts((previous) => previous.filter((item) => item.id !== note.id));
                                     }}
                                   >
                                     ×
