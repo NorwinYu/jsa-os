@@ -68,6 +68,7 @@ function App() {
   const [disk, setDisk] = useState<StatFs | null>(null);
   const [memory, setMemory] = useState<{ used: number; totalLimit: number; perProcessLimit: number } | null>(null);
   const [appCount, setAppCount] = useState(0);
+  const [permQuery, setPermQuery] = useState('');
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [pinDraft, setPinDraft] = useState('');
@@ -799,32 +800,60 @@ function App() {
       <section id="sec-permissions">
         <h2>{t('set.permissions')}</h2>
         <div className="muted">{t('set.permHint')}</div>
-        {apps.map((app) => {
-          const fsPaths = app.permissions?.fs ?? [];
-          const net = app.permissions?.net ?? [];
-          return (
-            <div key={`perm-${app.id}`} className="perm-row">
-              <span className="perm-app">{appName(app)}</span>
-              <span className="perm-values">
-                <span>
-                  {t('set.permFs')}: {fsPaths.length > 0 ? fsPaths.join(', ') : t('set.permNone')}
+        <div className="row">
+          <input
+            className="perm-search"
+            value={permQuery}
+            placeholder={t('set.permSearch')}
+            onChange={(event) => setPermQuery(event.target.value)}
+          />
+          <span className="muted">
+            {t('set.permCount').replace('{n}', String(
+              apps.filter((app) => {
+                const needle = permQuery.trim().toLowerCase();
+                if (needle === '') return true;
+                return `${app.id} ${app.name} ${app.nameEn ?? ''}`.toLowerCase().includes(needle);
+              }).length,
+            ))}
+          </span>
+        </div>
+        {apps
+          .filter((app) => {
+            const needle = permQuery.trim().toLowerCase();
+            if (needle === '') return true;
+            return `${app.id} ${app.name} ${app.nameEn ?? ''}`.toLowerCase().includes(needle);
+          })
+          .map((app) => {
+            const fsPaths = app.permissions?.fs ?? [];
+            const net = app.permissions?.net ?? [];
+            const risky = net.includes('*') || app.permissions?.system === true;
+            return (
+              <div key={`perm-${app.id}`} className="perm-row">
+                <span className="perm-app">
+                  {appName(app)}
+                  {risky ? <span className="perm-risk">!</span> : null}
                 </span>
-                <span>
-                  {t('set.permSpawn')}: {app.permissions?.spawn === true ? '✓' : '—'}
+                <span className="perm-values">
+                  {fsPaths.length > 0 ? (
+                    <span className="perm-chip" title={fsPaths.join(', ')}>
+                      {t('set.permFs')} {fsPaths.length}
+                    </span>
+                  ) : null}
+                  {net.length > 0 ? (
+                    <span className={`perm-chip${net.includes('*') ? ' is-strong' : ''}`} title={net.join(', ')}>
+                      {t('set.permNet')} {net.includes('*') ? '*' : net.length}
+                    </span>
+                  ) : null}
+                  {app.permissions?.spawn === true ? <span className="perm-chip">{t('set.permSpawn')}</span> : null}
+                  {app.permissions?.settings === true ? <span className="perm-chip">{t('set.permSettings')}</span> : null}
+                  {app.permissions?.system === true ? <span className="perm-chip is-strong">{t('set.permSystem')}</span> : null}
+                  {fsPaths.length === 0 && net.length === 0 && app.permissions?.spawn !== true && app.permissions?.settings !== true && app.permissions?.system !== true ? (
+                    <span className="perm-none">{t('set.permNone')}</span>
+                  ) : null}
                 </span>
-                <span>
-                  {t('set.permNet')}: {net.length > 0 ? net.join(', ') : t('set.permNone')}
-                </span>
-                <span>
-                  {t('set.permSettings')}: {app.permissions?.settings === true ? '✓' : '—'}
-                </span>
-                <span>
-                  {t('set.permSystem')}: {app.permissions?.system === true ? '✓' : '—'}
-                </span>
-              </span>
-            </div>
-          );
-        })}
+              </div>
+            );
+          })}
       </section>
 
       <section id="sec-startup">

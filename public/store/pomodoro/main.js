@@ -9513,6 +9513,8 @@ var ee = {
 	"set.permSettings": ["读写设置", "Settings"],
 	"set.permSystem": ["管理系统进程", "Manage system processes"],
 	"set.permNone": ["无", "none"],
+	"set.permSearch": ["搜索应用", "Search apps"],
+	"set.permCount": ["{n} 个应用", "{n} apps"],
 	"set.permHint": ["权限在应用清单（manifest）中声明，安装时生效。", "Permissions come from the app manifest and apply when installed."],
 	"set.startup": ["登录时自动打开", "Open at login"],
 	"set.startupHint": ["勾选的应用会在桌面加载完成后自动启动。", "Checked apps launch once the desktop is ready."],
