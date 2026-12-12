@@ -7,7 +7,7 @@ import { SysError } from '../shared/errors';
  */
 export class MemoryManager {
   readonly totalLimit = 512 * 1024 * 1024;
-  readonly perProcessLimit = 32 * 1024 * 1024;
+  perProcessLimit = 32 * 1024 * 1024;
 
   private readonly used = new Map<number, Map<string, number>>();
 

@@ -9090,6 +9090,10 @@ var ee = {
 		restore: (e) => _("images.restore", [e]),
 		list: () => _("images.list")
 	},
+	memory: {
+		get: () => _("memory.get", []),
+		setLimit: (e) => _("memory.setLimit", [e])
+	},
 	audio: {
 		tone: (e) => _("audio.tone", [e]),
 		stop: () => _("audio.stop", []),
@@ -9321,6 +9325,9 @@ var ee = {
 	"set.screen": ["屏幕", "Screen"],
 	"set.cores": ["宿主 CPU 线程", "Host CPU threads"],
 	"set.timezone": ["时区", "Time zone"],
+	"set.memory": ["虚拟内存", "Virtual memory"],
+	"set.memLimit": ["单进程内存上限", "Per-process memory limit"],
+	"set.memLimitHint": ["开发者选项：调低上限会让大窗口应用启动失败（ENOMEM），仅本次运行生效。", "Developer option: a lower limit makes big apps fail with ENOMEM. Applies to this run only."],
 	"set.storage": ["虚拟磁盘占用", "Virtual disk usage"],
 	"set.unknown": ["未知", "Unknown"],
 	"set.loading": ["读取中…", "Loading…"],

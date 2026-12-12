@@ -1,6 +1,6 @@
 {
   "id": "settings",
-  "name": "\u8bbe\u7f6e",
+  "name": "设置",
   "nameEn": "Settings",
   "version": "0.1.0",
   "window": {
@@ -23,6 +23,7 @@
       "*.deepseek.com",
       "api.openai.com",
       "*.openai.com"
-    ]
+    ],
+    "system": true
   }
 }

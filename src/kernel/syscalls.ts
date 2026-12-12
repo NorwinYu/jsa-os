@@ -338,6 +338,11 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     return kernel.getAppSettings();
   });
 
+  table.set('memory.get', async () => kernel.memoryReport());
+  table.set('memory.setLimit', async (proc, args) => {
+    if (proc.manifest.permissions?.system !== true) throw new SysError('EACCES', 'system permission required');
+    return kernel.setMemoryLimit(args[0]);
+  });
   table.set('audio.tone', async (proc, args) => kernel.audioTone(proc.pid, args[0]));
   table.set('audio.gain', async (proc, args) => kernel.audioGain(proc.pid, args[0]));
   table.set('audio.stop', async (proc) => kernel.audioStop(proc.pid));

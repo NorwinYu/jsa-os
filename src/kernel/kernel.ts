@@ -586,6 +586,24 @@ export class Kernel {
     return { gain };
   }
 
+  /** Developer knob: clamp the per-process quota while the system is running. */
+  memoryReport(): { used: number; totalLimit: number; perProcessLimit: number } {
+    return {
+      used: this.memory.total,
+      totalLimit: this.memory.totalLimit,
+      perProcessLimit: this.memory.perProcessLimit,
+    };
+  }
+
+  setMemoryLimit(raw: unknown): unknown {
+    const bytes = Number(raw);
+    if (!Number.isFinite(bytes) || bytes < 2 * 1024 * 1024 || bytes > 64 * 1024 * 1024) {
+      throw new SysError('EINVAL', 'limit must be 2–64 MiB');
+    }
+    this.memory.perProcessLimit = Math.round(bytes);
+    return this.memoryReport();
+  }
+
   audioStop(pid: number): unknown {
     const proc = this.procs.get(pid);
     if (!proc) throw new SysError('ENOENT', 'no such process');

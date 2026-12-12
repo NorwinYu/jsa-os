@@ -191,6 +191,13 @@ export const sys = {
     list: (): Promise<Manifest[]> => call<Manifest[]>('images.list'),
   },
 
+  memory: {
+    get: (): Promise<{ used: number; totalLimit: number; perProcessLimit: number }> =>
+      call('memory.get', []),
+    setLimit: (bytes: number): Promise<{ used: number; totalLimit: number; perProcessLimit: number }> =>
+      call('memory.setLimit', [bytes]),
+  },
+
   audio: {
     tone: (tone: {
       frequency: number;

@@ -62,6 +62,7 @@ function App() {
   const [activeSection, setActiveSection] = useState('about');
   const settingsRef = useRef<HTMLDivElement | null>(null);
   const [disk, setDisk] = useState<StatFs | null>(null);
+  const [memory, setMemory] = useState<{ used: number; totalLimit: number; perProcessLimit: number } | null>(null);
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [pinDraft, setPinDraft] = useState('');
@@ -112,6 +113,11 @@ function App() {
 
   useEffect(() => {
     void (async () => {
+      try {
+        setMemory(await sys.memory.get());
+      } catch {
+        // Memory report is optional; the section simply stays empty.
+      }
       try {
         setDisk(await sys.fs.statfs());
       } catch {
@@ -336,6 +342,31 @@ function App() {
           <span>{t('set.language')}</span>
           <span>{settings?.language === 'en' ? 'English' : '中文'}</span>
         </div>
+        <div className="row">
+          <span>{t('set.memory')}</span>
+          <span>{memory ? `${formatBytes(memory.used)} / ${formatBytes(memory.totalLimit)}` : '…'}</span>
+        </div>
+        <div className="row">
+          <span>{t('set.memLimit')}</span>
+          <span className="theme-group">
+            <input
+              type="range"
+              min={2}
+              max={64}
+              step={2}
+              value={memory ? Math.round(memory.perProcessLimit / 1024 / 1024) : 32}
+              onChange={(event) => {
+                const bytes = Number(event.target.value) * 1024 * 1024;
+                void sys.memory
+                  .setLimit(bytes)
+                  .then(setMemory)
+                  .catch(() => undefined);
+              }}
+            />
+            <b>{memory ? Math.round(memory.perProcessLimit / 1024 / 1024) : 32} MB</b>
+          </span>
+        </div>
+        <div className="row-hint">{t('set.memLimitHint')}</div>
       </section>
 
       <section id="sec-agent">
