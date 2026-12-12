@@ -28,6 +28,7 @@ export const DICT: Record<string, [string, string]> = {
   'lock.noPassword': ['无需密码 · 点击空白处或按回车', 'No password · click or press Enter'],
   'lock.pin': ['4 位 PIN', '4-digit PIN'],
   'lock.pinHint': ['输入 4 位 PIN 后按回车', 'Enter your 4-digit PIN and press Enter'],
+  'lock.cooldown': ['尝试次数过多，请 {n} 秒后再试', 'Too many attempts — try again in {n}s'],
   'lock.pinWrong': ['PIN 不正确', 'Wrong PIN'],
   'lock.user': ['JS Anything', 'JS Anything'],
   'ag.newSession': ['新会话', 'New session'],

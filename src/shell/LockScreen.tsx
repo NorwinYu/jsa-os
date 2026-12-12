@@ -25,12 +25,21 @@ export function LockScreen({ shell, wallpaper, pin, language, users, currentUser
   const [leaving, setLeaving] = useState(false);
   const [entry, setEntry] = useState('');
   const [error, setError] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
 
   const unlock = (): void => {
-    if (leaving) return;
+    if (leaving || Date.now() < lockedUntil) return;
     if (selectedPin !== null && entry !== selectedPin) {
+      const next = attempts + 1;
+      setAttempts(next);
       setError(true);
       setEntry('');
+      if (next >= 5) {
+        // Five wrong attempts: pause for 30 seconds before accepting input again.
+        setLockedUntil(Date.now() + 30_000);
+        setAttempts(0);
+      }
       window.setTimeout(() => setError(false), 900);
       return;
     }
@@ -46,6 +55,14 @@ export function LockScreen({ shell, wallpaper, pin, language, users, currentUser
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (lockedUntil === 0) return;
+    const timer = window.setInterval(() => {
+      if (Date.now() >= lockedUntil) setLockedUntil(0);
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [lockedUntil]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -117,6 +134,7 @@ export function LockScreen({ shell, wallpaper, pin, language, users, currentUser
             maxLength={4}
             placeholder={tr(language, 'lock.pin')}
             value={entry}
+            disabled={Date.now() < lockedUntil}
             onChange={(event) => setEntry(event.target.value.replace(/\D/g, '').slice(0, 4))}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -125,10 +143,16 @@ export function LockScreen({ shell, wallpaper, pin, language, users, currentUser
               }
             }}
           />
-          <button type="button" className="lock-unlock" onClick={() => unlock()}>
+          <button type="button" className="lock-unlock" disabled={Date.now() < lockedUntil} onClick={() => unlock()}>
             {tr(language, 'lock.unlock')}
           </button>
-          <div className="lock-hint">{error ? tr(language, 'lock.pinWrong') : tr(language, 'lock.pinHint')}</div>
+          <div className="lock-hint">
+            {Date.now() < lockedUntil
+              ? tr(language, 'lock.cooldown').replace('{n}', String(Math.ceil((lockedUntil - Date.now()) / 1000)))
+              : error
+                ? tr(language, 'lock.pinWrong')
+                : tr(language, 'lock.pinHint')}
+          </div>
         </div>
       ) : (
         <>
