@@ -658,3 +658,17 @@ body,
 .cal-event.is-reminder .cal-event-text {
   color: var(--accent, #0a84ff);
 }
+
+/* Week view drag and drop */
+.cal-week-col.is-drop {
+  background: rgba(10, 132, 255, 0.2);
+  outline: 1.5px dashed rgba(10, 132, 255, 0.6);
+}
+
+.cal-week-chip {
+  cursor: grab;
+}
+
+.cal-week-chip:active {
+  cursor: grabbing;
+}

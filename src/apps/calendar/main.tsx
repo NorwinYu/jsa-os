@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { documentLanguage, tr } from '../../shared/i18n';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
@@ -32,6 +32,8 @@ function App() {
   const [remind, setRemind] = useState(true);
   const [notice, setNotice] = useState('');
   const [mode, setMode] = useState<'month' | 'week'>('month');
+  const [weekDrop, setWeekDrop] = useState<string | null>(null);
+  const weekDrag = useRef<{ from: string; index: number; text: string } | null>(null);
 
   const first = new Date(view.getFullYear(), view.getMonth(), 1);
   const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
@@ -208,6 +210,54 @@ function App() {
     setSelected(today);
   };
 
+  const moveWeekEvent = (targetKey: string, moved: { from: string; index: number; text: string }): void => {
+    if (moved.from === targetKey) return;
+    const source = [...(events[moved.from] ?? [])];
+    const [item] = source.splice(moved.index, 1);
+    if (item === undefined) return;
+    const next: Record<string, string[]> = {
+      ...events,
+      [moved.from]: source,
+      [targetKey]: [...(events[targetKey] ?? []), item].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')),
+    };
+    if ((next[moved.from] ?? []).length === 0) delete next[moved.from];
+    persist(next);
+    const [year, month, day] = targetKey.split('-').map(Number);
+    if (year && month && day) setSelected(new Date(year, month - 1, day));
+  };
+
+  useEffect(() => {
+    const columnAt = (x: number, y: number): string | null => {
+      const element = document.elementFromPoint(x, y) as HTMLElement | null;
+      return element?.closest<HTMLElement>('.cal-week-col')?.dataset.date ?? null;
+    };
+    const onMove = (event: PointerEvent): void => {
+      if (!weekDrag.current) return;
+      setWeekDrop(columnAt(event.clientX, event.clientY));
+    };
+    const onUp = (event: PointerEvent): void => {
+      const moved = weekDrag.current;
+      weekDrag.current = null;
+      setWeekDrop(null);
+      if (!moved) return;
+      const target = columnAt(event.clientX, event.clientY);
+      if (target) moveWeekEvent(target, moved);
+    };
+    const onCancel = (): void => {
+      weekDrag.current = null;
+      setWeekDrop(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events]);
+
   const weekStart = new Date(
     selected.getFullYear(),
     selected.getMonth(),
@@ -290,7 +340,8 @@ function App() {
           {weekDays.map(({ date, today, selected: isSelected, events: dayEvents }) => (
             <div
               key={date.toISOString()}
-              className={`cal-week-col${today ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}`}
+              className={`cal-week-col${today ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}${weekDrop === dateKey(date) ? ' is-drop' : ''}`}
+              data-date={dateKey(date)}
             >
               <button type="button" className="cal-week-head" onClick={() => setSelected(date)}>
                 <span className="cal-week-name">{WEEKDAYS[date.getDay()]}</span>
@@ -304,6 +355,12 @@ function App() {
                     className="cal-week-chip"
                     onClick={() => setSelected(date)}
                     title={text}
+                    onPointerDown={(event) => {
+                      event.stopPropagation();
+                      weekDrag.current = { from: dateKey(date), index, text };
+                      setWeekDrop(dateKey(date));
+                    }}
+
                   >
                     {text}
                   </button>
