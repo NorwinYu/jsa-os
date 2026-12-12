@@ -828,6 +828,7 @@ export const DICT: Record<string, [string, string]> = {
   'mail.justNow': ['刚刚', 'just now'],
   'mail.secondsAgo': ['{n} 秒前', '{n}s ago'],
   'mail.minutesAgo': ['{n} 分钟前', '{n}m ago'],
+  'mail.attachments': ['附件', 'Attachments'],
   'mail.draftSaved': ['草稿已保存', 'Draft saved'],
   'mail.drafts': ['草稿', 'Drafts'],
   'mail.untitled': ['（无主题）', '(no subject)'],

@@ -89,6 +89,13 @@ function App(): React.ReactElement {
   const [draftSavedAt, setDraftSavedAt] = useState(0);
   const [draftSaving, setDraftSaving] = useState(false);
   const draftSeq = useRef(0);
+  const [, setDraftTick] = useState(0);
+
+  useEffect(() => {
+    if (box !== 'drafts') return;
+    const timer = window.setInterval(() => setDraftTick((value) => value + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, [box]);
   const [draft, setDraft] = useState<DraftInfo | null>(null);
 
   const loadDraft = async (): Promise<void> => {
@@ -401,8 +408,21 @@ function App(): React.ReactElement {
                 <div className="mail-draft-subject">{draft.subject || t('mail.untitled')}</div>
                 <div className="mail-draft-meta">
                   {t('mail.to')}: {draft.to || '—'}
-                  {draft.savedAt > 0 ? ` · ${new Date(draft.savedAt).toLocaleString()}` : ''}
+                  {draft.savedAt > 0
+                    ? ` · ${t('mail.draftSaved')} ${formatDraftTime(draft.savedAt)} · ${new Date(draft.savedAt).toLocaleTimeString(undefined, { hour12: false })}`
+                    : ''}
                 </div>
+                {draft.body.trim() !== '' ? (
+                  <div className="mail-draft-preview">
+                    {draft.body.trim().slice(0, 90)}
+                    {draft.body.trim().length > 90 ? '…' : ''}
+                  </div>
+                ) : null}
+                {draft.attachments.length > 0 ? (
+                  <div className="mail-draft-attach">
+                    {t('mail.attachments')}: {draft.attachments.length}
+                  </div>
+                ) : null}
                 <div className="mail-draft-actions">
                   <button type="button" className="mail-send" onClick={() => void restoreDraft()}>
                     {t('mail.continueDraft')}
