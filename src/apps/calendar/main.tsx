@@ -194,6 +194,47 @@ function App() {
     }
   };
 
+  const exportCsv = async (): Promise<void> => {
+    const rows: { date: string; time: string; text: string; kind: string }[] = [];
+    for (const [key, list] of Object.entries(events)) {
+      for (const item of list) {
+        const match = /^(\d{1,2}:\d{2})\s+(.*)$/.exec(item);
+        rows.push({ date: key, time: match ? match[1]! : '', text: match ? match[2]! : item, kind: t('cal.eventKind') });
+      }
+    }
+    for (const reminder of reminders) {
+      const at = new Date(reminder.at);
+      const key = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+      const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+      rows.push({ date: key, time, text: reminder.text, kind: t('cal.reminderKind') });
+    }
+    if (rows.length === 0) {
+      setNotice(t('cal.nothingToExport'));
+      return;
+    }
+    rows.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+    const cell = (value: string): string => {
+      const guarded = /^[=+\-@]/.test(value) ? `'${value}` : value;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    };
+    const lines = [
+      [t('cal.csvDate'), t('cal.csvTime'), t('cal.csvTitle'), t('cal.csvKind')].map(cell).join(','),
+      ...rows.map((row) => [row.date, row.time, row.text, row.kind].map(cell).join(',')),
+    ];
+    try {
+      const chosen = await sys.dialog.saveFile({
+        defaultName: t('cal.csvFile'),
+        extensions: ['.csv'],
+        startDir: '/home/文档',
+      });
+      if (!chosen) return;
+      await sys.fs.writeText(chosen, `\ufeff${lines.join('\r\n')}\r\n`);
+      setNotice(`${t('cal.exported')} ${chosen}`);
+    } catch {
+      setNotice(t('cal.exportFailed'));
+    }
+  };
+
   const shiftMonth = (delta: number): void => {
     setView(new Date(view.getFullYear(), view.getMonth() + delta, 1));
   };
@@ -324,6 +365,14 @@ function App() {
         </button>
         <button type="button" className="cal-today cal-export" onClick={() => void exportSchedule()}>
           {t('cal.export')}
+        </button>
+        <button
+          type="button"
+          className="cal-today cal-export"
+          onClick={() => void exportCsv()}
+          title={t('cal.exportCsv')}
+        >
+          CSV
         </button>
       </div>
 
