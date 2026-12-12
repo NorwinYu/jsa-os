@@ -227,3 +227,95 @@
   min-width: 46px;
   text-align: right;
 }
+
+/* Visual polish: lock card, accent primary action, softer warning. */
+.vault {
+  box-sizing: border-box;
+}
+
+.vault-lock {
+  padding: 26px 24px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  max-width: 360px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.vault-lock::before {
+  content: '🔐';
+  font-size: 30px;
+  text-align: center;
+  margin-bottom: 2px;
+}
+
+.vault-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.vault-sub {
+  font-size: 12px;
+  color: #8e8e93;
+  text-align: center;
+}
+
+.vault-input {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: #fff;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.vault-input:focus {
+  outline: none;
+  border-color: var(--accent, #0a84ff);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0a84ff) 20%, transparent);
+}
+
+.vault-button {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+  font-size: 12.5px;
+}
+
+.vault-lock .vault-button {
+  height: 34px;
+  border: none;
+  background: var(--accent, #0a84ff);
+  color: #fff;
+  font-weight: 600;
+}
+
+.vault-error {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 159, 10, 0.12);
+  color: #8a5300;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.vault-entry {
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.vault-entry:hover {
+  background: rgba(0, 0, 0, 0.045);
+}
+
+.vault-entry.is-active {
+  background: color-mix(in srgb, var(--accent, #0a84ff) 14%, transparent);
+}
