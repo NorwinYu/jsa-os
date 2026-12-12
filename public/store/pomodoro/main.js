@@ -9893,6 +9893,8 @@ var ee = {
 	"bk.items": ["项", "items"],
 	"bk.last": ["最近备份", "Latest backup"],
 	"bk.stored": ["快照保存在 /home/.backup-last.json", "Snapshot lives at /home/.backup-last.json"],
+	"dict.copied": ["已复制释义", "Copied"],
+	"dict.recent": ["最近查询", "Recent"],
 	"dict.search": ["搜索英文或中文…", "Search English or Chinese…"],
 	"dict.count": ["{n} 条", "{n} entries"],
 	"dict.empty": ["没有匹配的词条", "No matching entries"],
