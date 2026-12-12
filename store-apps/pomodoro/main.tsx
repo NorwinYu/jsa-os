@@ -8,7 +8,25 @@ const t = (key: string): string => tr(documentLanguage(), key);
 const FOCUS_OPTIONS = [15, 20, 25, 30, 45, 50];
 const BREAK_OPTIONS = [5, 10, 15];
 
+const playChime = (kind: 'focus' | 'break'): void => {
+  const notes =
+    kind === 'focus'
+      ? [
+          { frequency: 660, durationMs: 180, gain: 0.25, atMs: 0 },
+          { frequency: 880, durationMs: 220, gain: 0.25, atMs: 220 },
+          { frequency: 1174, durationMs: 300, gain: 0.22, atMs: 520 },
+        ]
+      : [
+          { frequency: 660, durationMs: 200, gain: 0.22, atMs: 0 },
+          { frequency: 523, durationMs: 260, gain: 0.2, atMs: 240 },
+        ];
+  void notes
+    .reduce<Promise<unknown>>((chain, note) => chain.then(() => sys.audio.tone(note)), Promise.resolve())
+    .catch(() => undefined);
+};
+
 function App(): React.ReactElement {
+  const [muted, setMuted] = useState(false);
   const [focusMin, setFocusMin] = useState(25);
   const [breakMin, setBreakMin] = useState(5);
   const [seconds, setSeconds] = useState(25 * 60);
@@ -32,7 +50,9 @@ function App(): React.ReactElement {
           minutes?: number;
           focusMin?: number;
           breakMin?: number;
+          muted?: boolean;
         };
+        if (raw.muted === true) setMuted(true);
         if (typeof raw.focusMin === 'number' && FOCUS_OPTIONS.includes(raw.focusMin)) {
           setFocusMin(raw.focusMin);
           setSeconds(raw.focusMin * 60);
@@ -64,6 +84,7 @@ function App(): React.ReactElement {
     if (seconds > 0) return;
     setRunning(false);
     if (!breaking) {
+      if (!muted) playChime('focus');
       setRounds((value) => value + 1);
       store.current = { day: dayKey, count: store.current.count + 1, minutes: store.current.minutes + focusMin };
       setTodayCount(store.current.count);
@@ -73,11 +94,12 @@ function App(): React.ReactElement {
       setBreaking(true);
       setSeconds(breakMin * 60);
     } else {
+      if (!muted) playChime('break');
       void sys.notify(t('pomo.breakDone'), t('pomo.focusHint')).catch(() => undefined);
       setBreaking(false);
       setSeconds(focusMin * 60);
     }
-  }, [seconds, breaking, focusMin, breakMin]);
+  }, [seconds, breaking, focusMin, breakMin, muted]);
 
   const mmss = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   const total = (breaking ? breakMin : focusMin) * 60;
@@ -87,13 +109,13 @@ function App(): React.ReactElement {
     void (async () => {
       try {
         const raw = JSON.parse(await sys.fs.readText('/home/.pomodoro.json')) as Record<string, unknown>;
-        await sys.fs.writeText('/home/.pomodoro.json', JSON.stringify({ ...raw, focusMin, breakMin }, null, 2));
+        await sys.fs.writeText('/home/.pomodoro.json', JSON.stringify({ ...raw, focusMin, breakMin, muted }, null, 2));
       } catch {
-        await sys.fs.writeText('/home/.pomodoro.json', JSON.stringify({ day: dayKey, count: 0, minutes: 0, focusMin, breakMin }, null, 2)).catch(() => undefined);
+        await sys.fs.writeText('/home/.pomodoro.json', JSON.stringify({ day: dayKey, count: 0, minutes: 0, focusMin, breakMin, muted }, null, 2)).catch(() => undefined);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusMin, breakMin]);
+  }, [focusMin, breakMin, muted]);
 
   const applyLengths = (nextFocus: number, nextBreak: number): void => {
     setFocusMin(nextFocus);
@@ -135,6 +157,13 @@ function App(): React.ReactElement {
             ))}
           </select>
         </label>
+        <label className="pomo-mute">
+          <input type="checkbox" checked={muted} onChange={(event) => setMuted(event.target.checked)} />
+          {t('pomo.mute')}
+        </label>
+        <button type="button" className="pomo-chime" onClick={() => playChime('focus')}>
+          {t('pomo.trySound')}
+        </button>
         <label>
           {t('pomo.breakLabel')}
           <select

@@ -2,7 +2,7 @@
   "id": "pomodoro",
   "name": "番茄钟",
   "nameEn": "Pomodoro",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "window": { "width": 360, "height": 300, "minWidth": 300, "minHeight": 240 },
   "opens": [],
   "permissions": { "fs": ["/home"], "spawn": false }
