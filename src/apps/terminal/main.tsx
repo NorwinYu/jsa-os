@@ -522,6 +522,14 @@ function App() {
   }, []);
 
   const print = (text: string, kind: Line['kind'] = 'out'): void => {
+    if (text.includes('\u001b[')) {
+      const { segments, clear } = parseAnsi(text);
+      setLines((previous) => {
+        const base = clear ? [] : previous;
+        return segments.length === 0 ? base : [...base, { kind, text, segments }];
+      });
+      return;
+    }
     setLines((previous) => [...previous, { kind, text }]);
   };
 
@@ -662,11 +670,21 @@ function App() {
           return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
         });
         if (entries.length === 0) return tf('（空）');
+        const colorOf = (name: string, dir: boolean): number => {
+          if (dir) return 34;
+          if (/\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(name)) return 35;
+          if (/\.(sh|js|mjs|ts)$/i.test(name)) return 32;
+          return 0;
+        };
         return entries
           .map((entry) => {
             const size = entry.type === 'dir' ? '-' : `${entry.size} B`;
             const when = long ? `  ${new Date(entry.mtime).toLocaleString('zh-CN', { hour12: false })}` : '';
-            return `${entry.type === 'dir' ? 'd' : '-'} ${size.padStart(9)}${when}  ${entry.name}${entry.type === 'dir' ? '/' : ''}`;
+            const label = `${entry.name}${entry.type === 'dir' ? '/' : ''}`;
+            const color = colorOf(entry.name, entry.type === 'dir');
+            const shown = color === 0 ? label : `\u001b[${color}m${label}\u001b[0m`;
+            const meta = `${entry.type === 'dir' ? 'd' : '-'} ${size.padStart(9)}${when}  `;
+            return `${long ? `\u001b[90m${meta}\u001b[0m` : meta}${shown}`;
           })
           .join('\n');
       }
