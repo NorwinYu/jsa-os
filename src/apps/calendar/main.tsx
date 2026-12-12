@@ -96,11 +96,37 @@ function App() {
           const list = Array.isArray(raw) ? raw : [];
           list.push({ id: Date.now(), text: `${key} ${label}`, at, done: false });
           await sys.fs.writeText('/home/.reminders.json', JSON.stringify(list, null, 2));
+          setReminders(
+            list
+              .filter((item) => typeof item.at === 'number' && typeof item.text === 'string')
+              .map((item) => ({ text: item.text, at: item.at })),
+          );
         } catch {
-          await sys.fs.writeText('/home/.reminders.json', JSON.stringify([{ id: Date.now(), text: `${key} ${label}`, at, done: false }], null, 2)).catch(() => undefined);
+          const list = [{ id: Date.now(), text: `${key} ${label}`, at, done: false }];
+          await sys.fs.writeText('/home/.reminders.json', JSON.stringify(list, null, 2)).catch(() => undefined);
+          setReminders([{ text: list[0]!.text, at }]);
         }
       }
     }
+  };
+
+  const removeReminder = (reminder: { text: string; at: number }): void => {
+    void (async () => {
+      setReminders((previous) => previous.filter((item) => !(item.at === reminder.at && item.text === reminder.text)));
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.reminders.json')) as {
+          text?: string;
+          at?: number;
+          [key: string]: unknown;
+        }[];
+        const list = Array.isArray(raw) ? raw : [];
+        const next = list.filter((item) => !(item.at === reminder.at && item.text === reminder.text));
+        await sys.fs.writeText('/home/.reminders.json', JSON.stringify(next, null, 2));
+        setNotice(t('cal.removed'));
+      } catch {
+        setNotice(t('cal.removeFailed'));
+      }
+    })();
   };
 
   const removeEvent = (index: number): void => {
@@ -313,7 +339,7 @@ function App() {
         {reminders
           .filter((reminder) => dateKey(new Date(reminder.at)) === dateKey(selected))
           .map((reminder, index) => (
-            <div key={`reminder-${index}`} className="cal-event">
+            <div key={`reminder-${index}`} className="cal-event is-reminder">
               <span className="cal-event-text">
                 ⏰ {new Date(reminder.at).toLocaleTimeString(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', {
                   hour: '2-digit',
@@ -322,6 +348,14 @@ function App() {
                 })}{' '}
                 {reminder.text}
               </span>
+              <button
+                type="button"
+                className="cal-event-remove"
+                onClick={() => removeReminder(reminder)}
+                aria-label={t('cal.remove')}
+              >
+                ×
+              </button>
             </div>
           ))}
         {(events[dateKey(selected)] ?? []).length === 0 &&

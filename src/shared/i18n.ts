@@ -637,6 +637,8 @@ export const DICT: Record<string, [string, string]> = {
   'cal.remind': ['提醒', 'Remind'],
   'cal.remindHint': ['设置了时间且在将来时，会加入提醒事项', 'With a future time this also creates a reminder'],
   'cal.add': ['添加', 'Add'],
+  'cal.removed': ['已删除提醒', 'Reminder removed'],
+  'cal.removeFailed': ['删除提醒失败', 'Could not remove reminder'],
   'cal.remove': ['删除日程', 'Delete event'],
   'cal.nothingToExport': ['还没有日程可以导出', 'No events to export'],
   'cal.exported': ['已导出到', 'Exported to'],
