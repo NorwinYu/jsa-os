@@ -64,8 +64,18 @@ const load = async (dir: string): Promise<Mail[]> => {
   }
 };
 
+type Box = 'inbox' | 'sent' | 'drafts';
+
+interface DraftInfo {
+  to: string;
+  subject: string;
+  body: string;
+  attachments: string[];
+  savedAt: number;
+}
+
 function App(): React.ReactElement {
-  const [box, setBox] = useState<'inbox' | 'sent'>('inbox');
+  const [box, setBox] = useState<Box>('inbox');
   const [mails, setMails] = useState<Mail[]>([]);
   const [selected, setSelected] = useState<Mail | null>(null);
   const [composing, setComposing] = useState(false);
@@ -77,9 +87,31 @@ function App(): React.ReactElement {
   const [notice, setNotice] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
   const [draftSavedAt, setDraftSavedAt] = useState(0);
+  const [draft, setDraft] = useState<DraftInfo | null>(null);
 
-  const refresh = async (which: 'inbox' | 'sent'): Promise<void> => {
+  const loadDraft = async (): Promise<void> => {
+    try {
+      const parsed = JSON.parse(await sys.fs.readText('/home/邮件/草稿.json')) as Partial<DraftInfo>;
+      setDraft({
+        to: typeof parsed.to === 'string' ? parsed.to : '',
+        subject: typeof parsed.subject === 'string' ? parsed.subject : '',
+        body: typeof parsed.body === 'string' ? parsed.body : '',
+        attachments: Array.isArray(parsed.attachments) ? parsed.attachments.filter((item) => typeof item === 'string') : [],
+        savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
+      });
+    } catch {
+      setDraft(null);
+    }
+  };
+
+  const refresh = async (which: Box): Promise<void> => {
+    if (which === 'drafts') {
+      setMails([]);
+      await loadDraft();
+      return;
+    }
     setMails(await load(which === 'inbox' ? INBOX : SENT));
+    await loadDraft();
   };
 
   useEffect(() => {
@@ -148,7 +180,7 @@ function App(): React.ReactElement {
     await refresh(box);
   };
 
-  const switchBox = async (which: 'inbox' | 'sent'): Promise<void> => {
+  const switchBox = async (which: Box): Promise<void> => {
     setBox(which);
     setSelected(null);
     setComposing(false);
@@ -248,6 +280,10 @@ function App(): React.ReactElement {
         <button type="button" className={`mail-box${box === 'sent' ? ' is-active' : ''}`} onClick={() => void switchBox('sent')}>
           {t('mail.sent')}
         </button>
+        <button type="button" className={`mail-box${box === 'drafts' ? ' is-active' : ''}`} onClick={() => void switchBox('drafts')}>
+          {t('mail.drafts')}
+          {draft ? <span className="mail-badge">{1}</span> : null}
+        </button>
         <div className="mail-hint">{t('mail.local')}</div>
       </aside>
 
@@ -309,6 +345,38 @@ function App(): React.ReactElement {
                 {t('mail.cancel')}
               </button>
             </div>
+          </div>
+        ) : box === 'drafts' ? (
+          <div className="mail-drafts">
+            {draft ? (
+              <div className="mail-draft-card">
+                <div className="mail-draft-subject">{draft.subject || t('mail.untitled')}</div>
+                <div className="mail-draft-meta">
+                  {t('mail.to')}: {draft.to || '—'}
+                  {draft.savedAt > 0 ? ` · ${new Date(draft.savedAt).toLocaleString()}` : ''}
+                </div>
+                <div className="mail-draft-actions">
+                  <button type="button" className="mail-send" onClick={() => void restoreDraft()}>
+                    {t('mail.continueDraft')}
+                  </button>
+                  <button
+                    type="button"
+                    className="mail-action"
+                    onClick={() => {
+                      void (async () => {
+                        await sys.fs.unlink('/home/邮件/草稿.json').catch(() => undefined);
+                        setDraft(null);
+                        setNotice(t('mail.draftDiscarded'));
+                      })();
+                    }}
+                  >
+                    {t('mail.discardDraft')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mail-empty">{t('mail.noDraft')}</div>
+            )}
           </div>
         ) : selected ? (
           <div className="mail-view">

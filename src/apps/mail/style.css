@@ -470,3 +470,37 @@
 :root[data-theme='dark'] .mail-chip {
   border-color: rgba(255, 255, 255, 0.16);
 }
+
+/* Drafts box */
+.mail-drafts {
+  padding: 16px;
+}
+
+.mail-draft-card {
+  padding: 12px 14px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.mail-draft-subject {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.mail-draft-meta {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--muted, #6b6b70);
+}
+
+.mail-draft-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+:root[data-theme='dark'] .mail-draft-card {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
