@@ -2338,3 +2338,9 @@ html[data-theme='dark'] .menu-item {
   font-size: 10.5px;
   color: #6e6e73;
 }
+
+.insp-perm th,
+.insp-perm td {
+  font-size: 10.5px;
+  padding: 2px 3px;
+}

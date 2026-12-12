@@ -107,6 +107,8 @@ export class Kernel {
   /** Observable device counters for the inspector. */
   readonly netStats = { requests: 0, blocked: 0, errors: 0, bytes: 0, lastStatus: 0, lastUrl: '' };
   readonly audioStats = { tones: 0, stops: 0, gain: 0.8, recent: [] as number[] };
+  /** Security view: per-process denied operations (EACCES). */
+  readonly denials = new Map<number, { count: number; lastCall: string; at: number }>();
   /** Recent net requests for the inspector (newest last). */
   readonly netLog: { at: number; appId: string; url: string; status: number; bytes: number; error: string }[] = [];
 
@@ -659,6 +661,11 @@ export class Kernel {
     const allowed = proc.manifest.permissions?.net ?? [];
     if (!isAllowedUrl(allowed, request.url)) {
       this.netStats.blocked += 1;
+      const entry = this.denials.get(proc.pid) ?? { count: 0, lastCall: '', at: 0 };
+      entry.count += 1;
+      entry.lastCall = 'net.fetch';
+      entry.at = Date.now();
+      this.denials.set(proc.pid, entry);
       this.logNet({ appId: proc.appId, url: request.url, status: 0, bytes: 0, error: 'blocked' });
       throw new SysError('EACCES', `net access to ${request.url} is not permitted`);
     }
@@ -1016,6 +1023,13 @@ export class Kernel {
     } catch (err) {
       if (err instanceof SysError) {
         failure = err;
+        if (err.code === 'EACCES') {
+          const entry = this.denials.get(proc.pid) ?? { count: 0, lastCall: '', at: 0 };
+          entry.count += 1;
+          entry.lastCall = call;
+          entry.at = Date.now();
+          this.denials.set(proc.pid, entry);
+        }
       } else {
         console.error('syscall failed', call, err);
         failure = new SysError('EIO', String(err));

@@ -206,6 +206,14 @@ describe('Kernel', () => {
     expect(kernel.memory.usage(pid)).toBe(0);
   });
 
+  it('records denied operations for the security view', async () => {
+    const pid = await kernel.spawn('hello', [], 0);
+    await expect(kernel.netFetch(pid, { url: 'https://example.com/' })).rejects.toMatchObject({ code: 'EACCES' });
+    expect(kernel.denials.get(pid)?.count).toBe(1);
+    expect(kernel.denials.get(pid)?.lastCall).toBe('net.fetch');
+    kernel.kill(pid, 'killed');
+  });
+
   it('rejects a missing application with ENOENT', async () => {
     await expect(kernel.spawn('missing', [], 0)).rejects.toMatchObject({ code: 'ENOENT' });
   });

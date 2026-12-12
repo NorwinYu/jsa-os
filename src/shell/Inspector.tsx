@@ -273,6 +273,72 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
       </section>
 
       <section className="insp-section">
+        <h3 className="insp-title">权限</h3>
+        <table className="insp-table insp-perm">
+          <thead>
+            <tr>
+              <th>应用</th>
+              <th>fs</th>
+              <th>net</th>
+              <th>spawn</th>
+              <th>system</th>
+              <th>被拒</th>
+            </tr>
+          </thead>
+          <tbody>
+            {procs.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="insp-empty">没有进程</td>
+              </tr>
+            ) : (
+              procs.map((proc) => {
+                const perms = proc.manifest.permissions ?? {};
+                const denial = kernel.denials.get(proc.pid);
+                return (
+                  <tr key={proc.pid}>
+                    <td>{proc.manifest.name}</td>
+                    <td>{perms.fs?.length ?? 0}</td>
+                    <td>{(perms.net ?? []).length === 0 ? '—' : (perms.net ?? []).includes('*') ? '*' : (perms.net ?? []).length}</td>
+                    <td>{perms.spawn === true ? '✓' : '—'}</td>
+                    <td>{perms.system === true ? '✓' : '—'}</td>
+                    <td className={denial ? 'insp-bad' : ''}>{denial ? denial.count : 0}</td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+        <div className="insp-note">打开的文件描述符</div>
+        <table className="insp-table">
+          <thead>
+            <tr>
+              <th>进程</th>
+              <th>fd</th>
+              <th>文件</th>
+              <th>模式</th>
+            </tr>
+          </thead>
+          <tbody>
+            {procs.flatMap((proc) =>
+              [...proc.fds.entries()].map(([fd, file]) => (
+                <tr key={`${proc.pid}-${fd}`}>
+                  <td>{proc.pid}</td>
+                  <td>{fd}</td>
+                  <td className="insp-host">{file.path}</td>
+                  <td>{file.readable && file.writable ? 'r+' : file.writable ? 'w' : 'r'}</td>
+                </tr>
+              )),
+            )}
+            {procs.every((proc) => proc.fds.size === 0) ? (
+              <tr>
+                <td colSpan={4} className="insp-empty">没有打开的文件</td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="insp-section">
         <h3 className="insp-title">调度</h3>
         <div className="insp-kv">
           <span>时间片</span>
