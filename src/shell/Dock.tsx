@@ -21,6 +21,8 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
   }, [apps]);
   const [menu, setMenu] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const hoverTimer = useRef<number | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
 
   // macOS-style magnification: scale each icon by its distance to the pointer.
@@ -77,7 +79,41 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
         const icon = icons[app.id];
         const pids = pidsOf(app.id);
         return (
-          <div key={app.id} className="dock-item-wrap">
+          <div
+            key={app.id}
+            className="dock-item-wrap"
+            onPointerEnter={() => {
+              if (pids.length === 0) return;
+              if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+              hoverTimer.current = window.setTimeout(() => setHover(app.id), 300);
+            }}
+            onPointerLeave={() => {
+              if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+              hoverTimer.current = null;
+              setHover((value) => (value === app.id ? null : value));
+            }}
+          >
+            {hover === app.id && pids.length > 0 ? (
+              (() => {
+                const windows = shell.wm.getState().windows.filter((win) => win.appId === app.id);
+                const top = windows.reduce((best, win) => (win.focusSeq > best.focusSeq ? win : best), windows[0]!);
+                return (
+                  <div className="dock-preview" onPointerEnter={() => setHover(app.id)}>
+                    <div className="dock-preview-head">
+                      <span className="dock-preview-app">{nameOf(app)}</span>
+                      <span className={`dock-preview-state${top.state === 'minimized' ? ' is-min' : ''}`}>
+                        {top.state === 'minimized' ? tr(language, 'dock.minimized') : tr(language, 'dock.running')}
+                      </span>
+                    </div>
+                    <div className="dock-preview-title">{top.title || nameOf(app)}</div>
+                    <div className="dock-preview-meta">
+                      {Math.round(top.rect.width)} × {Math.round(top.rect.height)}
+                      {windows.length > 1 ? ` · ${windows.length} ${tr(language, 'dock.windows')}` : ''}
+                    </div>
+                  </div>
+                );
+              })()
+            ) : null}
             <button
               type="button"
               className={`dock-item${dragging === app.id ? ' is-dragging' : ''}`}
