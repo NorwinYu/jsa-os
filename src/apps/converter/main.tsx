@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { sys } from '@js-anything/sdk';
 import { createRoot } from 'react-dom/client';
 import { documentLanguage, tr } from '../../shared/i18n';
 import './style.css';
@@ -15,6 +16,8 @@ function App(): React.ReactElement {
   const [from, setFrom] = useState('m');
   const [to, setTo] = useState('cm');
   const [input, setInput] = useState('1');
+  const [copied, setCopied] = useState(false);
+  const [recent, setRecent] = useState<{ category: Category; from: string; to: string; input: string; result: string }[]>([]);
 
   const fromUnit = units.find((unit) => unit.id === from) ?? units[0]!;
   const toUnit = units.find((unit) => unit.id === to) ?? units[1] ?? units[0]!;
@@ -67,6 +70,29 @@ function App(): React.ReactElement {
 
       <div className="conv-row">
         <div className="conv-output">{result}</div>
+        <button
+          type="button"
+          className="conv-button conv-copy"
+          disabled={result === '—'}
+          onClick={() => {
+            if (result === '—') return;
+            void sys.clipboard.write(result).then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1200);
+              setRecent((previous) =>
+                [
+                  { category, from, to, input, result },
+                  ...previous.filter(
+                    (item) =>
+                      !(item.category === category && item.from === from && item.to === to && item.input === input),
+                  ),
+                ].slice(0, 5),
+              );
+            }).catch(() => undefined);
+          }}
+        >
+          {copied ? t('conv.copied') : t('conv.copy')}
+        </button>
         <select className="conv-select" value={to} onChange={(event) => setTo(event.target.value)}>
           {units.map((unit) => (
             <option key={unit.id} value={unit.id}>
@@ -83,6 +109,27 @@ function App(): React.ReactElement {
           .replace('{b}', format(convert(category, 1, fromUnit, toUnit)))
           .replace('{to}', label(toUnit, en))}
       </div>
+
+      {recent.length > 0 ? (
+        <div className="conv-recent">
+          <span className="conv-recent-label">{t('conv.recent')}</span>
+          {recent.map((item) => (
+            <button
+              key={`${item.category}-${item.from}-${item.to}-${item.input}`}
+              type="button"
+              className="conv-chip"
+              onClick={() => {
+                setCategory(item.category);
+                setFrom(item.from);
+                setTo(item.to);
+                setInput(item.input);
+              }}
+            >
+              {item.input} → {item.result}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="conv-swap">
         <button
