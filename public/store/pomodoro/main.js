@@ -9951,6 +9951,7 @@ var ee = {
 	"mail.markRead": ["标为已读", "Mark read"],
 	"mail.markAllRead": ["全部标为已读", "Mark all read"],
 	"mail.markedRead": ["已标记 {n} 封为已读", "Marked {n} as read"],
+	"mail.searchHint": ["支持 from: / subject: / body: / has:attachment / is:unread", "Supports from: / subject: / body: / has:attachment / is:unread"],
 	"mail.search": ["搜索邮件", "Search mail"],
 	"mail.reply": ["回复", "Reply"],
 	"mail.delete": ["删除", "Delete"],

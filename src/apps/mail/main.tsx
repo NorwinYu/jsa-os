@@ -263,8 +263,40 @@ function App(): React.ReactElement {
     setNotice(t('mail.markedRead').replace('{n}', String(updated.size)));
   };
 
+  const parseQuery = (raw: string): { from: string[]; subject: string[]; body: string[]; free: string[]; unread: boolean; attachments: boolean } => {
+    const result = { from: [] as string[], subject: [] as string[], body: [] as string[], free: [] as string[], unread: false, attachments: false };
+    for (const token of raw.split(/\s+/).filter((item) => item !== '')) {
+      const lower = token.toLowerCase();
+      if (lower === 'is:unread' || lower === 'unread') {
+        result.unread = true;
+      } else if (lower === 'has:attachment' || lower === 'has:attachments') {
+        result.attachments = true;
+      } else if (lower.startsWith('from:')) {
+        result.from.push(lower.slice(5));
+      } else if (lower.startsWith('subject:')) {
+        result.subject.push(lower.slice(8));
+      } else if (lower.startsWith('body:')) {
+        result.body.push(lower.slice(5));
+      } else {
+        result.free.push(lower);
+      }
+    }
+    return result;
+  };
+
+  const queryParts = parseQuery(needle);
+  const matchesQuery = (mail: Mail): boolean => {
+    if (queryParts.from.some((part) => !mail.from.toLowerCase().includes(part))) return false;
+    if (queryParts.subject.some((part) => !mail.subject.toLowerCase().includes(part))) return false;
+    if (queryParts.body.some((part) => !mail.body.toLowerCase().includes(part))) return false;
+    if (queryParts.unread && mail.read) return false;
+    if (queryParts.attachments && !(mail.attachments && mail.attachments.length > 0)) return false;
+    const haystack = `${mail.subject} ${mail.from} ${mail.to} ${mail.body}`.toLowerCase();
+    return queryParts.free.every((part) => haystack.includes(part));
+  };
+
   const shown = mails
-    .filter((mail) => needle === '' || `${mail.subject} ${mail.from} ${mail.to} ${mail.body}`.toLowerCase().includes(needle))
+    .filter((mail) => needle === '' || matchesQuery(mail))
     .filter((mail) => box !== 'inbox' || !onlyUnread || !mail.read);
 
   return (
@@ -423,6 +455,7 @@ function App(): React.ReactElement {
               className="mail-search"
               value={query}
               placeholder={t('mail.search')}
+              title={t('mail.searchHint')}
               onChange={(event) => setQuery(event.target.value)}
             />
             {notice ? <div className="mail-notice">{notice}</div> : null}
