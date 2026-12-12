@@ -134,3 +134,10 @@
   color: #fff;
   font-weight: 600;
 }
+
+/* Today's totals */
+.pomo-stats {
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.65;
+}

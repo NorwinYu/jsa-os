@@ -751,6 +751,7 @@ export const DICT: Record<string, [string, string]> = {
   'pomo.start': ['开始', 'Start'],
   'pomo.pause': ['暂停', 'Pause'],
   'pomo.reset': ['重置', 'Reset'],
+  'pomo.stats': ['今日 {count} 个番茄 · {minutes} 分钟', 'Today: {count} sessions · {minutes} min'],
   'pomo.rounds': ['已完成 {count} 个番茄', '{count} pomodoros done'],
   'pomo.done': ['专注结束', 'Focus finished'],
   'pomo.breakHint': ['休息 5 分钟吧。', 'Take a 5 minute break.'],

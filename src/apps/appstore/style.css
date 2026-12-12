@@ -207,3 +207,9 @@
   background: rgba(255, 159, 10, 0.22);
   color: #ffb340;
 }
+
+.store-button.is-update {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #fff;
+}

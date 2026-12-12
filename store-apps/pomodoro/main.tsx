@@ -14,6 +14,32 @@ function App(): React.ReactElement {
   const [breaking, setBreaking] = useState(false);
   const [rounds, setRounds] = useState(0);
   const timer = useRef<number | null>(null);
+  const today = new Date();
+  const dayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const [todayCount, setTodayCount] = useState(0);
+  const [todayMinutes, setTodayMinutes] = useState(0);
+
+  const store = useRef({ day: dayKey, count: 0, minutes: 0 });
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.pomodoro.json')) as {
+          day?: string;
+          count?: number;
+          minutes?: number;
+        };
+        if (raw.day === dayKey && typeof raw.count === 'number') {
+          store.current = { day: dayKey, count: raw.count, minutes: typeof raw.minutes === 'number' ? raw.minutes : 0 };
+          setTodayCount(store.current.count);
+          setTodayMinutes(store.current.minutes);
+        }
+      } catch {
+        // Starting fresh today.
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!running) return;
@@ -30,6 +56,10 @@ function App(): React.ReactElement {
     setRunning(false);
     if (!breaking) {
       setRounds((value) => value + 1);
+      store.current = { day: dayKey, count: store.current.count + 1, minutes: store.current.minutes + Math.round(FOCUS / 60) };
+      setTodayCount(store.current.count);
+      setTodayMinutes(store.current.minutes);
+      void sys.fs.writeText('/home/.pomodoro.json', JSON.stringify(store.current, null, 2)).catch(() => undefined);
       void sys.notify(t('pomo.done'), t('pomo.breakHint')).catch(() => undefined);
       setBreaking(true);
       setSeconds(BREAK);
@@ -60,6 +90,9 @@ function App(): React.ReactElement {
         {[0, 1, 2, 3].map((dot) => (
           <span key={dot} className={`pomo-dot${dot < rounds % 4 ? ' is-done' : ''}`} />
         ))}
+      </div>
+      <div className="pomo-stats">
+        {t('pomo.stats').replace('{count}', String(todayCount)).replace('{minutes}', String(todayMinutes))}
       </div>
       <div className="pomo-actions">
         <button type="button" className="pomo-button is-primary" onClick={() => setRunning((value) => !value)}>

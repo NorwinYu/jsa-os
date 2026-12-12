@@ -619,6 +619,15 @@ function App(): React.ReactElement {
                     {app.id} · {app.version} · {formatSize(sizes[app.id] ?? 0)}
                   </div>
                   <div className="store-actions">
+                    {(() => {
+                      const catalogEntry = catalog.find((entry) => entry.id === app.id);
+                      if (!catalogEntry || compareVersions(catalogEntry.version, app.version) <= 0) return null;
+                      return (
+                        <button type="button" className="store-button is-update" onClick={() => void installCatalog(catalogEntry)}>
+                          {t('store.update')}
+                        </button>
+                      );
+                    })()}
                     <button type="button" className="store-button" onClick={() => void open(app.id)}>
                       {t('store.open')}
                     </button>
