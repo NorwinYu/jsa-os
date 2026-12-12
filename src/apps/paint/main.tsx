@@ -547,6 +547,34 @@ function App() {
     return saveTo(target);
   };
 
+  const exportAs = async (): Promise<void> => {
+    const target = await sys.dialog.saveFile({
+      defaultName: `${t('paint.untitled')}.png`,
+      extensions: [...IMAGE_EXTENSIONS],
+      startDir: pathRef.current ? path.dirname(pathRef.current) : '/home/图片',
+    });
+    if (!target) return;
+    const ok = await saveTo(target);
+    if (ok) void sys.notify(t('paint.exported'), target).catch(() => undefined);
+  };
+
+  const applyResize = async (width: number, height: number): Promise<void> => {
+    if (!Number.isFinite(width) || !Number.isFinite(height)) return;
+    const w = Math.max(16, Math.min(4096, Math.round(width)));
+    const h = Math.max(16, Math.min(4096, Math.round(height)));
+    if (dirtyRef.current) {
+      const choice = await sys.dialog.message({
+        title: t('paint.resize'),
+        message: t('paint.resizeWarn'),
+        buttons: [t('fm.cancel'), t('paint.apply')],
+        kind: 'warning',
+      });
+      if (choice !== 1) return;
+    }
+    resizeCanvas(w, h);
+    setDirty(true);
+  };
+
   const resizeCanvas = (width: number, height: number): void => {
     const canvas = canvasRef.current;
     const preview = previewRef.current;
@@ -654,6 +682,35 @@ function App() {
         <button type="button" className="pt-button" onClick={() => void save()}>
           {t('paint.save')}
         </button>
+        <button type="button" className="pt-button" onClick={() => void exportAs()}>
+          {t('paint.export')}
+        </button>
+        <span className="pt-sep" />
+        <span className="pt-resize">
+          <span className="pt-resize-label">{t('paint.canvasSize')}</span>
+          <input
+            className="pt-size-input"
+            type="number"
+            min={16}
+            max={4096}
+            value={canvasSize.width}
+            aria-label={t('paint.width')}
+            onChange={(event) => setCanvasSize((size) => ({ ...size, width: Number(event.target.value) }))}
+          />
+          <span className="pt-resize-x">×</span>
+          <input
+            className="pt-size-input"
+            type="number"
+            min={16}
+            max={4096}
+            value={canvasSize.height}
+            aria-label={t('paint.height')}
+            onChange={(event) => setCanvasSize((size) => ({ ...size, height: Number(event.target.value) }))}
+          />
+          <button type="button" className="pt-button" onClick={() => void applyResize(canvasSize.width, canvasSize.height)}>
+            {t('paint.apply')}
+          </button>
+        </span>
         <span className="pt-sep" />
         <button
           type="button"
