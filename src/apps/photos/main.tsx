@@ -32,6 +32,33 @@ function App() {
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [cell, setCell] = useState(150);
   const [folder, setFolder] = useState('');
+  const prefsLoaded = useRef(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.photos.json')) as Partial<{
+          sortKey: SortKey;
+          cell: number;
+          folder: string;
+        }>;
+        if (raw.sortKey === 'name' || raw.sortKey === 'mtime' || raw.sortKey === 'size') setSortKey(raw.sortKey);
+        if (typeof raw.cell === 'number' && Number.isFinite(raw.cell)) setCell(Math.min(260, Math.max(90, Math.round(raw.cell))));
+        if (typeof raw.folder === 'string') setFolder(raw.folder);
+      } catch {
+        // First run: defaults are fine.
+      } finally {
+        prefsLoaded.current = true;
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!prefsLoaded.current) return;
+    void sys.fs
+      .writeText('/home/.photos.json', JSON.stringify({ sortKey, cell, folder }, null, 2))
+      .catch(() => undefined);
+  }, [sortKey, cell, folder]);
   const [intervalMs, setIntervalMs] = useState(3000);
 
 
