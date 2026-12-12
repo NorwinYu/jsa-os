@@ -246,7 +246,7 @@ body,
   background: #636366;
 }
 
-.notes-save:disabled { background: #3a3a3c; }
+:root[data-theme='dark'] .notes-save:disabled { background: #3a3a3c; }
 
 /* Visual polish: softer list rows and primary action. */
 .note-row,

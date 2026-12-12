@@ -480,7 +480,7 @@ body,
   border-color: #48484a;
 }
 
-.photos-status { background: #2c2c2e; color: #8e8e93; border-top-color: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .photos-status { background: #2c2c2e; color: #8e8e93; border-top-color: rgba(255, 255, 255, 0.08); }
 :root[data-theme='dark'] .photos-empty { color: #8e8e93; }
 
 /* Visual polish: quieter toolbar, segmented size control, card thumbnails. */
