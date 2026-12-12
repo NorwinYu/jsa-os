@@ -784,3 +784,58 @@ input[type='checkbox'] {
 :root[data-theme='dark'] .wallpaper-thumb.is-empty {
   background: linear-gradient(160deg, #2b4a6f, #7c93b8 55%, #d9b98c);
 }
+
+/* Permission filters and details */
+.perm-summary {
+  margin: 6px 0 8px;
+  font-size: 11px;
+}
+
+.perm-app {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.perm-caret {
+  display: inline-block;
+  transition: transform 0.12s ease;
+  opacity: 0.5;
+  font-size: 10px;
+}
+
+.perm-caret.is-open {
+  transform: rotate(90deg);
+}
+
+.perm-detail {
+  grid-column: 1 / -1;
+  margin: 4px 0 2px 16px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.04);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.perm-detail-row {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 8px;
+}
+
+.perm-detail-key {
+  opacity: 0.55;
+}
+
+:root[data-theme='dark'] .perm-detail {
+  background: rgba(255, 255, 255, 0.06);
+}

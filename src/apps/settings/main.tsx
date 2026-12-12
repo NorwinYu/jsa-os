@@ -82,6 +82,8 @@ function App() {
   const [memory, setMemory] = useState<{ used: number; totalLimit: number; perProcessLimit: number } | null>(null);
   const [appCount, setAppCount] = useState(0);
   const [permQuery, setPermQuery] = useState('');
+  const [permFilter, setPermFilter] = useState<'all' | 'net' | 'system'>('all');
+  const [permOpen, setPermOpen] = useState<string[]>([]);
   const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(null);
   const [sysInfo, setSysInfo] = useState<{ screen: { width: number; height: number }; windows: number; processes: number; uptimeMs: number } | null>(null);
   const [apps, setApps] = useState<AppInfo[]>([]);
@@ -874,32 +876,56 @@ function App() {
             placeholder={t('set.permSearch')}
             onChange={(event) => setPermQuery(event.target.value)}
           />
-          <span className="muted">
-            {t('set.permCount').replace('{n}', String(
-              apps.filter((app) => {
-                const needle = permQuery.trim().toLowerCase();
-                if (needle === '') return true;
-                return `${app.id} ${app.name} ${app.nameEn ?? ''}`.toLowerCase().includes(needle);
-              }).length,
+          <span className="theme-group">
+            {(['all', 'net', 'system'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={`theme-button${permFilter === value ? ' is-active' : ''}`}
+                onClick={() => setPermFilter(value)}
+              >
+                {t(value === 'all' ? 'set.permAll' : value === 'net' ? 'set.permNetOnly' : 'set.permSystemOnly')}
+              </button>
             ))}
           </span>
+        </div>
+        <div className="muted perm-summary">
+          {t('set.permSummary')
+            .replace('{apps}', String(apps.length))
+            .replace('{net}', String(apps.filter((app) => (app.permissions?.net ?? []).length > 0).length))
+            .replace('{system}', String(apps.filter((app) => app.permissions?.system === true).length))}
         </div>
         {apps
           .filter((app) => {
             const needle = permQuery.trim().toLowerCase();
-            if (needle === '') return true;
-            return `${app.id} ${app.name} ${app.nameEn ?? ''}`.toLowerCase().includes(needle);
+            if (needle !== '' && !`${app.id} ${app.name} ${app.nameEn ?? ''}`.toLowerCase().includes(needle)) return false;
+            if (permFilter === 'net') return (app.permissions?.net ?? []).length > 0;
+            if (permFilter === 'system') return app.permissions?.system === true;
+            return true;
           })
           .map((app) => {
             const fsPaths = app.permissions?.fs ?? [];
             const net = app.permissions?.net ?? [];
             const risky = net.includes('*') || app.permissions?.system === true;
+            const expanded = permOpen.includes(app.id);
             return (
               <div key={`perm-${app.id}`} className="perm-row">
-                <span className="perm-app">
+                <button
+                  type="button"
+                  className="perm-app"
+                  onClick={() =>
+                    setPermOpen((previous) =>
+                      previous.includes(app.id) ? previous.filter((id) => id !== app.id) : [...previous, app.id],
+                    )
+                  }
+                  aria-expanded={expanded}
+                >
+                  <span className={`perm-caret${expanded ? ' is-open' : ''}`} aria-hidden="true">
+                    ›
+                  </span>
                   {appName(app)}
                   {risky ? <span className="perm-risk">!</span> : null}
-                </span>
+                </button>
                 <span className="perm-values">
                   {fsPaths.length > 0 ? (
                     <span className="perm-chip" title={fsPaths.join(', ')}>
@@ -918,6 +944,34 @@ function App() {
                     <span className="perm-none">{t('set.permNone')}</span>
                   ) : null}
                 </span>
+                {expanded ? (
+                  <div className="perm-detail">
+                    {fsPaths.length > 0 ? (
+                      <div className="perm-detail-row">
+                        <span className="perm-detail-key">{t('set.permFs')}</span>
+                        <span>{fsPaths.join(' · ')}</span>
+                      </div>
+                    ) : null}
+                    {net.length > 0 ? (
+                      <div className="perm-detail-row">
+                        <span className="perm-detail-key">{t('set.permNet')}</span>
+                        <span>{net.join(' · ')}</span>
+                      </div>
+                    ) : null}
+                    <div className="perm-detail-row">
+                      <span className="perm-detail-key">{t('set.permFlags')}</span>
+                      <span>
+                        {[
+                          app.permissions?.spawn === true ? t('set.permSpawn') : null,
+                          app.permissions?.settings === true ? t('set.permSettings') : null,
+                          app.permissions?.system === true ? t('set.permSystem') : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || t('set.permNone')}
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             );
           })}
