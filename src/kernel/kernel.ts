@@ -42,6 +42,7 @@ import {
 import { TtyTable } from './tty';
 import { Scheduler } from './scheduler';
 import { MemoryManager } from './memory';
+import { DisplayCompositor } from './display-list';
 import { LOADER_HTML } from './loader';
 import { Processes, type Process } from './process';
 import { computeGrants, requirePath } from './permissions';
@@ -75,6 +76,7 @@ export class Kernel {
   readonly ttys = new TtyTable();
   readonly scheduler = new Scheduler();
   readonly memory = new MemoryManager();
+  readonly display = new DisplayCompositor();
   readonly ttyOwners = new Map<number, number>();
   /** Console program allowed to use a terminal's tty. */
   readonly ttyClients = new Map<number, number>();

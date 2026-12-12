@@ -359,22 +359,25 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
           })
         )}
         <div className="insp-kv">
-          <span>窗口合成层</span>
-          <b>{windows.length} 层</b>
+          <span>合成层</span>
+          <b>
+            {kernel.display.list().length} 层 · {formatBytes(kernel.display.pixels * 4)} · 脏区累计 {kernel.display.dirty}
+          </b>
         </div>
         <div className="insp-layers">
-          {windows
-            .slice()
-            .sort((a, b) => b.focusSeq - a.focusSeq)
-            .map((win) => {
-              const proc = procs.find((item) => item.pid === win.pid);
-              return (
-                <div key={win.pid} className="insp-layer">
-                  <span>{proc?.manifest.name ?? win.appId}</span>
-                  <span>{win.state}</span>
-                </div>
-              );
-            })}
+          {kernel.display.list().map((layer) => {
+            const proc = procs.find((item) => item.pid === layer.pid);
+            return (
+              <div key={layer.pid} className="insp-layer">
+                <span>
+                  {proc?.manifest.name ?? layer.appId} · {layer.width}×{layer.height} @{layer.x},{layer.y}
+                </span>
+                <span>
+                  z{layer.z} · 遮挡 {layer.covered} · 脏 {layer.dirty}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </section>
 

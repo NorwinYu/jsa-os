@@ -244,6 +244,22 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const computerRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
 
+  // Keep the kernel's compositor display list in sync with the window manager.
+  useEffect(() => {
+    kernel.display.sync(
+      wmState.windows.map((win) => ({
+        pid: win.pid,
+        appId: win.appId,
+        x: win.rect.x,
+        y: win.rect.y,
+        width: win.rect.width,
+        height: win.rect.height,
+        state: win.state,
+        z: win.focusSeq,
+      })),
+    );
+  }, [kernel, wmState]);
+
   // Boot the kernel once the shell exists, so the boot screen can show the steps.
   useEffect(() => {
     void shell.boot();
