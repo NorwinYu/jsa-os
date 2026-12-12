@@ -185,7 +185,7 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
 
   table.set('tty.alloc', async (proc) => {
     const tty = kernel.ttys.alloc();
-    kernel.memory.charge(proc.pid, 16 * 1024, `tty:${tty.id}`);
+    kernel.memory.charge(proc.pid, 16 * 1024 + tty.framebufferBytes, `tty:${tty.id}`);
     kernel.ttyOwners.set(tty.id, proc.pid);
     return tty.id;
   });
@@ -213,9 +213,15 @@ export function createSyscalls(kernel: Kernel): Map<string, SyscallHandler> {
     const id = ownedTty(proc, args[0]);
     const cols = typeof args[1] === 'number' ? args[1] : 0;
     const rows = typeof args[2] === 'number' ? args[2] : 0;
-    kernel.ttys.get(id).resize(cols, rows);
+    const tty = kernel.ttys.get(id);
+    const before = tty.framebufferBytes;
+    tty.resize(cols, rows);
+    const delta = tty.framebufferBytes - before;
+    if (delta > 0) kernel.memory.charge(proc.pid, delta, `tty:${id}`);
     return undefined;
   });
+
+  table.set('tty.snapshot', async (proc, args) => kernel.ttys.get(ownedTty(proc, args[0])).snapshot());
 
   table.set('tty.free', async (proc, args) => {
     const id = ownedTty(proc, args[0]);

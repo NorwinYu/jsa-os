@@ -2307,3 +2307,34 @@ html[data-theme='dark'] .menu-item {
   color: #30d158;
   font-weight: 600;
 }
+
+/* Inspector: console framebuffer preview and window layers */
+.insp-fb {
+  margin-bottom: 4px;
+}
+
+.insp-fb-text {
+  margin: 2px 0 4px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: #111214;
+  color: #e7e7ea;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  line-height: 1.35;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.insp-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.insp-layer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #6e6e73;
+}

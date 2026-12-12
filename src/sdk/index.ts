@@ -158,6 +158,8 @@ export const sys = {
     read: (id: number): Promise<string> => call<string>('tty.read', [id]),
     readInput: (id: number): Promise<string> => call<string>('tty.readInput', [id]),
     input: (id: number, text: string): Promise<void> => call<void>('tty.input', [id, text]),
+    snapshot: (id: number): Promise<{ cols: number; rows: number; cursor: { row: number; col: number }; cells: string[] }> =>
+      call('tty.snapshot', [id]),
     size: (id: number): Promise<{ cols: number; rows: number }> => call('tty.size', [id]),
     resize: (id: number, cols: number, rows: number): Promise<void> => call<void>('tty.resize', [id, cols, rows]),
     free: (id: number): Promise<void> => call<void>('tty.free', [id]),

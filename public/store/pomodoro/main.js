@@ -9067,6 +9067,7 @@ var ee = {
 		read: (e) => _("tty.read", [e]),
 		readInput: (e) => _("tty.readInput", [e]),
 		input: (e, t) => _("tty.input", [e, t]),
+		snapshot: (e) => _("tty.snapshot", [e]),
 		size: (e) => _("tty.size", [e]),
 		resize: (e, t, n) => _("tty.resize", [
 			e,

@@ -1,4 +1,5 @@
 import { SysError } from '../shared/errors';
+import { DisplayBuffer, type DisplaySnapshot } from './display';
 
 const MAX_BUFFER = 64 * 1024;
 
@@ -15,6 +16,7 @@ export class Tty {
   private cols = 80;
   private rows = 24;
   private closed = false;
+  readonly display = new DisplayBuffer(80, 24);
 
   constructor(id: number) {
     this.id = id;
@@ -22,6 +24,7 @@ export class Tty {
 
   write(text: string): void {
     if (this.closed) throw new SysError('EBADF', 'tty is closed');
+    this.display.write(text);
     this.buffer += text;
     if (this.buffer.length > MAX_BUFFER) this.buffer = this.buffer.slice(-MAX_BUFFER);
   }
@@ -53,6 +56,16 @@ export class Tty {
     }
     this.cols = cols;
     this.rows = rows;
+    this.display.reset(cols, rows);
+  }
+
+  /** The framebuffer the terminal paints; also what the inspector previews. */
+  snapshot(): DisplaySnapshot {
+    return this.display.snapshot();
+  }
+
+  get framebufferBytes(): number {
+    return this.display.bytes;
   }
 
   size(): { cols: number; rows: number } {
@@ -65,6 +78,7 @@ export class Tty {
 
   close(): void {
     this.closed = true;
+    this.display.clear();
     this.buffer = '';
     this.input = '';
   }
@@ -77,6 +91,10 @@ export class Tty {
 export class TtyTable {
   private readonly ttys = new Map<number, Tty>();
   private nextId = 1;
+
+  list(): Tty[] {
+    return [...this.ttys.values()];
+  }
 
   alloc(): Tty {
     const tty = new Tty(this.nextId++);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { documentLanguage } from '../../shared/i18n';
-import { Screen } from './ansi';
+
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import './style.css';
@@ -330,7 +330,6 @@ function App() {
   const [consoleSession, setConsoleSession] = useState<{ pid: number; ttyId: number } | null>(null);
 
   const consoleRef = useRef<{ pid: number; ttyId: number } | null>(null);
-  const screenRef = useRef<Screen | null>(null);
 
   const cwdRef = useRef(cwd);
   cwdRef.current = cwd;
@@ -440,18 +439,12 @@ function App() {
     const timer = setInterval(() => {
       void (async () => {
         try {
-          const text = await sys.tty.read(consoleSession.ttyId);
-          if (stopped || !text) return;
-          const parts = text.split('\n');
-          const screen = screenRef.current;
-          if (!screen) return;
-          screen.write(text);
-          const rows = screen.lines();
-          let last = rows.length - 1;
-          while (last > 0 && rows[last]?.text === '') last -= 1;
-          setLines(
-            rows.slice(0, last + 1).map((row) => ({ kind: 'out' as const, text: row.text, segments: row.segments })),
-          );
+          // The kernel owns the console framebuffer; the terminal paints its cells.
+          const snapshot = await sys.tty.snapshot(consoleSession.ttyId);
+          if (stopped) return;
+          let last = snapshot.cells.length - 1;
+          while (last > 0 && (snapshot.cells[last] ?? '').trim() === '') last -= 1;
+          setLines(snapshot.cells.slice(0, last + 1).map((text) => ({ kind: 'out' as const, text })));
         } catch {
           setConsoleSession(null);
         }
@@ -548,7 +541,6 @@ function App() {
         const target = args[0];
         if (!target) throw new Error(tf('用法：run <应用 id>'));
         const { cols, rows } = measureScreen();
-        screenRef.current = new Screen(cols, rows);
         setLines([]);
         const ttyId = await sys.tty.alloc();
         await sys.tty.resize(ttyId, cols, rows);
@@ -559,7 +551,6 @@ function App() {
       }
       case 'pi': {
         const { cols, rows } = measureScreen();
-        screenRef.current = new Screen(cols, rows);
         setLines([]);
         const ttyId = await sys.tty.alloc();
         await sys.tty.resize(ttyId, cols, rows);
@@ -1098,7 +1089,6 @@ function App() {
         }
         await sys.tty.free(session.ttyId).catch(() => undefined);
         setConsoleSession(null);
-        screenRef.current = null;
         print(tf('控制台程序已结束'));
       } else if (value.trim() !== '') {
         await sys.tty.input(session.ttyId, `${value}\n`);
@@ -1237,8 +1227,7 @@ function App() {
                 }
                 await sys.tty.free(session.ttyId).catch(() => undefined);
                 setConsoleSession(null);
-                screenRef.current = null;
-                print(tf('^C 已中断控制台程序'));
+                        print(tf('^C 已中断控制台程序'));
               })();
               return;
             }

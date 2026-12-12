@@ -336,6 +336,49 @@ export function Inspector({ kernel, wm, visible }: InspectorProps) {
       </section>
 
       <section className="insp-section">
+        <h3 className="insp-title">显示</h3>
+        {kernel.ttys.list().length === 0 ? (
+          <div className="insp-note">没有控制台帧缓冲</div>
+        ) : (
+          kernel.ttys.list().map((tty) => {
+            const snapshot = tty.snapshot();
+            const preview = snapshot.cells.filter((line) => line.trim() !== '').slice(-3);
+            return (
+              <div key={tty.id} className="insp-fb">
+                <div className="insp-kv">
+                  <span>
+                    帧缓冲 tty#{tty.id}
+                  </span>
+                  <b>
+                    {snapshot.cols}×{snapshot.rows} · 光标 {snapshot.cursor.row + 1},{snapshot.cursor.col + 1}
+                  </b>
+                </div>
+                <pre className="insp-fb-text">{preview.join('\n') || ' '}</pre>
+              </div>
+            );
+          })
+        )}
+        <div className="insp-kv">
+          <span>窗口合成层</span>
+          <b>{windows.length} 层</b>
+        </div>
+        <div className="insp-layers">
+          {windows
+            .slice()
+            .sort((a, b) => b.focusSeq - a.focusSeq)
+            .map((win) => {
+              const proc = procs.find((item) => item.pid === win.pid);
+              return (
+                <div key={win.pid} className="insp-layer">
+                  <span>{proc?.manifest.name ?? win.appId}</span>
+                  <span>{win.state}</span>
+                </div>
+              );
+            })}
+        </div>
+      </section>
+
+      <section className="insp-section">
         <h3 className="insp-title">进程</h3>
         <table className="insp-table">
           <thead>
