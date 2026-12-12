@@ -2476,3 +2476,22 @@ html[data-theme='dark'] .menu-item {
   color: #d70015;
   font-weight: 600;
 }
+
+/* Menu bar: monochrome SVG status icons */
+.menubar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: inherit;
+}
+
+.menubar-icon svg {
+  display: block;
+}
+
+.menubar-count {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent, #0a84ff);
+}

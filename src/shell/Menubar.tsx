@@ -7,6 +7,75 @@ import { tr, type Language } from '../shared/i18n';
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
+/** Crisp monochrome menu-bar glyphs drawn as SVG instead of font characters. */
+function Icon({ name }: { name: 'monitor' | 'fullscreen' | 'grid' | 'focus' | 'clipboard' | 'search' | 'bell' }) {
+  const common = {
+    width: 15,
+    height: 15,
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.4,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+  if (name === 'monitor') {
+    return (
+      <svg {...common}>
+        <rect x="1.8" y="3" width="12.4" height="8.4" rx="1.2" />
+        <path d="M6 14h4M8 11.4V14" />
+      </svg>
+    );
+  }
+  if (name === 'fullscreen') {
+    return (
+      <svg {...common}>
+        <path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10" />
+      </svg>
+    );
+  }
+  if (name === 'grid') {
+    return (
+      <svg {...common}>
+        <rect x="2.5" y="2.5" width="4.6" height="4.6" rx="1" />
+        <rect x="8.9" y="2.5" width="4.6" height="4.6" rx="1" />
+        <rect x="2.5" y="8.9" width="4.6" height="4.6" rx="1" />
+        <rect x="8.9" y="8.9" width="4.6" height="4.6" rx="1" />
+      </svg>
+    );
+  }
+  if (name === 'focus') {
+    return (
+      <svg {...common}>
+        <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8Z" />
+      </svg>
+    );
+  }
+  if (name === 'clipboard') {
+    return (
+      <svg {...common}>
+        <rect x="4" y="3" width="8" height="10.5" rx="1.4" />
+        <path d="M6.4 3V2h3.2v1" />
+      </svg>
+    );
+  }
+  if (name === 'search') {
+    return (
+      <svg {...common}>
+        <circle cx="7" cy="7" r="4.2" />
+        <path d="m10.2 10.2 3 3" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M8 2.2a4 4 0 0 0-4 4v3.2L2.6 11.6h10.8L12 9.4V6.2a4 4 0 0 0-4-4Z" />
+      <path d="M6.5 13.2a1.6 1.6 0 0 0 3 0" />
+    </svg>
+  );
+}
+
 function formatClock(date: Date, language: Language): string {
   if (language === 'en') {
     return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
@@ -177,7 +246,7 @@ export function Menubar({
           title={tr(language, 'menubar.inspectorTitle')}
           onClick={() => shell.toggleInspector()}
         >
-          ▣
+          <Icon name="monitor" />
         </button>
         <button
           type="button"
@@ -185,10 +254,10 @@ export function Menubar({
           title={fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen')}
           onClick={() => void shell.toggleFullscreen()}
         >
-          ⛶
+          <Icon name="fullscreen" />
         </button>
         <button type="button" className="menubar-icon" onClick={onOverview} title={tr(language, 'overview.title')}>
-          ▦
+          <Icon name="grid" />
         </button>
         <button
           type="button"
@@ -196,10 +265,11 @@ export function Menubar({
           onClick={onToggleDnd}
           title={tr(language, 'menubar.dnd')}
         >
-          {dnd ? '☾' : '☀'}
+          <Icon name="focus" />
         </button>
         <button type="button" className="menubar-icon" onClick={onOpenClipboard} title={tr(language, 'clip.title')}>
-          ⎘{clipboardCount > 0 ? ` ${clipboardCount}` : ''}
+          <Icon name="clipboard" />
+          {clipboardCount > 0 ? <span className="menubar-count">{clipboardCount}</span> : null}
         </button>
         <button
           type="button"
@@ -216,7 +286,7 @@ export function Menubar({
           title={`${tr(language, 'spot.search')} (Ctrl+Shift+Space)`}
           aria-label={tr(language, 'spot.search')}
         >
-          ⌕
+          <Icon name="search" />
         </button>
         <button
           type="button"
@@ -225,7 +295,7 @@ export function Menubar({
           title={tr(language, 'notify.center')}
           aria-label={tr(language, 'notify.center')}
         >
-          <span aria-hidden="true">◉</span>
+          <Icon name="bell" />
           {unread > 0 ? <span className="menubar-badge">{unread > 9 ? '9+' : unread}</span> : null}
         </button>
         <span className="menubar-clock">{formatClock(now, language)}</span>
