@@ -28,7 +28,7 @@ npm run dev
 
 ## 现在能做什么
 
-### 应用（31 个镜像，含 2 个可选应用源）
+### 应用（30 个镜像：28 个窗口应用 + 2 个控制台程序；另有 2 个可选应用源）
 
 | 应用 | 说明 |
 |---|---|
@@ -122,7 +122,7 @@ src/fs         JSFS、块缓存、fsck
 src/kernel     进程表、系统调用、权限、Vfs、镜像、启动流程
 src/shell      桌面、窗口管理器、菜单栏、Dock、对话框、监视面板
 src/sdk        应用使用的 SDK
-src/apps       内置应用与调试示例（31 个镜像）
+src/apps       内置应用与调试示例（30 个镜像）
 store-apps     应用商店的可选应用镜像源（番茄钟、天气）
 docs           设计总览、规格、实施计划、进度
 ```
@@ -147,7 +147,9 @@ npm test
 | 虚拟桌面 / 总览 / 平铺 | `phase5-desktop2.png`、`phase5-overview.png`、`phase5-tile-right.png` |
 | 多用户 / 锁屏 / 独立 home | `phase5-settings-users.png`、`phase5-lock-users.png`、`phase5-user-home.png` |
 | 应用商店（推荐 / 在线目录 / 校验） | `phase5-appstore-catalog.png`、`phase5-online-catalog.png`、`phase5-hash-mismatch.png` |
-| 系统工具 | `phase5-activity.png`、`phase5-disk.png`、`phase5-automation.png`、`phase5-logs.png`、`phase5-quick-look.png`、`phase5-open-terminal.png` |
+| 系统工具 | `phase5-activity.png`、`phase5-disk.png`、`phase5-disk-usage.png`、`phase5-activity-sort.png`、`phase5-automation.png`、`phase5-logs.png`、`phase5-quick-look.png`、`phase5-open-terminal.png` |
+| 视觉打磨 | `phase5-polish.png`、`phase5-polish2.png`、`phase5-settings-nav.png`、`phase5-store-groups.png`、`phase5-store-search.png`、`phase5-photos.png`、`phase5-music.png`、`phase5-calendar.png`、`phase5-dictionary.png`、`phase5-converter.png`、`phase5-paint.png`、`phase5-reminders.png`、`phase5-weather.png`、`phase5-pomodoro.png`、`phase5-vault.png`、`phase5-vault-unlocked.png`、`phase5-maps.png`、`phase5-file-properties.png`、`phase5-files-filter.png`、`phase5-theme-audit.png`、`phase5-trash-rows.png`、`phase5-launchpad.png` |
+| pi 终端 | `phase5-pi-terminal.png`、`phase5-pi-commands.png`、`phase5-pi-provider.png`、`phase5-pi-websearch.png`、`phase5-pi-selftest.png` |
 | 时间与游戏 | `phase5-clock-alarm.png`、`phase5-clock-system-timer.png`、`phase5-2048.png`、`phase5-minesweeper.png` |
 | 界面细节 | `phase5-snap-preview.png`、`phase5-quarter-snap.png`、`phase5-switcher.png`、`phase5-notify-groups.png`、`phase5-session-restore.png`、`phase5-auto-lock.png` |
 
@@ -160,4 +162,5 @@ npm test
 - [docs/plan.md](docs/plan.md)：工程搭建、目录结构、任务拆分、验收标准。
 - [docs/progress.md](docs/progress.md)：每个阶段的实现状态和验收记录。
 - [docs/apps.md](docs/apps.md)：每个应用的系统集成度（哪些真用内核、哪些是纯本地 UI）与 pi 的真实接入情况。
+- [docs/acceptance.md](docs/acceptance.md)：235 条验收勾选项。
 - [docs/acceptance.md](docs/acceptance.md)：可勾选的验收清单，区分已自动验证和需要人工确认的项。
