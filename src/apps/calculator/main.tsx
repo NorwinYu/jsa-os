@@ -64,6 +64,7 @@ function App() {
   const [settled, setSettled] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [sci, setSci] = useState(false);
+  const [prog, setProg] = useState(false);
 
   const stateRef = useRef({ expression, result, settled });
   stateRef.current = { expression, result, settled };
@@ -238,7 +239,50 @@ function App() {
         <button type="button" className={`calc-sci-toggle${sci ? ' is-on' : ''}`} onClick={() => setSci((value) => !value)}>
           {t('calc.scientific')}
         </button>
+        <button type="button" className={`calc-sci-toggle${prog ? ' is-on' : ''}`} onClick={() => setProg((value) => !value)}>
+          {t('calc.programmer')}
+        </button>
       </div>
+
+      {prog ? (
+        (() => {
+          let numeric = result === null ? Number.NaN : Number(result);
+          if (!Number.isFinite(numeric) && expression.trim() !== '') {
+            try {
+              numeric = evaluate(expression);
+            } catch {
+              numeric = Number.NaN;
+            }
+          }
+          if (!Number.isFinite(numeric)) {
+            return <div className="calc-bases">{t('calc.noValue')}</div>;
+          }
+          const whole = Math.trunc(numeric);
+          const unsigned = whole >>> 0;
+          const bases: [string, string][] = [
+            [t('calc.hex'), unsigned.toString(16).toUpperCase()],
+            [t('calc.dec'), String(whole)],
+            [t('calc.oct'), unsigned.toString(8)],
+            [t('calc.bin'), unsigned.toString(2).replace(/(.{4})(?=.)/g, '$1 ')],
+          ];
+          return (
+            <div className="calc-bases">
+              {bases.map(([label, value]) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="calc-base-row"
+                  title={t('calc.copy')}
+                  onClick={() => void sys.clipboard.write(value).catch(() => undefined)}
+                >
+                  <span className="calc-base-label">{label}</span>
+                  <span className="calc-base-value">{value}</span>
+                </button>
+              ))}
+            </div>
+          );
+        })()
+      ) : null}
 
       {sci ? (
         <div className="calc-pad calc-sci-pad">
