@@ -119,11 +119,6 @@ body,
   width: 170px;
 }
 
-.pin-input {
-  background: #1c1c1e;
-  color: #f5f5f7;
-  border-color: #48484a;
-}
 
 .accent-group {
   display: flex;
@@ -244,11 +239,6 @@ body,
   width: 170px;
 }
 
-.pin-input {
-  background: #1c1c1e;
-  color: #f5f5f7;
-  border-color: #48484a;
-}
 
 .accent-group {
   display: flex;
@@ -280,7 +270,6 @@ body,
   white-space: nowrap;
 }
 
-.theme-button { background: #1c1c1e; color: #f5f5f7; border-color: #48484a; }
 :root[data-theme='dark'] .theme-button.is-active { background: var(--accent, #0a84ff); border-color: var(--accent, #0a84ff); color: #fff; }
 :root[data-theme='dark'] .notice { background: #1b3a24; color: #7ee787; }
 :root[data-theme='dark'] .error { background: #3a1d1d; color: #ff6961; }
@@ -303,4 +292,126 @@ body,
   flex-direction: column;
   gap: 2px;
   color: var(--muted, #6b6b70);
+}
+
+/* Visual polish: calmer cards, aligned rows, consistent controls. */
+.settings {
+  padding: 18px 20px 28px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.settings section {
+  margin-bottom: 18px;
+  padding: 14px 16px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.settings h2 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.row {
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 0;
+  gap: 16px;
+}
+
+.row + .row {
+  border-top: 1px solid rgba(0, 0, 0, 0.045);
+}
+
+.row > span:first-child {
+  color: #3a3a3c;
+}
+
+.row > span:last-child {
+  color: var(--text-3, #8e8e93);
+  font-size: 12px;
+}
+
+.pin-input,
+.agent-input,
+.agent-select {
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: #fff;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.pin-input:focus,
+.agent-input:focus,
+.agent-select:focus {
+  outline: none;
+  border-color: var(--accent, #0a84ff);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0a84ff) 22%, transparent);
+}
+
+.theme-button {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  transition: background 120ms ease;
+}
+
+.theme-button:hover:not(:disabled) {
+  background: #f2f2f5;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--accent, #0a84ff);
+  width: 14px;
+  height: 14px;
+}
+
+/* Light defaults for agent form controls (dark styles are scoped below). */
+.pin-input,
+.agent-input,
+.agent-select {
+  background: #fff;
+  color: #1d1d1f;
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+.theme-button {
+  background: #fff;
+  color: #1d1d1f;
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme='dark'] .pin-input,
+:root[data-theme='dark'] .agent-input,
+:root[data-theme='dark'] .agent-select {
+  background: #1c1c1e;
+  color: #f5f5f7;
+  border-color: #48484a;
+}
+
+:root[data-theme='dark'] .theme-button {
+  background: #1c1c1e;
+  color: #f5f5f7;
+  border-color: #48484a;
+}
+
+/* Wider controls so provider names and endpoints are readable. */
+.agent-select {
+  width: 190px;
+}
+
+.agent-input {
+  width: 210px;
 }
