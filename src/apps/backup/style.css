@@ -75,3 +75,75 @@
   font-size: 11px;
   color: var(--muted, #6b6b70);
 }
+
+/* Schedule row, history list */
+.backup-schedule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 0 2px;
+}
+
+.backup-select {
+  height: 26px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.15));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 6px;
+}
+
+.backup-history {
+  padding-top: 10px;
+}
+
+.backup-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.backup-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.backup-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.backup-item-date {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.backup-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.5;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.backup-remove:hover {
+  opacity: 1;
+  color: #d70015;
+}
+
+:root[data-theme='dark'] .backup-item {
+  background: rgba(255, 255, 255, 0.06);
+}
