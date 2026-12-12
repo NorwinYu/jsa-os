@@ -157,6 +157,47 @@ function App() {
   const thumbCache = useRef<Map<string, string>>(new Map());
   const [renaming, setRenaming] = useState<{ original: string; value: string } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; name: string | null } | null>(null);
+  const [cols, setCols] = useState<{ date: number; size: number; kind: number }>({ date: 130, size: 80, kind: 70 });
+  const colsRef = useRef(cols);
+  colsRef.current = cols;
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.files-columns.json')) as Partial<{
+          date: number;
+          size: number;
+          kind: number;
+        }>;
+        const clamp = (value: unknown, fallback: number): number =>
+          typeof value === 'number' && Number.isFinite(value) ? Math.min(260, Math.max(48, Math.round(value))) : fallback;
+        setCols({ date: clamp(raw.date, 130), size: clamp(raw.size, 80), kind: clamp(raw.kind, 70) });
+      } catch {
+        // First run: keep the defaults.
+      }
+    })();
+  }, []);
+
+  const startColumnResize = (name: 'date' | 'size' | 'kind', event: React.PointerEvent<HTMLSpanElement>): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startW = cols[name];
+    let latest = startW;
+    const onMove = (move: PointerEvent): void => {
+      const next = Math.min(260, Math.max(48, Math.round(startW + move.clientX - startX)));
+      latest = next;
+      setCols((previous) => ({ ...previous, [name]: next }));
+    };
+    const onUp = (): void => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      const next = { ...colsRef.current, [name]: latest };
+      void sys.fs.writeText('/home/.files-columns.json', JSON.stringify(next, null, 2)).catch(() => undefined);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
   const [openWith, setOpenWith] = useState<{
     name: string;
     extension: string;
@@ -1219,20 +1260,32 @@ function App() {
             setMenu(clampMenu(event.clientX, event.clientY, null));
           }}
         >
-          <div className="fm-list">
+          <div
+            className="fm-list"
+            style={{ '--fm-cols': `minmax(0, 1fr) ${cols.date}px ${cols.size}px ${cols.kind}px` } as React.CSSProperties}
+          >
             <div className="fm-row fm-row-head">
               <button type="button" className="fm-col fm-col-name" onClick={() => toggleSort('name')}>
                 {t('fm.name')} {sortKey === 'name' ? (sortDir === 1 ? '▲' : '▼') : ''}
               </button>
-              <button type="button" className="fm-col fm-col-date" onClick={() => toggleSort('mtime')}>
-                {t('fm.modified')} {sortKey === 'mtime' ? (sortDir === 1 ? '▲' : '▼') : ''}
-              </button>
-              <button type="button" className="fm-col fm-col-size" onClick={() => toggleSort('size')}>
-                {t('fm.size')} {sortKey === 'size' ? (sortDir === 1 ? '▲' : '▼') : ''}
-              </button>
-              <button type="button" className="fm-col fm-col-kind" onClick={() => toggleSort('kind')}>
-                {t('fm.kind')}
-              </button>
+              <span className="fm-col-wrap">
+                <button type="button" className="fm-col fm-col-date" onClick={() => toggleSort('mtime')}>
+                  {t('fm.modified')} {sortKey === 'mtime' ? (sortDir === 1 ? '▲' : '▼') : ''}
+                </button>
+                <span className="fm-resize" onPointerDown={(event) => startColumnResize('date', event)} />
+              </span>
+              <span className="fm-col-wrap">
+                <button type="button" className="fm-col fm-col-size" onClick={() => toggleSort('size')}>
+                  {t('fm.size')} {sortKey === 'size' ? (sortDir === 1 ? '▲' : '▼') : ''}
+                </button>
+                <span className="fm-resize" onPointerDown={(event) => startColumnResize('size', event)} />
+              </span>
+              <span className="fm-col-wrap">
+                <button type="button" className="fm-col fm-col-kind" onClick={() => toggleSort('kind')}>
+                  {t('fm.kind')}
+                </button>
+                <span className="fm-resize" onPointerDown={(event) => startColumnResize('kind', event)} />
+              </span>
             </div>
 
             {sorted.length === 0 ? (
