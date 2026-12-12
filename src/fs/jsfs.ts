@@ -301,7 +301,12 @@ export class JsFs {
     const entries: { ino: number; name: string; index: number }[] = [];
     for (let offset = 0; offset + DIRENT_SIZE <= bytes.length; offset += DIRENT_SIZE) {
       const dirent = parseDirent(bytes, offset);
-      if (dirent) entries.push({ ...dirent, index: offset / DIRENT_SIZE });
+      if (!dirent) continue;
+      // A torn write can leave an entry with a name no path can address
+      // (separator or NUL). Hide it instead of surfacing an unusable row.
+      if (dirent.name === '' || dirent.name === '.' || dirent.name === '..') continue;
+      if (dirent.name.includes('/') || /[\u0000-\u001f]/.test(dirent.name)) continue;
+      entries.push({ ...dirent, index: offset / DIRENT_SIZE });
     }
     return entries;
   }
@@ -313,6 +318,9 @@ export class JsFs {
   }
 
   private async addEntry(dirIno: number, name: string, childIno: number): Promise<void> {
+    if (name === '' || name.includes('/') || /[\u0000-\u001f]/.test(name)) {
+      throw new SysError('EINVAL', 'invalid entry name');
+    }
     const node = await this.readInode(dirIno);
     const bytes = await this.readInner(dirIno, 0, node.size);
 
