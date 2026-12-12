@@ -2295,3 +2295,10 @@ html[data-theme='dark'] .menu-item {
 .insp-bad {
   color: #d70015;
 }
+
+/* Dock magnification */
+#dock .dock-item {
+  transition: transform 110ms ease-out;
+  will-change: transform;
+  transform-origin: 50% 90%;
+}

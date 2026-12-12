@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Kernel } from '../kernel/kernel';
 import type { Manifest } from '../shared/protocol';
 import type { Shell } from './shell';
@@ -21,6 +21,25 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
   }, [apps]);
   const [menu, setMenu] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+
+  // macOS-style magnification: scale each icon by its distance to the pointer.
+  const magnify = (clientX: number | null): void => {
+    const dock = dockRef.current;
+    if (!dock) return;
+    const icons = [...dock.querySelectorAll<HTMLElement>('.dock-item')];
+    for (const icon of icons) {
+      if (clientX === null) {
+        icon.style.transform = '';
+        continue;
+      }
+      const rect = icon.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const distance = Math.abs(clientX - center);
+      const scale = 1 + 0.42 * Math.exp(-((distance / 58) ** 2));
+      icon.style.transform = `translateY(${-(scale - 1) * 14}px) scale(${scale})`;
+    }
+  };
 
   useEffect(() => {
     if (!menu) return;
@@ -47,7 +66,13 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
     kernel.procs.list().filter((proc) => proc.appId === appId).map((proc) => proc.pid);
 
   return (
-    <div id="dock" className="dock">
+    <div
+      id="dock"
+      className="dock"
+      ref={dockRef}
+      onPointerMove={(event) => magnify(event.clientX)}
+      onPointerLeave={() => magnify(null)}
+    >
       {uniqueApps.map((app) => {
         const icon = icons[app.id];
         const pids = pidsOf(app.id);
