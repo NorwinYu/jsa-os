@@ -643,6 +643,31 @@ function App() {
   };
 
   // Keyboard: arrows, Enter, Ctrl+O, Delete/Backspace.
+  const showProperties = async (name: string): Promise<void> => {
+    const target = join(cwd, name);
+    try {
+      const stat = await sys.fs.stat(target);
+      const mtime = new Date(stat.mtime).toLocaleString(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', { hour12: false });
+      await sys.dialog.message({
+        title: name,
+        message: [
+          `${t('fm.path')}: ${target}`,
+          `${t('fm.kind')}: ${stat.type === 'dir' ? t('fm.folder') : kindOf(sorted.find((item) => item.name === name) ?? { name, type: 'file', size: 0, mtime: 0 } as never)}`,
+          `${t('fm.size')}: ${stat.type === 'dir' ? '—' : formatSize(stat.size)}`,
+          `${t('fm.modified')}: ${mtime}`,
+        ].join('\n'),
+        buttons: [t('fm.ok')],
+      });
+    } catch (err) {
+      await sys.dialog.message({
+        title: name,
+        message: err instanceof Error ? err.message : String(err),
+        buttons: [t('fm.ok')],
+        kind: 'warning',
+      });
+    }
+  };
+
   const openTerminalAt = (target: string): void => {
     void sys.proc.spawn('terminal', [target]).catch(() => undefined);
   };
@@ -1235,6 +1260,17 @@ function App() {
                   {t('fm.installAsApp')}
                 </button>
               ) : null}
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  const name = menu.name;
+                  setMenu(null);
+                  if (name) void showProperties(name);
+                }}
+              >
+                {t('fm.properties')}
+              </button>
               <button type="button" className="menu-item" onClick={() => markClipboard('copy')}>
                 {t('fm.copy')}
               </button>
