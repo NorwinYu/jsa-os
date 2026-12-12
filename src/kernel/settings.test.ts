@@ -10,6 +10,13 @@ describe('parseSettings', () => {
     expect(parseSettings(JSON.stringify({ version: 2, dock: ['files'] }))).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('drops duplicate dock entries from an old or hand-edited file', () => {
+    const settings = parseSettings(
+      JSON.stringify({ version: 1, dock: ['files', 'files', 'paint', 'files'], windows: {}, inspectorVisible: true }),
+    );
+    expect(settings.dock).toEqual(['files', 'paint']);
+  });
+
   it('reads a valid file', () => {
     const settings = parseSettings(
       JSON.stringify({

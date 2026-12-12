@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Kernel } from '../kernel/kernel';
 import type { Manifest } from '../shared/protocol';
 import type { Shell } from './shell';
@@ -14,6 +14,11 @@ export interface DockProps {
 }
 
 export function Dock({ kernel, shell, apps, icons, running, language }: DockProps) {
+  // Belt and braces: settings can be edited by hand, so never render one app twice.
+  const uniqueApps = useMemo(() => {
+    const seen = new Set<string>();
+    return apps.filter((app) => (seen.has(app.id) ? false : (seen.add(app.id), true)));
+  }, [apps]);
   const [menu, setMenu] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
 
@@ -43,7 +48,7 @@ export function Dock({ kernel, shell, apps, icons, running, language }: DockProp
 
   return (
     <div id="dock" className="dock">
-      {apps.map((app) => {
+      {uniqueApps.map((app) => {
         const icon = icons[app.id];
         const pids = pidsOf(app.id);
         return (

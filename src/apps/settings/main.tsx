@@ -128,7 +128,11 @@ function App() {
 
   const toggleDock = (id: string, visible: boolean): void => {
     if (!settings) return;
-    const dock = visible ? [...settings.dock, id] : settings.dock.filter((item) => item !== id);
+    const dock = visible
+      ? settings.dock.includes(id)
+        ? settings.dock
+        : [...settings.dock, id]
+      : settings.dock.filter((item) => item !== id);
     void applySettings({ dock });
   };
 
