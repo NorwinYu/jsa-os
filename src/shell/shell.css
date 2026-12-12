@@ -2060,9 +2060,9 @@ html[data-theme='dark'] .fd-replace {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  background: rgba(18, 22, 30, 0.55);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  background: rgba(10, 14, 22, 0.6);
+  backdrop-filter: blur(48px) saturate(120%);
+  -webkit-backdrop-filter: blur(48px) saturate(120%);
   animation: launchpad-in 160ms ease-out;
 }
 
@@ -2671,4 +2671,41 @@ html[data-theme='dark'] .menubar-desktop-dot.is-active {
 .notify-group-mute.is-muted {
   color: #d70015;
   opacity: 0.9;
+}
+
+/* Launchpad category chips */
+.launchpad-categories {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px 0 14px;
+}
+
+.launchpad-chip {
+  padding: 4px 14px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.launchpad-chip:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.launchpad-chip.is-active {
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d1d1f;
+  font-weight: 600;
+}
+
+/* Launchpad covers everything: windows and desktop icons must not bleed through. */
+#screen:has(.launchpad) #windows,
+#screen:has(.launchpad) .desktop-icons {
+  visibility: hidden;
 }
