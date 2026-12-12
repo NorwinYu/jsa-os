@@ -9406,6 +9406,7 @@ var ee = {
 	"disk.blockSize": ["块大小", "Block size"],
 	"disk.blocks": ["块数量", "Blocks"],
 	"disk.inodes": ["索引节点", "Inodes"],
+	"disk.usageByArea": ["分区占用", "Space by area"],
 	"disk.cache": ["写缓存", "Write cache"],
 	"disk.cachedBlocks": ["缓存块", "Cached blocks"],
 	"disk.dirtyBlocks": ["脏块", "Dirty blocks"],

@@ -96,3 +96,40 @@
   font-size: 11px;
   color: var(--muted, #6b6b70);
 }
+
+.disk-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.disk-area {
+  display: grid;
+  grid-template-columns: 64px 1fr 74px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.disk-area-path {
+  color: var(--muted, #6b6b70);
+}
+
+.disk-area-bar {
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.disk-area-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent, #0a84ff);
+}
+
+.disk-area-bytes {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted, #6b6b70);
+}

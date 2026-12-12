@@ -25,6 +25,32 @@ function App(): React.ReactElement {
   const [stat, setStat] = useState<StatFs | null>(null);
   const [cache, setCache] = useState<{ cached: number; dirty: number; hits: number; misses: number; lastFlushCount: number } | null>(null);
   const [notice, setNotice] = useState('');
+  const [usage, setUsage] = useState<{ path: string; bytes: number }[]>([]);
+
+  const measure = async (path: string, budget: { count: number }): Promise<number> => {
+    if (budget.count <= 0) return 0;
+    budget.count -= 1;
+    let total = 0;
+    let entries: { name: string; type: string }[] = [];
+    try {
+      entries = await sys.fs.readdir(path);
+    } catch {
+      return 0;
+    }
+    for (const entry of entries) {
+      const child = `${path === '/' ? '' : path}/${entry.name}`;
+      try {
+        if (entry.type === 'dir') {
+          total += await measure(child, budget);
+        } else {
+          total += (await sys.fs.stat(child)).size;
+        }
+      } catch {
+        // Skip unreadable entries.
+      }
+    }
+    return total;
+  };
   const [error, setError] = useState('');
 
   const refresh = async (): Promise<void> => {
@@ -36,6 +62,16 @@ function App(): React.ReactElement {
       setError(err instanceof Error ? err.message : String(err));
     }
   };
+
+  useEffect(() => {
+    void (async () => {
+      const result: { path: string; bytes: number }[] = [];
+      for (const path of ['/home', '/apps', '/system']) {
+        result.push({ path, bytes: await measure(path, { count: 4000 }) });
+      }
+      setUsage(result);
+    })();
+  }, []);
 
   useEffect(() => {
     void refresh();
@@ -104,6 +140,22 @@ function App(): React.ReactElement {
             <span>
               {stat.totalInodes - stat.freeInodes} / {stat.totalInodes}
             </span>
+          </div>
+
+          <div className="disk-section">{t('disk.usageByArea')}</div>
+          <div className="disk-areas">
+            {usage.map((area) => (
+              <div key={area.path} className="disk-area">
+                <span className="disk-area-path">{area.path}</span>
+                <span className="disk-area-bar">
+                  <span
+                    className="disk-area-fill"
+                    style={{ width: `${total > 0 ? Math.max(2, (area.bytes / total) * 100) : 0}%` }}
+                  />
+                </span>
+                <span className="disk-area-bytes">{formatBytes(area.bytes)}</span>
+              </div>
+            ))}
           </div>
 
           <div className="disk-section">{t('disk.cache')}</div>
