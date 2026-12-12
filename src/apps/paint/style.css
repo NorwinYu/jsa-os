@@ -313,8 +313,10 @@ body {
 
 .pt-tool-icon {
   width: 15px;
-  text-align: center;
-  font-size: 13px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   opacity: 0.75;
 }
 

@@ -9,16 +9,89 @@ type Tool = 'brush' | 'eraser' | 'line' | 'rect' | 'ellipse' | 'fill' | 'picker'
 
 const t = (key: string): string => tr(documentLanguage(), key);
 
-const TOOLS: { id: Tool; label: string; icon: string }[] = [
-  { id: 'brush', label: 'paint.brush', icon: '\u270e' },
-  { id: 'eraser', label: 'paint.eraser', icon: '\u25a8' },
-  { id: 'line', label: 'paint.line', icon: '\u2571' },
-  { id: 'rect', label: 'paint.rect', icon: '\u25ad' },
-  { id: 'ellipse', label: 'paint.ellipse', icon: '\u25cb' },
-  { id: 'fill', label: 'paint.fill', icon: '\u25e7' },
-  { id: 'picker', label: 'paint.picker', icon: '\u2316' },
-  { id: 'text', label: 'paint.text', icon: 'T' },
+const TOOLS: { id: Tool; label: string }[] = [
+  { id: 'brush', label: 'paint.brush' },
+  { id: 'eraser', label: 'paint.eraser' },
+  { id: 'line', label: 'paint.line' },
+  { id: 'rect', label: 'paint.rect' },
+  { id: 'ellipse', label: 'paint.ellipse' },
+  { id: 'fill', label: 'paint.fill' },
+  { id: 'picker', label: 'paint.picker' },
+  { id: 'text', label: 'paint.text' },
 ];
+
+/** Toolbar glyphs drawn as SVG so they stay crisp at any size. */
+function ToolIcon({ tool }: { tool: Tool }) {
+  const common = {
+    width: 15,
+    height: 15,
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.4,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+  if (tool === 'brush') {
+    return (
+      <svg {...common}>
+        <path d="M11.5 2.5 13.5 4.5 7 11H5v-2l6.5-6.5Z" />
+        <path d="M4.5 11.5c-1 .6-1.6 1.6-1.8 2.8 1.2-.2 2.2-.8 2.8-1.8" />
+      </svg>
+    );
+  }
+  if (tool === 'eraser') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="6" width="10" height="6" rx="1.4" transform="rotate(-24 8 9)" />
+        <path d="M4 13h9" />
+      </svg>
+    );
+  }
+  if (tool === 'line') {
+    return (
+      <svg {...common}>
+        <path d="M3 13 13 3" />
+      </svg>
+    );
+  }
+  if (tool === 'rect') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="4" width="10" height="8" rx="1" />
+      </svg>
+    );
+  }
+  if (tool === 'ellipse') {
+    return (
+      <svg {...common}>
+        <ellipse cx="8" cy="8" rx="5" ry="4" />
+      </svg>
+    );
+  }
+  if (tool === 'fill') {
+    return (
+      <svg {...common}>
+        <path d="M6 2.5 12.5 9 7 14 2 9l5.5-5.5Z" />
+        <path d="M3.4 10.2 6 12.8" />
+      </svg>
+    );
+  }
+  if (tool === 'picker') {
+    return (
+      <svg {...common}>
+        <path d="M3 13v-2l7-7 2 2-7 7H3Z" />
+        <path d="m10 4 2 2" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M4 4h8M8 4v8M6 12h4" />
+    </svg>
+  );
+}
 
 const COLORS = [
   '#000000', '#ffffff', '#8e8e93', '#ff3b30', '#ff9500', '#ffcc00',
@@ -662,7 +735,7 @@ function App() {
               onClick={() => chooseTool(item.id)}
             >
               <span className="pt-tool-icon" aria-hidden="true">
-                {item.icon}
+                <ToolIcon tool={item.id} />
               </span>
               {t(item.label)}
             </button>
