@@ -28,7 +28,8 @@ const write = (items: Reminder[]): Promise<void> => sys.fs.writeText(FILE, JSON.
 function App(): React.ReactElement {
   const [items, setItems] = useState<Reminder[]>([]);
   const [text, setText] = useState('');
-  const [minutes, setMinutes] = useState(1);
+  const [minutes, setMinutes] = useState<string>('1');
+  const [custom, setCustom] = useState<string>('');
   const timers = useRef<number[]>([]);
 
   // The shell fires due reminders (even with this window closed), so the app only
@@ -61,11 +62,23 @@ function App(): React.ReactElement {
   const add = async (): Promise<void> => {
     const value = text.trim();
     if (value === '') return;
-    const reminder: Reminder = { id: Date.now(), text: value, at: Date.now() + minutes * 60_000, done: false };
+    const at =
+      minutes === 'custom'
+        ? new Date(custom).getTime()
+        : Date.now() + Number(minutes) * 60_000;
+    if (!Number.isFinite(at) || at <= Date.now()) return;
+    const reminder: Reminder = { id: Date.now(), text: value, at, done: false };
     const next = [...items, reminder].sort((a, b) => a.at - b.at);
     setItems(next);
     await write(next);
     setText('');
+    schedule(next);
+  };
+
+  const toggleDone = async (id: number): Promise<void> => {
+    const next = items.map((item) => (item.id === id ? { ...item, done: !item.done } : item));
+    setItems(next);
+    await write(next);
     schedule(next);
   };
 
@@ -88,35 +101,77 @@ function App(): React.ReactElement {
             if (event.key === 'Enter') void add();
           }}
         />
-        <select className="rm-select" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
+        <select className="rm-select" value={minutes} onChange={(event) => setMinutes(event.target.value)}>
           {[1, 5, 15, 30, 60].map((value) => (
-            <option key={value} value={value}>
+            <option key={value} value={String(value)}>
               {t('rm.inMinutes').replace('{n}', String(value))}
             </option>
           ))}
+          <option value="custom">{t('rm.custom')}</option>
         </select>
+        {minutes === 'custom' ? (
+          <input
+            className="rm-when"
+            type="datetime-local"
+            value={custom}
+            onChange={(event) => setCustom(event.target.value)}
+          />
+        ) : null}
         <button type="button" className="rm-button" onClick={() => void add()}>
           {t('rm.add')}
         </button>
       </header>
 
       <div className="rm-list">
-        {items.length === 0 ? (
+        {items.filter((item) => !item.done).length === 0 && items.length === 0 ? (
           <div className="rm-empty">{t('rm.empty')}</div>
-        ) : (
-          items.map((item) => (
-            <div key={item.id} className={`rm-item${item.done ? ' is-done' : ''}`}>
-              <div className="rm-text">{item.text}</div>
-              <div className="rm-meta">
-                {new Date(item.at).toLocaleString(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', { hour12: false })}
-                {item.done ? ` · ${t('rm.done')}` : ''}
+        ) : null}
+        {items
+          .filter((item) => !item.done)
+          .sort((a, b) => a.at - b.at)
+          .map((item) => {
+            const overdue = item.at < Date.now();
+            const delta = Math.round((item.at - Date.now()) / 60_000);
+            return (
+              <div key={item.id} className={`rm-item${overdue ? ' is-overdue' : ''}`}>
+                <button type="button" className="rm-check" onClick={() => void toggleDone(item.id)} title={t('rm.markDone')}>
+                  ○
+                </button>
+                <div className="rm-body">
+                  <div className="rm-text">{item.text}</div>
+                  <div className="rm-meta">
+                    {overdue
+                      ? `${t('rm.overdue')} · ${new Date(item.at).toLocaleString(documentLanguage() === 'en' ? 'en-US' : 'zh-CN', { hour12: false })}`
+                      : delta <= 1
+                        ? t('rm.soon')
+                        : `${t('rm.remaining')} ${delta} ${t('rm.minutes')}`}
+                  </div>
+                </div>
+                <button type="button" className="rm-remove" onClick={() => void remove(item.id)}>
+                  ×
+                </button>
+              </div>
+            );
+          })}
+        {items.filter((item) => item.done).length > 0 ? (
+          <div className="rm-done-head">{t('rm.completed')}</div>
+        ) : null}
+        {items
+          .filter((item) => item.done)
+          .map((item) => (
+            <div key={item.id} className="rm-item is-done">
+              <button type="button" className="rm-check" onClick={() => void toggleDone(item.id)} title={t('rm.undo')}>
+                ✓
+              </button>
+              <div className="rm-body">
+                <div className="rm-text">{item.text}</div>
+                <div className="rm-meta">{t('rm.done')}</div>
               </div>
               <button type="button" className="rm-remove" onClick={() => void remove(item.id)}>
                 ×
               </button>
             </div>
-          ))
-        )}
+          ))}
       </div>
 
       <footer className="rm-foot">{t('rm.hint')}</footer>
