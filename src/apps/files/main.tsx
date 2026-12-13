@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { documentLanguage, tr } from '../../shared/i18n';
+import { createZip, readZip } from './zip';
 import { createRoot } from 'react-dom/client';
 import { path, sys, SysError } from '@js-anything/sdk';
 import type { DirEntry } from '@js-anything/sdk';
@@ -557,6 +558,83 @@ function App() {
       void refresh();
     } catch (err) {
       setNotice(describe(err));
+    }
+  };
+
+  const uniqueFilePath = async (base: string, extension: string): Promise<string> => {
+    for (let index = 1; ; index += 1) {
+      const candidate = `${base}${index === 1 ? '' : ` ${index}`}${extension}`;
+      try {
+        await sys.fs.stat(join(cwd, candidate));
+      } catch {
+        return candidate;
+      }
+    }
+  };
+
+  const collectForZip = async (target: string, name: string, out: { name: string; data: Uint8Array; mtime: number }[]): Promise<void> => {
+    const stat = await sys.fs.stat(target);
+    if (stat.type === 'dir') {
+      const children = await sys.fs.readdir(target);
+      if (children.length === 0) {
+        out.push({ name: `${name}/`, data: new Uint8Array(), mtime: stat.mtime });
+        return;
+      }
+      for (const child of children) {
+        await collectForZip(`${target}/${child.name}`, `${name}/${child.name}`, out);
+      }
+      return;
+    }
+    out.push({ name, data: await sys.fs.readFile(target), mtime: stat.mtime });
+  };
+
+  const compressSelection = async (): Promise<void> => {
+    if (selected.length === 0) return;
+    try {
+      const entries: { name: string; data: Uint8Array; mtime: number }[] = [];
+      for (const name of selected) await collectForZip(join(cwd, name), name, entries);
+      if (entries.length === 0) return;
+      const archive = await createZip(entries);
+      const base = selected.length === 1 ? selected[0]!.replace(/\.(zip)$/i, '').replace(/\.[^.]+$/, '') : '归档';
+      const fileName = await uniqueFilePath(base, '.zip');
+      await sys.fs.writeFile(join(cwd, fileName), archive);
+      await refresh();
+      setSelected([fileName]);
+      setNotice(`${t('fm.compressed')} ${fileName} · ${formatSize(archive.byteLength)}`);
+    } catch (err) {
+      showError(err);
+    }
+  };
+
+  const extractArchive = async (name: string): Promise<void> => {
+    try {
+      const bytes = await sys.fs.readFile(join(cwd, name));
+      const entries = await readZip(bytes);
+      let base = name.replace(/\.zip$/i, '');
+      let target = join(cwd, base);
+      for (let index = 2; ; index += 1) {
+        try {
+          await sys.fs.stat(target);
+          base = `${name.replace(/\.zip$/i, '')} ${index}`;
+          target = join(cwd, base);
+        } catch {
+          break;
+        }
+      }
+      await sys.fs.mkdir(target);
+      for (const entry of entries) {
+        const path = join(target, entry.name);
+        const parent = path.slice(0, path.lastIndexOf('/'));
+        if (parent !== target) {
+          await sys.fs.mkdir(parent).catch(() => undefined);
+        }
+        await sys.fs.writeFile(path, entry.data);
+      }
+      await refresh();
+      setSelected([base]);
+      setNotice(`${t('fm.extracted')} ${entries.length} ${t('fm.items')} → ${base}/`);
+    } catch (err) {
+      showError(err);
     }
   };
 
@@ -1527,6 +1605,14 @@ function App() {
               >
                 {t('fm.openWith')}
               </button>
+              <button type="button" className="menu-item" disabled={selected.length === 0} onClick={() => void compressSelection()}>
+                {t('fm.compress')}
+              </button>
+              {selected.length === 1 && /\.zip$/i.test(selected[0] ?? '') ? (
+                <button type="button" className="menu-item" onClick={() => void extractArchive(selected[0]!)}>
+                  {t('fm.extract')}
+                </button>
+              ) : null}
               {menu.name && sorted.some((item) => item.name === menu.name && item.type === 'dir') ? (
                 <button
                   type="button"
