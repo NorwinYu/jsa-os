@@ -1,5 +1,9 @@
 # JSA OS
 
+[![CI](https://github.com/NorwinYu/jsa-os/actions/workflows/ci.yml/badge.svg)](https://github.com/NorwinYu/jsa-os/actions/workflows/ci.yml)
+[![Deploy](https://github.com/NorwinYu/jsa-os/actions/workflows/pages.yml/badge.svg)](https://github.com/NorwinYu/jsa-os/actions/workflows/pages.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
+
 **A simulated operating system that runs in the browser — built to make OS concepts visible.**
 
 JSA OS renders a desktop in a web page: windows, a Dock, a menu bar, a virtual disk, a file system, processes and system calls. Nothing is faked at the UI level. The kernel really schedules processes, the file system really reads and writes 4 KiB blocks, and every syscall passes through a permission check and an event bus. An inspector panel shows that traffic live while you use the desktop.
