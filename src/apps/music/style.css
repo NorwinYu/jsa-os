@@ -300,3 +300,48 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* Playing indicator inside the cover */
+.music-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+}
+
+.music-eq > span {
+  display: block;
+  width: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.9);
+  animation: music-eq 900ms ease-in-out infinite;
+}
+
+.music-eq > span:nth-child(1) {
+  height: 10px;
+  animation-delay: -200ms;
+}
+
+.music-eq > span:nth-child(2) {
+  height: 18px;
+  animation-delay: -500ms;
+}
+
+.music-eq > span:nth-child(3) {
+  height: 7px;
+  animation-delay: -80ms;
+}
+
+@keyframes music-eq {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.music-now.is-playing .music-cover {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+}

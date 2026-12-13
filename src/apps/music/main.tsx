@@ -234,9 +234,17 @@ function App(): React.ReactElement {
         </span>
       </div>
 
-      <div className={`music-now cover-${index}`}>
+      <div className={`music-now cover-${index}${playing ? ' is-playing' : ''}`}>
         <div className="music-cover" aria-hidden="true">
-          <span>♪</span>
+          {playing ? (
+            <span className="music-eq">
+              <span />
+              <span />
+              <span />
+            </span>
+          ) : (
+            <span>♪</span>
+          )}
         </div>
         <div className="music-now-text">
           <div className="music-now-title">{en ? track.titleEn : track.titleZh}</div>
