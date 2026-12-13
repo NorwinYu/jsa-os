@@ -23,12 +23,12 @@ describe('parseSettings', () => {
         version: 1,
         dock: ['files', 'paint'],
         windows: { paint: { x: 10, y: 20, width: 860, height: 640 } },
-        inspectorVisible: false,
+        inspectorVisible: 'yes',
       }),
     );
     expect(settings.dock).toEqual(['files', 'paint']);
     expect(settings.windows.paint).toEqual({ x: 10, y: 20, width: 860, height: 640 });
-    expect(settings.inspectorVisible).toBe(false);
+    expect(settings.inspectorVisible).toBe(true);
     expect(settings.theme).toBe('light');
   });
 
@@ -55,7 +55,7 @@ describe('parseSettings', () => {
 
     expect(settings.dock).toEqual(DEFAULT_SETTINGS.dock);
     expect(Object.keys(settings.windows)).toEqual(['files']);
-    expect(settings.inspectorVisible).toBe(false);
+    expect(settings.inspectorVisible).toBe(true);
     expect(parseSettings(JSON.stringify({ version: 1, inspectorVisible: true })).inspectorVisible).toBe(true);
   });
 

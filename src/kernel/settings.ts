@@ -71,7 +71,8 @@ export const DEFAULT_SETTINGS: Settings = {
     'trash',
   ],
   windows: {},
-  inspectorVisible: false,
+  // The inspector is the point of the project: first boot shows it.
+  inspectorVisible: true,
   defaultApps: {},
   theme: 'light',
   wallpaper: null,
@@ -161,7 +162,8 @@ export function parseSettings(text: string | null): Settings {
       version: 1,
       dock,
       windows,
-      inspectorVisible: raw['inspectorVisible'] === true,
+      inspectorVisible:
+        typeof raw['inspectorVisible'] === 'boolean' ? raw['inspectorVisible'] : DEFAULT_SETTINGS.inspectorVisible,
       defaultApps,
       theme,
       wallpaper,
