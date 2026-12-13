@@ -9372,6 +9372,7 @@ var x = {
 	"set.inodes": ["索引节点", "Inodes"],
 	"set.apps": ["已安装的应用", "Installed apps"],
 	"set.noApps": ["没有应用", "No apps"],
+	"set.search": ["搜索设置", "Search settings"],
 	"set.appearance": ["外观", "Appearance"],
 	"set.theme": ["主题", "Theme"],
 	"set.light": ["浅色", "Light"],

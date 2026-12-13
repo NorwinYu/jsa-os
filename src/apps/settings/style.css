@@ -839,3 +839,20 @@ input[type='checkbox'] {
 :root[data-theme='dark'] .perm-detail {
   background: rgba(255, 255, 255, 0.06);
 }
+
+/* Settings navigation search */
+.settings-nav-search {
+  margin: 8px 10px 6px;
+  height: 24px;
+  border: 1px solid rgba(0, 0, 0, 0.13);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  padding: 0 7px;
+}
+
+:root[data-theme='dark'] .settings-nav-search {
+  border-color: rgba(255, 255, 255, 0.18);
+}

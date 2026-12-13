@@ -77,6 +77,7 @@ function formatUptime(ms: number): string {
 
 function App() {
   const [activeSection, setActiveSection] = useState('about');
+  const [navQuery, setNavQuery] = useState('');
   const settingsRef = useRef<HTMLDivElement | null>(null);
   const [disk, setDisk] = useState<StatFs | null>(null);
   const [memory, setMemory] = useState<{ used: number; totalLimit: number; perProcessLimit: number } | null>(null);
@@ -369,10 +370,35 @@ function App() {
   return (
     <div className="settings">
       <nav className="settings-nav">
-        {NAV.map((group) => (
+        <input
+          className="settings-nav-search"
+          value={navQuery}
+          placeholder={t('set.search')}
+          spellCheck={false}
+          onChange={(event) => setNavQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return;
+            const needle = navQuery.trim().toLowerCase();
+            if (needle === '') return;
+            const hit = NAV.flatMap((group) => group.items).find((item) =>
+              `${t(item.label)} ${item.id}`.toLowerCase().includes(needle),
+            );
+            if (hit) {
+              document.getElementById(`sec-${hit.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              setActiveSection(hit.id);
+            }
+          }}
+        />
+        {NAV.map((group) => {
+          const needle = navQuery.trim().toLowerCase();
+          const items = group.items.filter(
+            (item) => needle === '' || `${t(item.label)} ${item.id}`.toLowerCase().includes(needle),
+          );
+          if (items.length === 0) return null;
+          return (
           <div key={group.title} className="settings-nav-group">
             <div className="settings-nav-title">{t(group.title)}</div>
-            {group.items.map((item) => (
+            {items.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -386,7 +412,8 @@ function App() {
               </button>
             ))}
           </div>
-        ))}
+          );
+        })}
       </nav>
       <div className="settings-body" ref={settingsRef}>
       <section id="sec-about">
