@@ -27,10 +27,17 @@ body,
   color: #e5e5ea;
 }
 
-.term-output {
+.term-stream {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.term-output {
+  flex: 0 0 auto;
+  overflow: visible;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
@@ -50,11 +57,11 @@ body,
 
 .term-input-row {
   position: relative;
+  flex: none;
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  padding-top: 6px;
-  border-top: 1px solid #2c2c2e;
+  padding-top: 2px;
 }
 
 .term-prompt {

@@ -491,6 +491,7 @@ function App() {
   const history = useRef<string[]>([]);
   const historyAt = useRef(-1);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const streamRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const promptRef = useRef<HTMLSpanElement>(null);
   const [caretX, setCaretX] = useState(0);
@@ -549,7 +550,7 @@ function App() {
   }, [consoleSession]);
 
   useEffect(() => {
-    const element = scrollRef.current;
+    const element = streamRef.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, [lines]);
 
@@ -1327,7 +1328,7 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
   };
 
   const measureScreen = (): { cols: number; rows: number } => {
-    const output = scrollRef.current;
+    const output = streamRef.current;
     const height = output?.clientHeight ?? 400;
     const width = output?.clientWidth ?? 760;
     return { cols: Math.max(40, Math.floor(width / 7.2)), rows: Math.max(6, Math.floor(height / 18) - 1) };
@@ -1371,6 +1372,7 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
 
   return (
     <div className="term" onClick={() => inputRef.current?.focus()}>
+      <div className="term-stream" ref={streamRef}>
       <div className="term-output" ref={scrollRef}>
         {lines.map((line, index) => (
           <div key={index} className={`term-line term-${line.kind}`}>
@@ -1384,233 +1386,12 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
           </div>
         ))}
       </div>
-      {cleared && lines.length === 0 ? (
-        <div className="term-cleared">
-          <span>{tf('已清屏')} · {cleared.length} {tf('行输出')}</span>
-          <button
-            type="button"
-            className="term-cleared-button"
-            onClick={() => {
-              setLines(cleared);
-              setCleared(null);
-            }}
-          >
-            {tf('显示之前的输出')}
-          </button>
-        </div>
-      ) : null}
       {search ? (
         <div className="term-search">
           (reverse-i-search)`{input}':{' '}
           {history.current.filter((item) => item.toLowerCase().includes(input.toLowerCase()))[search.index] ??
             history.current.filter((item) => item.toLowerCase().includes(input.toLowerCase()))[0] ??
             tf('未找到')}
-        </div>
-      ) : null}
-      {pager ? (
-        <div className="term-pager">
-          <div className="term-env-head">
-            <span className="term-pager-title">{pager.title}</span>
-            <span className="term-top-meta">{pager.lines.length} {tf('行')}</span>
-            <button type="button" className="term-env-close" onClick={() => setPager(null)} aria-label="close">
-              ×
-            </button>
-          </div>
-          <pre className="term-pager-body">
-            {pager.lines.map((line, index) => (
-              <div key={index} className="term-pager-line">
-                <span className="term-pager-number">{index + 1}</span>
-                <span>{line}</span>
-              </div>
-            ))}
-          </pre>
-        </div>
-      ) : null}
-
-      {topOpen ? (
-        <div className="term-top">
-          <div className="term-env-head">
-            <span>{tf('实时进程')}</span>
-            <span className="term-top-meta">
-              {topRows.length} · {new Date(topAt).toLocaleTimeString(undefined, { hour12: false })}
-            </span>
-            <button type="button" className="term-env-close" onClick={() => setTopOpen(false)} aria-label="close">
-              ×
-            </button>
-          </div>
-          <div className="term-top-head">
-            <span>PID</span>
-            <span>APP</span>
-            <span>CPU</span>
-            <span>内存</span>
-            <span>状态</span>
-          </div>
-          {topRows.map((row) => (
-            <div key={row.pid} className="term-top-row">
-              <span>{row.pid}</span>
-              <span className="term-top-app">{row.appId}</span>
-              <span>{row.cpuMs.toFixed(1)}ms</span>
-              <span>{(row.memory / 1024 / 1024).toFixed(1)}M</span>
-              <span>{row.state}</span>
-            </div>
-          ))}
-        </div>
-      ) : null}
-
-      {historyOpen ? (
-        <div className="term-env-panel term-history-panel">
-          <div className="term-env-head">
-            <span>{tf('命令历史')}</span>
-            <button
-              type="button"
-              className="term-env-close"
-              onClick={() => {
-                history.current = [];
-                setHistoryList([]);
-                void sys.fs.writeText(HISTORY_FILE, '[]').catch(() => undefined);
-              }}
-              title={tf('清空历史')}
-            >
-              ⌫
-            </button>
-            <button type="button" className="term-env-close" onClick={() => setHistoryOpen(false)} aria-label="close">
-              ×
-            </button>
-          </div>
-          {historyList.length === 0 ? (
-            <div className="term-env-empty">{tf('（历史为空）')}</div>
-          ) : (
-            [...historyList]
-              .reverse()
-              .slice(0, 20)
-              .map((command, index) => (
-                <button
-                  key={`${command}-${index}`}
-                  type="button"
-                  className="term-history-row"
-                  title={command}
-                  onClick={() => {
-                    setInput(command);
-                    setHistoryOpen(false);
-                    inputRef.current?.focus();
-                  }}
-                >
-                  {command}
-                </button>
-              ))
-          )}
-        </div>
-      ) : null}
-
-      {aliasOpen ? (
-        <div className="term-env-panel term-alias-panel">
-          <div className="term-env-head">
-            <span>{tf('命令别名')}</span>
-            <button type="button" className="term-env-close" onClick={() => setAliasOpen(false)} aria-label="close">
-              ×
-            </button>
-          </div>
-          {Object.entries(aliases).length === 0 ? (
-            <div className="term-env-empty">{tf('（没有别名）')}</div>
-          ) : (
-            Object.entries(aliases)
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([name, value]) => (
-                <div key={name} className="term-alias-row">
-                  <button
-                    type="button"
-                    className="term-alias-use"
-                    title={`${name}=${value}`}
-                    onClick={() => {
-                      setInput((previous) => previous + name);
-                      setAliasOpen(false);
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    <span className="term-env-name">{name}</span>
-                    <span className="term-env-value">{value}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="term-alias-remove"
-                    aria-label="remove"
-                    onClick={() => {
-                      const next = { ...aliasesRef.current };
-                      delete next[name];
-                      setAliases(next);
-                      aliasesRef.current = next;
-                      writeRc(envRef.current, next);
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))
-          )}
-          <div className="term-alias-form">
-            <input
-              className="term-alias-input"
-              placeholder={tf('别名')}
-              value={aliasDraft.name}
-              onChange={(event) => setAliasDraft({ ...aliasDraft, name: event.target.value })}
-            />
-            <input
-              className="term-alias-input"
-              placeholder={tf('命令')}
-              value={aliasDraft.value}
-              onChange={(event) => setAliasDraft({ ...aliasDraft, value: event.target.value })}
-            />
-            <button
-              type="button"
-              className="term-env-hint"
-              onClick={() => {
-                const name = aliasDraft.name.trim();
-                const value = aliasDraft.value.trim();
-                if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(name) || value === '') return;
-                const next = { ...aliasesRef.current, [name]: value };
-                setAliases(next);
-                aliasesRef.current = next;
-                writeRc(envRef.current, next);
-                setAliasDraft({ name: '', value: '' });
-              }}
-            >
-              {tf('添加')}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {envOpen ? (
-        <div className="term-env-panel">
-          <div className="term-env-head">
-            <span>{tf('环境变量')}</span>
-            <button type="button" className="term-env-close" onClick={() => setEnvOpen(false)} aria-label="close">
-              ×
-            </button>
-          </div>
-          {Object.entries(env).length === 0 ? (
-            <div className="term-env-empty">{tf('没有环境变量')}</div>
-          ) : (
-            Object.entries(env)
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([name, value]) => (
-                <button
-                  key={name}
-                  type="button"
-                  className="term-env-row"
-                  title={`$${name}`}
-                  onClick={() => {
-                    setInput((previous) => `${previous}${previous === '' || previous.endsWith(' ') ? '' : ' '}$${name}`);
-                    setEnvOpen(false);
-                    inputRef.current?.focus();
-                  }}
-                >
-                  <span className="term-env-name">{name}</span>
-                  <span className="term-env-value">{value}</span>
-                </button>
-              ))
-          )}
-          <div className="term-env-hint">{tf('点击变量名插入到命令行')}</div>
         </div>
       ) : null}
       <div className="term-input-row">
@@ -1822,6 +1603,230 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
           ENV
         </button>
       </div>
+      </div>
+
+      {cleared && lines.length === 0 ? (
+        <div className="term-cleared">
+          <span>{tf('已清屏')} · {cleared.length} {tf('行输出')}</span>
+          <button
+            type="button"
+            className="term-cleared-button"
+            onClick={() => {
+              setLines(cleared);
+              setCleared(null);
+            }}
+          >
+            {tf('显示之前的输出')}
+          </button>
+        </div>
+      ) : null}
+
+      {pager ? (
+        <div className="term-pager">
+          <div className="term-env-head">
+            <span className="term-pager-title">{pager.title}</span>
+            <span className="term-top-meta">{pager.lines.length} {tf('行')}</span>
+            <button type="button" className="term-env-close" onClick={() => setPager(null)} aria-label="close">
+              ×
+            </button>
+          </div>
+          <pre className="term-pager-body">
+            {pager.lines.map((line, index) => (
+              <div key={index} className="term-pager-line">
+                <span className="term-pager-number">{index + 1}</span>
+                <span>{line}</span>
+              </div>
+            ))}
+          </pre>
+        </div>
+      ) : null}
+
+      {topOpen ? (
+        <div className="term-top">
+          <div className="term-env-head">
+            <span>{tf('实时进程')}</span>
+            <span className="term-top-meta">
+              {topRows.length} · {new Date(topAt).toLocaleTimeString(undefined, { hour12: false })}
+            </span>
+            <button type="button" className="term-env-close" onClick={() => setTopOpen(false)} aria-label="close">
+              ×
+            </button>
+          </div>
+          <div className="term-top-head">
+            <span>PID</span>
+            <span>APP</span>
+            <span>CPU</span>
+            <span>内存</span>
+            <span>状态</span>
+          </div>
+          {topRows.map((row) => (
+            <div key={row.pid} className="term-top-row">
+              <span>{row.pid}</span>
+              <span className="term-top-app">{row.appId}</span>
+              <span>{row.cpuMs.toFixed(1)}ms</span>
+              <span>{(row.memory / 1024 / 1024).toFixed(1)}M</span>
+              <span>{row.state}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {historyOpen ? (
+        <div className="term-env-panel term-history-panel">
+          <div className="term-env-head">
+            <span>{tf('命令历史')}</span>
+            <button
+              type="button"
+              className="term-env-close"
+              onClick={() => {
+                history.current = [];
+                setHistoryList([]);
+                void sys.fs.writeText(HISTORY_FILE, '[]').catch(() => undefined);
+              }}
+              title={tf('清空历史')}
+            >
+              ⌫
+            </button>
+            <button type="button" className="term-env-close" onClick={() => setHistoryOpen(false)} aria-label="close">
+              ×
+            </button>
+          </div>
+          {historyList.length === 0 ? (
+            <div className="term-env-empty">{tf('（历史为空）')}</div>
+          ) : (
+            [...historyList]
+              .reverse()
+              .slice(0, 20)
+              .map((command, index) => (
+                <button
+                  key={`${command}-${index}`}
+                  type="button"
+                  className="term-history-row"
+                  title={command}
+                  onClick={() => {
+                    setInput(command);
+                    setHistoryOpen(false);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  {command}
+                </button>
+              ))
+          )}
+        </div>
+      ) : null}
+
+      {aliasOpen ? (
+        <div className="term-env-panel term-alias-panel">
+          <div className="term-env-head">
+            <span>{tf('命令别名')}</span>
+            <button type="button" className="term-env-close" onClick={() => setAliasOpen(false)} aria-label="close">
+              ×
+            </button>
+          </div>
+          {Object.entries(aliases).length === 0 ? (
+            <div className="term-env-empty">{tf('（没有别名）')}</div>
+          ) : (
+            Object.entries(aliases)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([name, value]) => (
+                <div key={name} className="term-alias-row">
+                  <button
+                    type="button"
+                    className="term-alias-use"
+                    title={`${name}=${value}`}
+                    onClick={() => {
+                      setInput((previous) => previous + name);
+                      setAliasOpen(false);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <span className="term-env-name">{name}</span>
+                    <span className="term-env-value">{value}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="term-alias-remove"
+                    aria-label="remove"
+                    onClick={() => {
+                      const next = { ...aliasesRef.current };
+                      delete next[name];
+                      setAliases(next);
+                      aliasesRef.current = next;
+                      writeRc(envRef.current, next);
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))
+          )}
+          <div className="term-alias-form">
+            <input
+              className="term-alias-input"
+              placeholder={tf('别名')}
+              value={aliasDraft.name}
+              onChange={(event) => setAliasDraft({ ...aliasDraft, name: event.target.value })}
+            />
+            <input
+              className="term-alias-input"
+              placeholder={tf('命令')}
+              value={aliasDraft.value}
+              onChange={(event) => setAliasDraft({ ...aliasDraft, value: event.target.value })}
+            />
+            <button
+              type="button"
+              className="term-env-hint"
+              onClick={() => {
+                const name = aliasDraft.name.trim();
+                const value = aliasDraft.value.trim();
+                if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(name) || value === '') return;
+                const next = { ...aliasesRef.current, [name]: value };
+                setAliases(next);
+                aliasesRef.current = next;
+                writeRc(envRef.current, next);
+                setAliasDraft({ name: '', value: '' });
+              }}
+            >
+              {tf('添加')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {envOpen ? (
+        <div className="term-env-panel">
+          <div className="term-env-head">
+            <span>{tf('环境变量')}</span>
+            <button type="button" className="term-env-close" onClick={() => setEnvOpen(false)} aria-label="close">
+              ×
+            </button>
+          </div>
+          {Object.entries(env).length === 0 ? (
+            <div className="term-env-empty">{tf('没有环境变量')}</div>
+          ) : (
+            Object.entries(env)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([name, value]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="term-env-row"
+                  title={`$${name}`}
+                  onClick={() => {
+                    setInput((previous) => `${previous}${previous === '' || previous.endsWith(' ') ? '' : ' '}$${name}`);
+                    setEnvOpen(false);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <span className="term-env-name">{name}</span>
+                  <span className="term-env-value">{value}</span>
+                </button>
+              ))
+          )}
+          <div className="term-env-hint">{tf('点击变量名插入到命令行')}</div>
+        </div>
+      ) : null}
     </div>
   );
 }
