@@ -29,6 +29,10 @@ const catalog = [];
 // git-ignored; a real store would sign with a key held offline.
 let signingKey = null;
 let publicJwk = null;
+// True when this checkout has no key yet (CI, fresh clone): the build makes an
+// ephemeral pair and re-pins it in the same run, so the deployed catalog and
+// the bundled client always agree.
+let generatedKey = false;
 try {
   const stored = JSON.parse(await readFile(keyPath, 'utf8'));
   signingKey = createPrivateKey(stored.private);
@@ -42,6 +46,7 @@ try {
   await writeFile(keyPath, JSON.stringify(stored, null, 2) + '\n');
   signingKey = pair.privateKey;
   publicJwk = pair.publicKey.export({ format: 'jwk' });
+  generatedKey = true;
 }
 
 // Pin the public key in the client: a catalog signed by another key is rejected
@@ -49,7 +54,11 @@ try {
 const pinnedPath = path.join(root, 'src/shared/store-public-key.json');
 try {
   const pinned = JSON.parse(await readFile(pinnedPath, 'utf8'));
-  if (pinned.x !== publicJwk.x) throw new Error('pinned store key does not match the signing key');
+  if (pinned.x !== publicJwk.x) {
+    if (!generatedKey) throw new Error('pinned store key does not match the signing key');
+    // Fresh checkout: re-pin to the ephemeral key generated above.
+    await writeFile(pinnedPath, JSON.stringify({ kty: publicJwk.kty, crv: publicJwk.crv, x: publicJwk.x }, null, 2) + '\n');
+  }
 } catch (err) {
   if (err instanceof SyntaxError || err?.code === 'ENOENT') {
     await writeFile(pinnedPath, JSON.stringify({ kty: publicJwk.kty, crv: publicJwk.crv, x: publicJwk.x }, null, 2) + '\n');

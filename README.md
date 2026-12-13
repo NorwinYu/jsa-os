@@ -81,7 +81,7 @@ Four layers. Lower layers never import upper layers, and apps can only reach the
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ Apps — one sandboxed iframe per process                      │
-│   30 built-in bundles, each using only @js-anything/sdk      │
+│   29 built-in images, each using only @js-anything/sdk      │
 ├──────────────────────────────────────────────────────────────┤
 │ Shell — trusted page code                                    │
 │   window manager · menu bar · Dock · dialogs · inspector     │
@@ -155,7 +155,7 @@ Paths are virtual: an app sees `/home/...`; the kernel maps that to `/users/<cur
 
 Each app is a Vite library build: `index.html`, `manifest.json` plus a built `main.js` and `style.css`, installed to `/apps/<id>` on the virtual disk. The App Store catalog is signed with Ed25519 and every package is checked against its SHA-256 before install.
 
-The 30 bundles are 28 window apps plus two console programs: `console-demo` (a minimal syscall/TTY demo) and `pi-console`, the **reduced Pi coding agent** that runs inside the terminal. `pi-console` keeps the interesting half of the original GUI agent: a real provider (DeepSeek via `pi-ai`, or a deterministic mock), streaming output, the tool loop, `/model`, `/provider`, `/sessions`, `/resume` and `/self-test`. Tools include file read/write/edit, directory listing, app install, `web_search` and `fetch_url`. The larger GUI agent remains in the source tree for reference but is excluded from the built system.
+The system ships **29 images**: 27 window apps plus two console programs — `console-demo` (a minimal syscall/TTY demo) and `pi-console`, the **reduced Pi coding agent** that runs inside the terminal. A larger GUI agent lives in `src/apps/agent` but is excluded from the image build (`EXCLUDED_APPS`), so it stays readable source rather than a shipped app. `pi-console` keeps the interesting half of the original GUI agent: a real provider (DeepSeek via `pi-ai`, or a deterministic mock), streaming output, the tool loop, `/model`, `/provider`, `/sessions`, `/resume` and `/self-test`. Tools include file read/write/edit, directory listing, app install, `web_search` and `fetch_url`. The larger GUI agent remains in the source tree for reference but is excluded from the built system.
 
 Writing an app means importing `@js-anything/sdk` and using `sys.*`; see [CONTRIBUTING.md](CONTRIBUTING.md) for the rules.
 
