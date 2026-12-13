@@ -126,6 +126,15 @@ function App(): React.ReactElement {
     void sys.fs.writeText('/home/.browser-bookmarks.json', JSON.stringify(next, null, 2)).catch(() => undefined);
   };
 
+  const saveRecent = (next: { url: string; title: string; at: number }[]): void => {
+    setRecent(next);
+    void sys.fs.writeText('/home/.browser-history.json', JSON.stringify(next, null, 2)).catch(() => undefined);
+  };
+
+  const forgetRecent = (target: string): void => {
+    saveRecent(recent.filter((item) => item.url !== target));
+  };
+
   const remember = (target: string, pageTitle: string): void => {
     setRecent((previous) => {
       const next = [{ url: target, title: pageTitle, at: Date.now() }, ...previous.filter((item) => item.url !== target)].slice(0, 30);
@@ -417,19 +426,36 @@ function App(): React.ReactElement {
               )}
             </div>
             <div className="browser-start-section">
-              <div className="browser-start-head">{t('browser.recent')}</div>
+              <div className="browser-start-head">
+                {t('browser.recent')}
+                {recent.length > 0 ? (
+                  <button type="button" className="browser-clear-recent" onClick={() => saveRecent([])}>
+                    {t('browser.clearRecent')}
+                  </button>
+                ) : null}
+              </div>
               {recent.length === 0 ? (
                 <div className="browser-start-empty">{t('browser.noRecent')}</div>
               ) : (
                 <div className="browser-recent-list">
                   {recent.slice(0, 12).map((item) => (
-                    <button key={item.url} type="button" className="browser-recent-row" onClick={() => void navigate(item.url)}>
-                      <span className="browser-recent-title">{item.title}</span>
-                      <span className="browser-recent-url">{item.url}</span>
-                      <span className="browser-recent-time">
-                        {new Date(item.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })}
-                      </span>
-                    </button>
+                    <div key={item.url} className="browser-recent-item">
+                      <button type="button" className="browser-recent-row" onClick={() => void navigate(item.url)}>
+                        <span className="browser-recent-title">{item.title}</span>
+                        <span className="browser-recent-url">{item.url}</span>
+                        <span className="browser-recent-time">
+                          {new Date(item.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="browser-recent-remove"
+                        aria-label={t('browser.removeRecent')}
+                        onClick={() => forgetRecent(item.url)}
+                      >
+                        ×
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}

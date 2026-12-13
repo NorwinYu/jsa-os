@@ -427,3 +427,42 @@ body,
   font-size: 12px;
   padding: 0 6px;
 }
+
+/* Recent history management */
+.browser-clear-recent {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10.5px;
+  opacity: 0.6;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.browser-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.browser-recent-item .browser-recent-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.browser-recent-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.35;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.browser-recent-remove:hover {
+  opacity: 1;
+}
