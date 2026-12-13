@@ -66,6 +66,8 @@ const EN = (): boolean => documentLanguage() === 'en';
 
 const TERM_EN: Record<string, string> = {
   命令历史: 'History',
+  '用法：which <命令>': 'usage: which <command>',
+  内建命令: 'shell builtin',
   'jsa:// 需要文件路径': 'jsa:// needs a file path',
   '已保存到': 'Saved to',
   行: 'lines',
@@ -207,6 +209,7 @@ const HELP_EN = [
   'grep [-i] [-v] [-n] <pattern> [file]  filter lines: ignore case/invert/line numbers',
   'history [-c]        show or clear command history; !! repeats the last command',
   'wc                  count lines, words and bytes',
+  'which <command>     show whether a command is built in or an alias',
   'tee [-a] <file>     copy input to a file and pass it through',
   'sort                sort input lines',
   'uniq                drop adjacent duplicate lines',
@@ -267,6 +270,8 @@ const COMMANDS = [
   'rm',
   'sort',
   'tee',
+  'which',
+  'type',
   'less',
   'source',
   'tail',
@@ -686,6 +691,24 @@ function App() {
         if (!Number.isInteger(pid) || pid <= 0) throw new Error(tf('用法：kill <pid>'));
         await sys.proc.kill(pid);
         return `${tf('已结束进程')} ${pid}`;
+      }
+      case 'which':
+      case 'type': {
+        const names = args.filter((arg) => !arg.startsWith('-'));
+        if (names.length === 0) throw new Error(tf('用法：which <命令>'));
+        const lines: string[] = [];
+        let missing = 0;
+        for (const name of names) {
+          const alias = aliasesRef.current[name];
+          if (alias) lines.push(`${name}: ${tf('别名')} ${alias}`);
+          else if (COMMANDS.includes(name)) lines.push(`${name}: ${tf('内建命令')}`);
+          else {
+            lines.push(`${name}: ${tf('未找到')}`);
+            missing += 1;
+          }
+        }
+        if (missing > 0 && lines.length === missing) throw new Error(lines.join('\n'));
+        return lines.join('\n');
       }
       case 'date':
         return new Date().toLocaleString('zh-CN', { hour12: false });
