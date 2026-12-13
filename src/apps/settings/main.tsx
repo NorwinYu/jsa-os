@@ -310,23 +310,7 @@ function App() {
     void applySettings({ defaultApps });
   };
 
-  const userAgent = navigator.userAgent;
-  const browser = userAgent.includes('Edg/')
-    ? `Edge ${userAgent.match(/Edg\/([\d.]+)/)?.[1] ?? ''}`
-    : userAgent.includes('Chrome/')
-      ? `Chrome ${userAgent.match(/Chrome\/([\d.]+)/)?.[1] ?? ''}`
-      : userAgent.includes('Firefox/')
-        ? `Firefox ${userAgent.match(/Firefox\/([\d.]+)/)?.[1] ?? ''}`
-        : userAgent.includes('Safari/')
-          ? `Safari ${userAgent.match(/Version\/([\d.]+)/)?.[1] ?? ''}`
-          : userAgent.slice(0, 48);
-  const timeZone = (() => {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone;
-    } catch {
-      return t('set.unknown');
-    }
-  })();
+  const browser = t('set.runtimeValue');
 
   const totalMb = disk ? (disk.totalBlocks * disk.blockSize) / (1024 * 1024) : 0;
   const freeMb = disk ? (disk.freeBlocks * disk.blockSize) / (1024 * 1024) : 0;
@@ -366,6 +350,7 @@ function App() {
     }
     await sys.settings.set({ users: settings.users.filter((item) => item !== name) });
   };
+
 
   return (
     <div className="settings">
@@ -615,15 +600,13 @@ function App() {
       <section id="sec-machine">
         <h2>{t('set.machine')}</h2>
         <div className="row"><span>{t('set.browser')}</span><span>{browser.trim()}</span></div>
-        <div className="row"><span>{t('set.platform')}</span><span>{navigator.platform || t('set.unknown')}</span></div>
+        <div className="row"><span>{t('set.platform')}</span><span>{t('set.platformValue')}</span></div>
         <div className="row">
           <span>{t('set.screen')}</span>
-          <span>
-            {window.screen.width} × {window.screen.height} · {window.devicePixelRatio}x
-          </span>
+          <span>{sysInfo && sysInfo.screen.width > 0 ? `${sysInfo.screen.width} × ${sysInfo.screen.height}` : t('set.unknown')}</span>
         </div>
-        <div className="row"><span>{t('set.cores')}</span><span>{navigator.hardwareConcurrency ?? t('set.unknown')}</span></div>
-        <div className="row"><span>{t('set.timezone')}</span><span>{timeZone}</span></div>
+        <div className="row"><span>{t('set.cores')}</span><span>{t('set.coresValue')}</span></div>
+        <div className="row"><span>{t('set.timezone')}</span><span>{t('set.timezoneValue')}</span></div>
         <div className="row">
           <span>{t('set.storage')}</span>
           <span>{disk ? `${usedMb.toFixed(1)} MB / ${totalMb.toFixed(1)} MB` : t('set.loading')}</span>

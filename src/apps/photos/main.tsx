@@ -407,7 +407,10 @@ function App() {
               onClick={() => setSelected(photo.path)}
               onDoubleClick={() => {
                 setSelected(photo.path);
-                void sys.proc.open(photo.path).catch(() => setStatus(t('photos.openFailed')));
+                const index = visible.findIndex((item) => item.path === photo.path);
+                setSlideOrder(visible.map((_, position) => position));
+                setSlideIndex(index >= 0 ? index : 0);
+                setPlaying(false);
               }}
               title={`${photo.name} · ${photo.size} B`}
             >
