@@ -28,6 +28,9 @@ function describe(err: unknown): string {
 const startDirOf = (target: string | null): string =>
   target ? path.dirname(target) : '/home/文档';
 
+const sizeLabel = (bytes: number): string =>
+  bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
+
 function App() {
   const [value, setValue] = useState('');
   const [current, setCurrent] = useState<string | null>(null);
@@ -645,6 +648,7 @@ function App() {
           {t('te.lineColumn').replace('{line}', String(caret.line)).replace('{column}', String(caret.column))}
         </span>
         <span>{value.length} {t('te.characters')}</span>
+        <span className="te-size">{sizeLabel(new TextEncoder().encode(value).length)}</span>
         <span className="te-status-spacer" />
         <span className="te-encoding">
           UTF-8{bom ? ' BOM' : ''}
