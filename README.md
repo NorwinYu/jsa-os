@@ -221,6 +221,7 @@ The detailed specs are currently written in Chinese (the English README is the c
 - [docs/spec-ui.md](docs/spec-ui.md) — shell, window manager, dialogs, apps, inspector.
 - [docs/apps.md](docs/apps.md) — how deeply each app uses the kernel.
 - [docs/progress.md](docs/progress.md) — round-by-round implementation log with evidence.
+- [docs/HISTORY.md](docs/HISTORY.md) — every commit, grouped by phase, as a chronological log.
 
 ## Contributing and security
 
