@@ -35,6 +35,27 @@ function App() {
   const [caret, setCaret] = useState({ line: 1, column: 1 });
   const [busy, setBusy] = useState(false);
   const [bom, setBom] = useState(false);
+  const [showLines, setShowLines] = useState(true);
+  const gutterRef = useRef<HTMLDivElement>(null);
+  const prefsLoaded = useRef(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.textedit.json')) as Partial<{ showLines: boolean }>;
+        if (typeof raw.showLines === 'boolean') setShowLines(raw.showLines);
+      } catch {
+        // First run.
+      } finally {
+        prefsLoaded.current = true;
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!prefsLoaded.current) return;
+    void sys.fs.writeText('/home/.textedit.json', JSON.stringify({ showLines }, null, 2)).catch(() => undefined);
+  }, [showLines]);
   const [recent, setRecent] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
@@ -336,6 +357,15 @@ function App() {
         <button type="button" className="te-button" onClick={() => openFind(false)}>
           {t('te.find')}
         </button>
+        <button
+          type="button"
+          className={`te-button${showLines ? ' is-on' : ''}`}
+          onClick={() => setShowLines((value) => !value)}
+          title={t('te.lineNumbers')}
+          aria-pressed={showLines}
+        >
+          {t('te.lineNumbers')}
+        </button>
         <div className="te-menu-wrap">
           <button type="button" className="te-button" onClick={() => setMenuOpen((open) => !open)}>
             {t('te.recent')}
@@ -401,7 +431,7 @@ function App() {
                 setFindText(event.target.value);
                 setMatchIndex(0);
               }}
-              onKeyDown={(event) => {
+                onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) return;
                 if (event.key === 'Enter') {
                   event.preventDefault();
@@ -461,7 +491,7 @@ function App() {
                 value={replaceText}
                 spellCheck={false}
                 onChange={(event) => setReplaceText(event.target.value)}
-                onKeyDown={(event) => {
+                  onKeyDown={(event) => {
                   if (event.nativeEvent.isComposing) return;
                   if (event.key === 'Enter') {
                     event.preventDefault();
@@ -480,9 +510,20 @@ function App() {
         </div>
       ) : null}
 
-      <textarea
-        ref={areaRef}
-        className="te-area"
+      <div className="te-body">
+        {showLines ? (
+          <div className="te-gutter" ref={gutterRef} aria-hidden="true">
+            {Array.from({ length: value.split('\n').length }, (_, index) => (
+              <div key={index}>{index + 1}</div>
+            ))}
+          </div>
+        ) : null}
+        <textarea
+          ref={areaRef}
+          className="te-area"
+          onScroll={(event) => {
+            if (gutterRef.current) gutterRef.current.scrollTop = event.currentTarget.scrollTop;
+          }}
         value={value}
         spellCheck={false}
         wrap="soft"
@@ -491,7 +532,7 @@ function App() {
           setDirty(true);
           updateCaret(event.target);
         }}
-        onSelect={(event) => updateCaret(event.currentTarget)}
+          onSelect={(event) => updateCaret(event.currentTarget)}
         onClick={(event) => updateCaret(event.currentTarget)}
         onCopy={(event) => {
           const area = event.currentTarget;
@@ -503,7 +544,7 @@ function App() {
           const chosen = area.value.slice(area.selectionStart, area.selectionEnd);
           if (chosen) void sys.clipboard.write(chosen).catch(() => undefined);
         }}
-        onKeyDown={(event) => {
+          onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
           const modifier = event.ctrlKey || event.metaKey;
 
@@ -532,7 +573,8 @@ function App() {
             });
           }
         }}
-      />
+        />
+      </div>
 
       <div className="te-status">
         <span>

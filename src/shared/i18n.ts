@@ -652,6 +652,7 @@ export const DICT: Record<string, [string, string]> = {
   'te.saveAs': ['另存为', 'Save as'],
   'te.matchCase': ['区分大小写', 'Match case'],
   'te.wholeWord': ['全词匹配', 'Whole word'],
+  'te.lineNumbers': ['行号', 'Lines'],
   'te.find': ['查找', 'Find'],
   'te.recent': ['最近', 'Recent'],
   'te.files': ['个文件', 'files'],
