@@ -893,6 +893,7 @@ export const DICT: Record<string, [string, string]> = {
   'mail.empty': ['没有邮件', 'No mail'],
   'rm.title': ['提醒事项', 'Reminders'],
   'rm.custom': ['自定义…', 'Custom…'],
+  'rm.tag': ['切换颜色标签', 'Cycle colour tag'],
   'rm.markDone': ['标记完成', 'Mark done'],
   'rm.undo': ['恢复', 'Restore'],
   'rm.overdue': ['已超时', 'Overdue'],

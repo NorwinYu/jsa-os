@@ -13,7 +13,16 @@ interface Reminder {
   at: number;
   done: boolean;
   repeat?: 'daily' | 'weekly';
+  color?: 'red' | 'orange' | 'green' | 'blue';
 }
+
+const TAG_COLORS = ['red', 'orange', 'green', 'blue'] as const;
+const TAG_HEX: Record<string, string> = {
+  red: '#ff453a',
+  orange: '#ff9f0a',
+  green: '#30d158',
+  blue: '#0a84ff',
+};
 
 const read = async (): Promise<Reminder[]> => {
   try {
@@ -232,6 +241,25 @@ function App(): React.ReactElement {
                 <button type="button" className="rm-check" onClick={() => void toggleDone(item.id)} title={t('rm.markDone')}>
                   ○
                 </button>
+                <button
+                  type="button"
+                  className={`rm-tag${item.color ? ' is-set' : ''}`}
+                  style={item.color ? { background: TAG_HEX[item.color] } : undefined}
+                  title={t('rm.tag')}
+                  aria-label={t('rm.tag')}
+                  onClick={() => {
+                    void (async () => {
+                      const at = item.color ? TAG_COLORS.indexOf(item.color) : -1;
+                      const nextColor = TAG_COLORS[(at + 1) % (TAG_COLORS.length + 1)];
+                      const next = items.map((entry) =>
+                        entry.id === item.id ? { ...entry, color: nextColor ?? undefined } : entry,
+                      );
+                      setItems(next);
+                      await write(next);
+                      schedule(next);
+                    })();
+                  }}
+                />
                 <div className="rm-body">
                   <div className="rm-text">{item.text}</div>
                   <div className="rm-meta">
