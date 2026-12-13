@@ -18,10 +18,7 @@ Thanks for taking a look. This project is a simulated desktop OS that runs entir
 ## Checks before sending a change
 
 ```sh
-npm run typecheck
-npm test
-npm run audit:theme
-npm run build
+npm run verify   # typecheck + tests + theme audit + production build
 ```
 
 `npm test` includes the syscall, VFS, scheduler, i18n and theme checks. For UI work, add a screenshot under `docs/screenshots/` and a row in `docs/progress.md` describing what changed and how you verified it.
