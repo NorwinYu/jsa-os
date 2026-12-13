@@ -33,6 +33,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [mode, setMode] = useState<'month' | 'week'>('month');
   const [weekDrop, setWeekDrop] = useState<string | null>(null);
+  const [editingEvent, setEditingEvent] = useState<{ key: string; index: number; time: string; text: string } | null>(null);
   const weekDrag = useRef<{ from: string; index: number; text: string } | null>(null);
 
   const first = new Date(view.getFullYear(), view.getMonth(), 1);
@@ -129,6 +130,18 @@ function App() {
         setNotice(t('cal.removeFailed'));
       }
     })();
+  };
+
+  const saveEvent = (): void => {
+    if (!editingEvent) return;
+    const text = editingEvent.text.trim();
+    if (text === '') return;
+    const next = { ...events };
+    const list = [...(next[editingEvent.key] ?? [])];
+    list[editingEvent.index] = `${editingEvent.time} ${text}`;
+    next[editingEvent.key] = list.sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+    persist(next);
+    setEditingEvent(null);
   };
 
   const removeEvent = (index: number): void => {
@@ -479,14 +492,67 @@ function App() {
           <div className="cal-events-empty">{t('cal.noEvents')}</div>
         ) : (
           <div className="cal-events-list">
-            {(events[dateKey(selected)] ?? []).map((text, index) => (
-              <div key={`${text}-${index}`} className="cal-event">
-                <span className="cal-event-text">{text}</span>
-                <button type="button" className="cal-event-remove" onClick={() => removeEvent(index)} aria-label={t('cal.remove')}>
-                  ×
-                </button>
-              </div>
-            ))}
+            {(events[dateKey(selected)] ?? []).map((text, index) => {
+              const parsed = /^(\d{1,2}:\d{2})\s+(.*)$/.exec(text);
+              const editing =
+                editingEvent !== null && editingEvent.key === dateKey(selected) && editingEvent.index === index;
+              if (editing) {
+                return (
+                  <div key={`edit-${index}`} className="cal-event is-editing">
+                    <input
+                      className="cal-time cal-event-time-edit"
+                      type="time"
+                      value={editingEvent.time}
+                      onChange={(event) => setEditingEvent({ ...editingEvent, time: event.target.value })}
+                    />
+                    <input
+                      className="cal-event-input"
+                      value={editingEvent.text}
+                      autoFocus
+                      onChange={(event) => setEditingEvent({ ...editingEvent, text: event.target.value })}
+                      onKeyDown={(event) => {
+                        if (event.nativeEvent.isComposing) return;
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          saveEvent();
+                        } else if (event.key === 'Escape') {
+                          event.preventDefault();
+                          setEditingEvent(null);
+                        }
+                      }}
+                    />
+                    <button type="button" className="cal-event-save" onClick={saveEvent}>
+                      {t('cal.save')}
+                    </button>
+                    <button type="button" className="cal-event-remove" onClick={() => setEditingEvent(null)} aria-label={t('cal.cancel')}>
+                      ×
+                    </button>
+                  </div>
+                );
+              }
+              return (
+                <div key={`${text}-${index}`} className="cal-event">
+                  <button
+                    type="button"
+                    className="cal-event-text cal-event-open"
+                    title={t('cal.edit')}
+                    onClick={() =>
+                      setEditingEvent({
+                        key: dateKey(selected),
+                        index,
+                        time: parsed ? parsed[1]! : '09:00',
+                        text: parsed ? parsed[2]! : text,
+                      })
+                    }
+                  >
+                    {text}
+                  </button>
+                  <button type="button" className="cal-event-remove" onClick={() => removeEvent(index)} aria-label={t('cal.remove')}>
+                    ×
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
         <div className="cal-event-add">

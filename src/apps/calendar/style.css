@@ -691,3 +691,35 @@ body,
 .cal-day.is-busy .cal-dot {
   background: #ff9f0a;
 }
+
+/* Inline event editing */
+.cal-event-open {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+  padding: 0;
+}
+
+.cal-event.is-editing {
+  gap: 6px;
+}
+
+.cal-event-time-edit {
+  width: 84px;
+}
+
+.cal-event-save {
+  border: 1px solid rgba(10, 132, 255, 0.45);
+  border-radius: 5px;
+  background: rgba(10, 132, 255, 0.1);
+  color: #0a84ff;
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
