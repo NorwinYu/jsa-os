@@ -24,6 +24,7 @@ function App() {
   const renameRef = useRef<HTMLInputElement>(null);
   const [matches, setMatches] = useState<Set<string>>(new Set());
   const [pinned, setPinned] = useState<string[]>([]);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
   const [fontSize, setFontSize] = useState(13);
   const prefsLoaded = useRef(false);
 
@@ -102,6 +103,20 @@ function App() {
           return a.name.localeCompare(b.name, 'zh-Hans-CN', { numeric: true });
         });
       setNotes(list);
+      const sample = list.slice(0, 20);
+      const loaded = await Promise.all(
+        sample.map(async (entry) => {
+          if (entry.size > 100_000) return [entry.name, ''] as const;
+          try {
+            const content = await sys.fs.readText(path.join(DIR, entry.name));
+            const first = content.split('\n').map((line) => line.trim()).find((line) => line !== '') ?? '';
+            return [entry.name, first.slice(0, 64)] as const;
+          } catch {
+            return [entry.name, ''] as const;
+          }
+        }),
+      );
+      setPreviews(Object.fromEntries(loaded));
     } catch {
       setNotes([]);
     }
@@ -348,6 +363,7 @@ function App() {
                 ) : (
                   <span className="notes-name">{note.name}</span>
                 )}
+                {previews[note.name] ? <span className="notes-preview">{previews[note.name]}</span> : null}
                 <span className="notes-size">{note.size} B</span>
               </button>
               <button

@@ -326,3 +326,15 @@ body,
 :root[data-theme='dark'] .notes-font-button {
   border-color: rgba(255, 255, 255, 0.18);
 }
+
+/* Note list preview line */
+.notes-preview {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  opacity: 0.55;
+  margin-top: 1px;
+}
