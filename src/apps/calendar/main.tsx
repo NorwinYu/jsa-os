@@ -34,6 +34,7 @@ function App() {
   const [mode, setMode] = useState<'month' | 'week'>('month');
   const [weekDrop, setWeekDrop] = useState<string | null>(null);
   const [editingEvent, setEditingEvent] = useState<{ key: string; index: number; time: string; text: string } | null>(null);
+  const [calQuery, setCalQuery] = useState('');
   const weekDrag = useRef<{ from: string; index: number; text: string } | null>(null);
 
   const first = new Date(view.getFullYear(), view.getMonth(), 1);
@@ -461,10 +462,71 @@ function App() {
       </div>
       )}
 
-      <div className="cal-footer">{selectedLabel}</div>
+      <div className="cal-filter-row">
+        <input
+          className="cal-search"
+          value={calQuery}
+          placeholder={t('cal.search')}
+          spellCheck={false}
+          onChange={(event) => setCalQuery(event.target.value)}
+        />
+        {calQuery.trim() !== '' ? (
+          <button type="button" className="cal-search-clear" onClick={() => setCalQuery('')}>
+            ×
+          </button>
+        ) : null}
+      </div>
+
+      <div className="cal-footer">
+        {calQuery.trim() === ''
+          ? selectedLabel
+          : `${t('cal.searchResults').replace('{n}', String(
+              Object.values(events).flat().filter((text) => text.toLowerCase().includes(calQuery.trim().toLowerCase())).length +
+                reminders.filter((reminder) => reminder.text.toLowerCase().includes(calQuery.trim().toLowerCase())).length,
+            ))}`}
+      </div>
 
       {notice ? <div className="cal-notice">{notice}</div> : null}
 
+      {calQuery.trim() !== '' ? (
+        <div className="cal-events cal-search-results">
+          {(() => {
+            const needle = calQuery.trim().toLowerCase();
+            const rows: { key: string; label: string; text: string }[] = [];
+            for (const [key, list] of Object.entries(events)) {
+              for (const text of list) {
+                if (text.toLowerCase().includes(needle)) rows.push({ key, label: key, text });
+              }
+            }
+            for (const reminder of reminders) {
+              if (!reminder.text.toLowerCase().includes(needle)) continue;
+              const at = new Date(reminder.at);
+              rows.push({
+                key: dateKey(at),
+                label: `${dateKey(at)} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`,
+                text: reminder.text,
+              });
+            }
+            rows.sort((a, b) => a.label.localeCompare(b.label));
+            if (rows.length === 0) return <div className="cal-events-empty">{t('cal.noMatches')}</div>;
+            return rows.map((row, index) => (
+              <button
+                key={`${row.label}-${index}`}
+                type="button"
+                className="cal-search-row"
+                onClick={() => {
+                  const [year, month, day] = row.key.split('-').map(Number);
+                  if (year && month && day) setSelected(new Date(year, month - 1, day));
+                  setCalQuery('');
+                }}
+              >
+                <span className="cal-search-date">{row.label}</span>
+                <span className="cal-search-text">{row.text}</span>
+              </button>
+            ));
+          })()}
+        </div>
+      ) : (
       <div className="cal-events">
         {reminders
           .filter((reminder) => dateKey(new Date(reminder.at)) === dateKey(selected))
@@ -556,6 +618,10 @@ function App() {
             })}
           </div>
         )}
+      </div>
+      )}
+
+      <div className="cal-events">
         <div className="cal-event-add">
           <input
             className="cal-event-input"
