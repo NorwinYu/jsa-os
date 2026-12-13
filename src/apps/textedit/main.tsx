@@ -36,6 +36,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [bom, setBom] = useState(false);
   const [showLines, setShowLines] = useState(true);
+  const [lastDir, setLastDir] = useState('/home/文档');
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const undoStack = useRef<string[]>([]);
@@ -77,8 +78,12 @@ function App() {
   useEffect(() => {
     void (async () => {
       try {
-        const raw = JSON.parse(await sys.fs.readText('/home/.textedit.json')) as Partial<{ showLines: boolean }>;
+        const raw = JSON.parse(await sys.fs.readText('/home/.textedit.json')) as Partial<{
+          showLines: boolean;
+          lastDir: string;
+        }>;
         if (typeof raw.showLines === 'boolean') setShowLines(raw.showLines);
+        if (typeof raw.lastDir === 'string' && raw.lastDir.startsWith('/')) setLastDir(raw.lastDir);
       } catch {
         // First run.
       } finally {
@@ -89,8 +94,8 @@ function App() {
 
   useEffect(() => {
     if (!prefsLoaded.current) return;
-    void sys.fs.writeText('/home/.textedit.json', JSON.stringify({ showLines }, null, 2)).catch(() => undefined);
-  }, [showLines]);
+    void sys.fs.writeText('/home/.textedit.json', JSON.stringify({ showLines, lastDir }, null, 2)).catch(() => undefined);
+  }, [showLines, lastDir]);
   const [recent, setRecent] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
@@ -252,6 +257,7 @@ function App() {
       setCurrent(target);
       setDirty(false);
       setCaret({ line: 1, column: 1 });
+      setLastDir(path.dirname(target));
       remember(target);
     } catch (err) {
       showError(err);
@@ -276,6 +282,7 @@ function App() {
       await holdHandle(target);
       setCurrent(target);
       setDirty(false);
+      setLastDir(path.dirname(target));
       remember(target);
       return true;
     } catch (err) {
@@ -295,7 +302,7 @@ function App() {
       const chosen = await sys.dialog.saveFile({
         defaultName: current ? path.basename(current) : `${t('paint.untitled')}.txt`,
         extensions: EXTENSIONS,
-        startDir: startDirOf(pathRef.current),
+        startDir: startDirOf(pathRef.current) === '/home/文档' ? lastDir : startDirOf(pathRef.current),
       });
       if (!chosen) return false;
       return await saveTo(chosen);
@@ -357,7 +364,7 @@ function App() {
     try {
       const chosen = await sys.dialog.openFile({
         extensions: EXTENSIONS,
-        startDir: startDirOf(pathRef.current),
+        startDir: startDirOf(pathRef.current) === '/home/文档' ? lastDir : startDirOf(pathRef.current),
       });
       if (chosen) await load(chosen);
     } finally {
