@@ -466,3 +466,54 @@ body,
 .browser-recent-remove:hover {
   opacity: 1;
 }
+
+/* Directory listing for jsa:// paths */
+.browser-listing {
+  padding: 14px 18px;
+}
+
+.browser-listing-head {
+  font-size: 12px;
+  opacity: 0.6;
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+
+.browser-listing-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 5px 7px;
+  cursor: pointer;
+}
+
+.browser-listing-row:hover {
+  background: rgba(10, 132, 255, 0.1);
+}
+
+.browser-listing-icon {
+  width: 10px;
+  text-align: center;
+  color: #0a84ff;
+}
+
+.browser-listing-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-listing-size {
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}

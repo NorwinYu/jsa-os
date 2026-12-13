@@ -9192,6 +9192,7 @@ var x = {
 	"browser.bookmarks": ["收藏夹", "Bookmarks"],
 	"browser.noBookmarks": ["还没有收藏，点地址栏旁的 ★ 添加", "No bookmarks yet; press ★ next to the address bar"],
 	"browser.recent": ["最近访问", "Recently visited"],
+	"browser.emptyDir": ["空目录", "Empty directory"],
 	"browser.clearRecent": ["清空最近", "Clear recent"],
 	"browser.removeRecent": ["从最近中移除", "Remove from recent"],
 	"browser.noRecent": ["还没有访问记录", "No history yet"],

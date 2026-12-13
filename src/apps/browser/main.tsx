@@ -93,6 +93,7 @@ function App(): React.ReactElement {
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [findIndex, setFindIndex] = useState(0);
+  const [listing, setListing] = useState<{ path: string; entries: { name: string; type: string; size: number; mtime: number }[] } | null>(null);
   const findRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -174,6 +175,7 @@ function App(): React.ReactElement {
     if (target === '') return;
     setBusy(true);
     setPage(null);
+    setListing(null);
     let html = '';
     let source = '';
     let status = '';
@@ -188,9 +190,13 @@ function App(): React.ReactElement {
         const stat = await sys.fs.stat(path);
         if (stat.type === 'dir') {
           const entries = await sys.fs.readdir(path);
-          html = `<html><head><title>${path}</title></head><body><h1>${path}</h1><ul>${entries
-            .map((entry) => `<li>${entry.name}</li>`)
-            .join('')}</ul></body></html>`;
+          const sorted = [...entries].sort((a, b) =>
+            a.type === b.type ? a.name.localeCompare(b.name, 'zh-Hans-CN') : a.type === 'dir' ? -1 : 1,
+          );
+          setListing({ path, entries: sorted });
+          setUrl(target);
+          setBusy(false);
+          return;
         } else {
           html = await sys.fs.readText(path);
         }
@@ -348,6 +354,26 @@ function App(): React.ReactElement {
       ) : null}
 
       <div className="browser-page">
+        {listing ? (
+          <div className="browser-listing">
+            <div className="browser-listing-head">{listing.path}</div>
+            {listing.entries.map((entry) => (
+              <button
+                type="button"
+                key={entry.name}
+                className="browser-listing-row"
+                onClick={() => void navigate(`${listing.path.replace(/\/$/, '')}/${entry.name}`)}
+              >
+                <span className="browser-listing-icon" aria-hidden="true">
+                  {entry.type === 'dir' ? '▸' : '·'}
+                </span>
+                <span className="browser-listing-name">{entry.name}{entry.type === 'dir' ? '/' : ''}</span>
+                <span className="browser-listing-size">{entry.type === 'dir' ? '—' : `${entry.size} B`}</span>
+              </button>
+            ))}
+            {listing.entries.length === 0 ? <div className="browser-empty">{t('browser.emptyDir')}</div> : null}
+          </div>
+        ) : null}
         {busy ? <div className="browser-empty">{t('browser.loading')}</div> : null}
         {!busy && url === 'jsa://start' ? (
           <div className="browser-start">
