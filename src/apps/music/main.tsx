@@ -49,6 +49,8 @@ function App(): React.ReactElement {
   const [trackId, setTrackId] = useState(TRACKS[0]!.id);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
+  const positionRef = useRef(0);
+  positionRef.current = position;
   const [volume, setVolume] = useState(0.35);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<'off' | 'all' | 'one'>('off');
@@ -62,11 +64,16 @@ function App(): React.ReactElement {
           shuffle: boolean;
           repeat: 'off' | 'all' | 'one';
           trackId: string;
+          position?: number;
         }>;
         if (typeof raw.volume === 'number' && Number.isFinite(raw.volume)) setVolume(Math.min(1, Math.max(0, raw.volume)));
         if (typeof raw.shuffle === 'boolean') setShuffle(raw.shuffle);
         if (raw.repeat === 'off' || raw.repeat === 'all' || raw.repeat === 'one') setRepeat(raw.repeat);
         if (typeof raw.trackId === 'string' && TRACKS.some((track) => track.id === raw.trackId)) setTrackId(raw.trackId);
+        if (typeof raw.position === 'number' && Number.isFinite(raw.position)) {
+          const active = TRACKS.find((track) => track.id === (typeof raw.trackId === 'string' ? raw.trackId : TRACKS[0]!.id)) ?? TRACKS[0]!;
+          setPosition(Math.max(0, Math.min(Math.round(raw.position), active.notes.length - 1)));
+        }
       } catch {
         // First run: defaults are fine.
       } finally {
@@ -75,11 +82,25 @@ function App(): React.ReactElement {
     })();
   }, []);
 
-  useEffect(() => {
+  const persistPrefs = (): void => {
     if (!prefsLoaded.current) return;
     void sys.fs
-      .writeText('/home/.music.json', JSON.stringify({ volume, shuffle, repeat, trackId }, null, 2))
+      .writeText('/home/.music.json', JSON.stringify({ volume, shuffle, repeat, trackId, position: positionRef.current }, null, 2))
       .catch(() => undefined);
+  };
+
+  useEffect(() => {
+    persistPrefs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volume, shuffle, repeat, trackId]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => persistPrefs(), 5000);
+    return () => {
+      window.clearInterval(timer);
+      persistPrefs();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volume, shuffle, repeat, trackId]);
   const timerRef = useRef<number | null>(null);
 
@@ -101,6 +122,7 @@ function App(): React.ReactElement {
     clearTimer();
     void sys.audio.stop().catch(() => undefined);
     setPlaying(false);
+    persistPrefs();
   };
 
   const stop = (): void => {
@@ -188,8 +210,11 @@ function App(): React.ReactElement {
   };
 
   const seek = (beat: number): void => {
-    if (playing) startFrom(track, beat, true);
-    else setPosition(Math.max(0, Math.min(beat, track.notes.length - 1)));
+    const next = Math.max(0, Math.min(beat, track.notes.length - 1));
+    if (playing) startFrom(track, next, true);
+    else setPosition(next);
+    positionRef.current = next;
+    persistPrefs();
   };
 
   const seconds = position * (60 / track.tempo);
@@ -246,6 +271,7 @@ function App(): React.ReactElement {
               onClick={() => {
                 pause();
                 setPosition(0);
+                positionRef.current = 0;
                 setTrackId(item.id);
               }}
             >
