@@ -162,6 +162,33 @@ function App() {
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
   const [showHidden, setShowHidden] = useState(false);
+  const viewLoaded = useRef(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText('/home/.files-view.json')) as Partial<{
+          sortKey: SortKey;
+          sortDir: number;
+          showHidden: boolean;
+        }>;
+        if (raw.sortKey === 'name' || raw.sortKey === 'mtime' || raw.sortKey === 'size') setSortKey(raw.sortKey);
+        if (raw.sortDir === 1 || raw.sortDir === -1) setSortDir(raw.sortDir);
+        if (typeof raw.showHidden === 'boolean') setShowHidden(raw.showHidden);
+      } catch {
+        // First run.
+      } finally {
+        viewLoaded.current = true;
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!viewLoaded.current) return;
+    void sys.fs
+      .writeText('/home/.files-view.json', JSON.stringify({ sortKey, sortDir, showHidden }, null, 2))
+      .catch(() => undefined);
+  }, [sortKey, sortDir, showHidden]);
   const [filter, setFilter] = useState('');
   const filterRef = useRef<HTMLInputElement | null>(null);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
