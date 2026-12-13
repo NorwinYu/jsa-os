@@ -28,6 +28,7 @@ It is **not** a virtual machine and **not** a security product. It does not emul
 
 - Browse, drag, rename, zip and extract files; edit text with undo, search and encodings; draw and save PNGs.
 - Use a terminal with 40+ commands, pipes, redirects, aliases, history, `jsa://` URLs and a pager.
+- Run the built-in `pi` coding agent in the terminal (`pi`): real provider or mock, streaming, tool calls (read/write/edit files, list directories, install apps, web search), and saved sessions.
 - Use a browser that renders a sanitized HTML subset with local images and clickable links.
 - Manage mail, calendar, reminders, notes, music, photos, a calculator, a 2048 game and more.
 - Install an extra app from the App Store (signed catalog) or write your own against the SDK.
@@ -153,6 +154,8 @@ Paths are virtual: an app sees `/home/...`; the kernel maps that to `/users/<cur
 ### Apps and the store
 
 Each app is a Vite library build: `index.html`, `manifest.json` plus a built `main.js` and `style.css`, installed to `/apps/<id>` on the virtual disk. The App Store catalog is signed with Ed25519 and every package is checked against its SHA-256 before install.
+
+The 30 bundles are 28 window apps plus two console programs: `console-demo` (a minimal syscall/TTY demo) and `pi-console`, the **reduced Pi coding agent** that runs inside the terminal. `pi-console` keeps the interesting half of the original GUI agent: a real provider (DeepSeek via `pi-ai`, or a deterministic mock), streaming output, the tool loop, `/model`, `/provider`, `/sessions`, `/resume` and `/self-test`. Tools include file read/write/edit, directory listing, app install, `web_search` and `fetch_url`. The larger GUI agent remains in the source tree for reference but is excluded from the built system.
 
 Writing an app means importing `@js-anything/sdk` and using `sys.*`; see [CONTRIBUTING.md](CONTRIBUTING.md) for the rules.
 
