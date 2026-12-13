@@ -66,6 +66,8 @@ const EN = (): boolean => documentLanguage() === 'en';
 
 const TERM_EN: Record<string, string> = {
   命令历史: 'History',
+  'jsa:// 需要文件路径': 'jsa:// needs a file path',
+  '已保存到': 'Saved to',
   行: 'lines',
   清空历史: 'Clear history',
   命令别名: 'Aliases',
@@ -192,6 +194,7 @@ const HELP_EN = [
   'pwd                 print the working directory',
   'ls [-l] [dir]       list a directory; -l shows modification times',
   'cd [dir]            change directory: ~ is home, - is the previous directory',
+  'curl jsa://<path>   print a local file (supports -o FILE)',
   'cat [file]          print a file; reads piped input without arguments',
   'less <file>         page through a file; q or Esc closes the pager',
   'mkdir <dir>         create a directory',
@@ -1084,6 +1087,17 @@ function App() {
         const method = methodIndex >= 0 ? (args[methodIndex + 1] ?? 'GET').toUpperCase() : 'GET';
         const dataIndex = args.indexOf('-d');
         const data = dataIndex >= 0 ? args[dataIndex + 1] : undefined;
+        if (url.startsWith('jsa://')) {
+          let target = decodeURIComponent(url.slice('jsa://'.length));
+          if (target === '' || target === 'start') throw new Error(tf('jsa:// 需要文件路径'));
+          if (!target.startsWith('/')) target = `/${target}`;
+          const text = await sys.fs.readText(target);
+          if (outFile) {
+            await sys.fs.writeText(absolute(outFile), text);
+            return `${tf('已保存到')} ${absolute(outFile)} (${text.length} B)`;
+          }
+          return text;
+        }
         const response = await sys.net.fetch({ url, method, body: data, timeoutMs: 15000 });
         if (outFile) {
           await sys.fs.writeText(absolute(outFile), response.body);
