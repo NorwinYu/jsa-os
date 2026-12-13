@@ -65,6 +65,8 @@ function parseAnsi(text: string): { segments: Segment[]; clear: boolean } {
 const EN = (): boolean => documentLanguage() === 'en';
 
 const TERM_EN: Record<string, string> = {
+  命令历史: 'History',
+  清空历史: 'Clear history',
   命令别名: 'Aliases',
   别名: 'name',
   命令: 'command',
@@ -354,6 +356,9 @@ function App() {
   const [search, setSearch] = useState<{ index: number } | null>(null);
   const [envOpen, setEnvOpen] = useState(false);
   const [aliasOpen, setAliasOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyList, setHistoryList] = useState<string[]>([]);
+  const HISTORY_FILE = '/home/.shell-history';
   const [aliasDraft, setAliasDraft] = useState({ name: '', value: '' });
   const [topOpen, setTopOpen] = useState(false);
   const [topRows, setTopRows] = useState<{ pid: number; appId: string; state: string; cpuMs: number; memory: number }[]>([]);
@@ -361,6 +366,22 @@ function App() {
   const [cleared, setCleared] = useState<Line[] | null>(null);
   const linesRef = useRef<Line[]>([]);
   linesRef.current = lines;
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = JSON.parse(await sys.fs.readText(HISTORY_FILE)) as unknown;
+        if (Array.isArray(raw)) {
+          const clean = raw.filter((item): item is string => typeof item === 'string').slice(-50);
+          history.current = clean;
+          setHistoryList(clean);
+        }
+      } catch {
+        // No saved history yet.
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!topOpen) return;
@@ -1202,6 +1223,8 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
     if (line === '') return;
     if (!repeat) {
       history.current = [...history.current.filter((item) => item !== line), line].slice(-50);
+      setHistoryList([...history.current]);
+      void sys.fs.writeText(HISTORY_FILE, JSON.stringify(history.current, null, 2)).catch(() => undefined);
     }
     historyAt.current = -1;
 
@@ -1371,6 +1394,51 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
               <span>{row.state}</span>
             </div>
           ))}
+        </div>
+      ) : null}
+
+      {historyOpen ? (
+        <div className="term-env-panel term-history-panel">
+          <div className="term-env-head">
+            <span>{tf('命令历史')}</span>
+            <button
+              type="button"
+              className="term-env-close"
+              onClick={() => {
+                history.current = [];
+                setHistoryList([]);
+                void sys.fs.writeText(HISTORY_FILE, '[]').catch(() => undefined);
+              }}
+              title={tf('清空历史')}
+            >
+              ⌫
+            </button>
+            <button type="button" className="term-env-close" onClick={() => setHistoryOpen(false)} aria-label="close">
+              ×
+            </button>
+          </div>
+          {historyList.length === 0 ? (
+            <div className="term-env-empty">{tf('（历史为空）')}</div>
+          ) : (
+            [...historyList]
+              .reverse()
+              .slice(0, 20)
+              .map((command, index) => (
+                <button
+                  key={`${command}-${index}`}
+                  type="button"
+                  className="term-history-row"
+                  title={command}
+                  onClick={() => {
+                    setInput(command);
+                    setHistoryOpen(false);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  {command}
+                </button>
+              ))
+          )}
         </div>
       ) : null}
 
@@ -1652,6 +1720,19 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
             }
           }}
         />
+        <button
+          type="button"
+          className={`term-env-toggle${historyOpen ? ' is-on' : ''}`}
+          title={tf('命令历史')}
+          onClick={(event) => {
+            event.stopPropagation();
+            setHistoryOpen((value) => !value);
+            setAliasOpen(false);
+            setEnvOpen(false);
+          }}
+        >
+          HIST
+        </button>
         <button
           type="button"
           className={`term-env-toggle${aliasOpen ? ' is-on' : ''}`}

@@ -380,3 +380,31 @@ body,
   padding: 0 8px;
   cursor: pointer;
 }
+
+/* History panel */
+.term-history-panel {
+  width: 320px;
+  max-height: 260px;
+}
+
+.term-history-row {
+  display: block;
+  width: 100%;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #d1d1d6;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  padding: 3px 5px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.term-history-row:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
