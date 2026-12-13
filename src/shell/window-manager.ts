@@ -314,6 +314,54 @@ export class WindowManager {
     this.focus(pid);
   }
 
+  /** Arrange every visible window in a grid (Window menu → Tile). */
+  tile(): void {
+    const workspace = this.workspace();
+    const gap = 8;
+    const wins = [...this.wins.values()].filter((win) => win.desktop === this.desktop);
+    if (wins.length === 0) return;
+    const columns = Math.max(1, Math.ceil(Math.sqrt(wins.length)));
+    const rows = Math.ceil(wins.length / columns);
+    const width = Math.max(160, Math.floor((workspace.width - gap * (columns + 1)) / columns));
+    const height = Math.max(120, Math.floor((workspace.height - gap * (rows + 1)) / rows));
+    wins.forEach((win, index) => {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      win.state = 'normal';
+      win.rect = {
+        x: gap + column * (width + gap),
+        y: workspace.y + gap + row * (height + gap),
+        width: Math.max(win.minWidth, width),
+        height: Math.max(win.minHeight, height),
+      };
+      this.options.bus.emit('win.state', win.pid, { state: 'normal' });
+      this.commitGeometry(win);
+    });
+    this.notify();
+  }
+
+  /** Stack windows with a diagonal offset (Window menu → Cascade). */
+  cascade(): void {
+    const workspace = this.workspace();
+    const wins = [...this.wins.values()].filter((win) => win.desktop === this.desktop);
+    if (wins.length === 0) return;
+    const width = Math.max(320, Math.floor(workspace.width * 0.68));
+    const height = Math.max(240, Math.floor(workspace.height * 0.68));
+    wins.forEach((win, index) => {
+      const offset = index * 28;
+      win.state = 'normal';
+      win.rect = {
+        x: Math.min(workspace.width - 80, 24 + offset),
+        y: workspace.y + Math.min(workspace.height - 60, 24 + offset),
+        width: Math.max(win.minWidth, width),
+        height: Math.max(win.minHeight, height),
+      };
+      this.options.bus.emit('win.state', win.pid, { state: 'normal' });
+      this.commitGeometry(win);
+    });
+    this.notify();
+  }
+
   /** Move during a drag; `commit` on pointerup emits `win.move` and saves. */
   move(pid: number, x: number, y: number, commit: boolean): void {
     const win = this.wins.get(pid);

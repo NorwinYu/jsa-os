@@ -465,6 +465,14 @@ export class Shell implements WindowHost {
     });
   }
 
+  tileWindows(): void {
+    this.wm.tile();
+  }
+
+  cascadeWindows(): void {
+    this.wm.cascade();
+  }
+
   toggleDesktopIcons(): void {
     this.kernel.bus.emit('desktop.toggleIcons', 0, {});
   }

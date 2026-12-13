@@ -174,6 +174,8 @@ export function Menubar({
           disabled: activePid === null,
         },
         { label: tr(language, 'menu.overview'), action: () => onOverview() },
+        { label: tr(language, 'menu.tile'), action: () => shell.tileWindows() },
+        { label: tr(language, 'menu.cascade'), action: () => shell.cascadeWindows() },
       ],
     },
     {

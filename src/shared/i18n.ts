@@ -49,6 +49,8 @@ export const DICT: Record<string, [string, string]> = {
   'menu.toggleIcons': ['显示/隐藏桌面图标', 'Show/Hide desktop icons'],
   'menu.switchDesktop': ['切换虚拟桌面', 'Switch Desktop'],
   'menu.minimize': ['最小化窗口', 'Minimize Window'],
+  'menu.tile': ['平铺窗口', 'Tile windows'],
+  'menu.cascade': ['层叠窗口', 'Cascade windows'],
   'menu.overview': ['显示全部窗口', 'Show All Windows'],
   'menu.shortcuts': ['快捷键与设置', 'Shortcuts & Settings'],
   'menubar.about': ['关于 JS Anything', 'About JS Anything'],
