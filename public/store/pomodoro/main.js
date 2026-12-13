@@ -9215,6 +9215,7 @@ var x = {
 	"menu.launchpad": ["打开启动台", "Open Launchpad"],
 	"menu.hideInspector": ["隐藏监视面板", "Hide Inspector"],
 	"menu.showInspector": ["显示监视面板", "Show Inspector"],
+	"menu.toggleIcons": ["显示/隐藏桌面图标", "Show/Hide desktop icons"],
 	"menu.switchDesktop": ["切换虚拟桌面", "Switch Desktop"],
 	"menu.minimize": ["最小化窗口", "Minimize Window"],
 	"menu.overview": ["显示全部窗口", "Show All Windows"],

@@ -129,6 +129,13 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   const [iconPositions, setIconPositions] = useState<Record<string, { x: number; y: number }>>({});
   const dragIcon = useRef<{ name: string; startX: number; startY: number; originX: number; originY: number } | null>(null);
   const [deskMenu, setDeskMenu] = useState<{ x: number; y: number } | null>(null);
+  const [hideIcons, setHideIcons] = useState(() => {
+    try {
+      return localStorage.getItem('jsa.desktop.hideIcons') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [iconMenu, setIconMenu] = useState<{ x: number; y: number; name: string } | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
   interface Toast {
@@ -187,6 +194,18 @@ export function Desktop({ kernel, shell }: DesktopProps) {
 
   useEffect(() => {
     const off = kernel.bus.subscribe((event) => {
+      if (event.type === 'desktop.toggleIcons') {
+        setHideIcons((value) => {
+          const next = !value;
+          try {
+            localStorage.setItem('jsa.desktop.hideIcons', next ? '1' : '0');
+          } catch {
+            // Preference only.
+          }
+          return next;
+        });
+        return;
+      }
       if (event.type === 'clipboard.change') {
         const data = event.data as { text: string; at: number };
         setClipHistory((previous) => {
@@ -509,7 +528,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               }}
             />
 
-            {desktopItems.length > 0 ? (
+            {desktopItems.length > 0 && !hideIcons ? (
               <div className="desktop-icons">
                 {desktopItems.map((item, index) => {
                   const pos = positionOf(item.name, index);

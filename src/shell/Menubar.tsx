@@ -159,6 +159,7 @@ export function Menubar({
         { label: fullscreen ? tr(language, 'menubar.exitFullscreen') : tr(language, 'menubar.fullscreen'), action: () => void shell.toggleFullscreen() },
         { label: inspectorVisible ? tr(language, 'menu.hideInspector') : tr(language, 'menu.showInspector'), action: () => shell.toggleInspector() },
         { label: tr(language, 'menu.switchDesktop'), action: () => onSwitchDesktop() },
+        { label: tr(language, 'menu.toggleIcons'), action: () => shell.toggleDesktopIcons() },
       ],
     },
     {

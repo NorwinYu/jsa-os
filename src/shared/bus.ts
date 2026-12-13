@@ -25,6 +25,7 @@ export type BusEventType =
   | 'images.change'
   | 'notify'
   | 'clipboard.change'
+  | 'desktop.toggleIcons'
   | 'system.reload'
   | 'system.lock';
 

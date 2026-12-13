@@ -465,6 +465,10 @@ export class Shell implements WindowHost {
     });
   }
 
+  toggleDesktopIcons(): void {
+    this.kernel.bus.emit('desktop.toggleIcons', 0, {});
+  }
+
   toggleInspector(): void {
     const inspectorVisible = !this.state.inspectorVisible;
     this.patch({ inspectorVisible });
