@@ -28,6 +28,7 @@ body,
 }
 
 .calc-display {
+  position: relative;
   padding: 6px 12px;
   border-radius: 10px;
   background: #ffffff;
@@ -321,4 +322,15 @@ body,
 
 .calc-history-action:hover {
   opacity: 1;
+}
+
+.calc-copied {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.14);
+  color: #0a84ff;
+  font-size: 10.5px;
 }

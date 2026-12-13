@@ -9912,6 +9912,7 @@ var x = {
 	"calc.history": ["历史", "History"],
 	"calc.insertResult": ["把结果插入算式", "Insert result into expression"],
 	"calc.copyResult": ["复制结果", "Copy result"],
+	"calc.copied": ["已复制结果", "Result copied"],
 	"calc.clearHistory": ["清空", "Clear"],
 	"calc.programmer": ["程序员", "Programmer"],
 	"calc.hex": ["十六进制", "HEX"],

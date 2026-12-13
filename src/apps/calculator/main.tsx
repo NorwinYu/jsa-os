@@ -65,6 +65,7 @@ function App() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [sci, setSci] = useState(false);
   const [prog, setProg] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const stateRef = useRef({ expression, result, settled });
   stateRef.current = { expression, result, settled };
@@ -196,12 +197,26 @@ function App() {
 
   const display = result ?? expression;
 
+  useEffect(() => {
+    const onCopy = (event: KeyboardEvent): void => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'c') return;
+      if (display === '') return;
+      event.preventDefault();
+      void sys.clipboard.write(display).catch(() => undefined);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1200);
+    };
+    window.addEventListener('keydown', onCopy);
+    return () => window.removeEventListener('keydown', onCopy);
+  }, [display]);
+
   return (
     <div className="calc">
       <div className="calc-display">
         <div className="calc-expr">{settled ? expression : '\u00a0'}</div>
         <div className={`calc-value${display.length > 12 ? ' is-small' : ''}`}>{display || '0'}</div>
         <div className="calc-error">{error ?? '\u00a0'}</div>
+        {copied ? <div className="calc-copied">{t('calc.copied')}</div> : null}
       </div>
 
       <div className="calc-history">
