@@ -427,7 +427,16 @@ function App(): React.ReactElement {
                     type="button"
                     className="mail-attach-remove"
                     aria-label="remove"
-                    onClick={() => setAttachments((previous) => previous.filter((item) => item !== path))}
+                    onClick={() => {
+                      void (async () => {
+                        const answer = await sys.dialog.message({
+                          title: t('mail.removeAttachment'),
+                          message: t('mail.removeAttachmentHint').replace('{name}', path.slice(path.lastIndexOf('/') + 1)),
+                          buttons: [t('mail.cancel'), t('mail.remove')],
+                        });
+                        if (answer === 1) setAttachments((previous) => previous.filter((item) => item !== path));
+                      })();
+                    }}
                   >
                     ×
                   </button>
