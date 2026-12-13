@@ -50,6 +50,8 @@ It is **not** a virtual machine and **not** a security product. It does not emul
 | Paint: brushes, shapes, undo, PNG save | Music: synthesized tracks, search, equalizer |
 | ![App Store](docs/screenshots/phase5-appstore-catalog.png) | ![Lock screen](docs/screenshots/phase5-lock-en.png) |
 | App Store: signed catalog, permissions, updates | Lock screen: multi-user, PIN, blurred wallpaper |
+| ![Inspector](docs/screenshots/phase5-inspector-default.png) | |
+| Inspector: open by default, showing disk, interrupts, devices, network, permissions, descriptors and scheduler | |
 
 ## Quick start
 
