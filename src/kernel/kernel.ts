@@ -479,9 +479,10 @@ export class Kernel {
       if (!this.explicitImages) this.imageSource = new DiskImageSource(this.vfsImpl);
 
       this.step('images.install');
+      const assetBase = import.meta.env.BASE_URL.replace(/\/$/, '');
       try {
-        await installImages(cache, this.vfsImpl);
-        await installStoreCatalog(cache, this.vfsImpl);
+        await installImages(cache, this.vfsImpl, `${assetBase}/images`);
+        await installStoreCatalog(cache, this.vfsImpl, `${assetBase}/store`);
       } catch (err) {
         console.error('image installation failed', err);
       }

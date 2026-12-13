@@ -4,6 +4,8 @@
 
 JSA OS renders a desktop in a web page: windows, a Dock, a menu bar, a virtual disk, a file system, processes and system calls. Nothing is faked at the UI level. The kernel really schedules processes, the file system really reads and writes 4 KiB blocks, and every syscall passes through a permission check and an event bus. An inspector panel shows that traffic live while you use the desktop.
 
+**Live demo:** [norwinyu.github.io/jsa-os](https://norwinyu.github.io/jsa-os/)
+
 **Status:** alpha (`0.1.0`). It is built for learning and exploration; the syscall surface and disk format may still change between minor versions.
 
 This is a **learning project**. Most operating-systems courses explain scheduling, syscalls, block devices and file systems on paper. Here they are small enough to read in an afternoon and observable while they run: you can watch a `read` turn into a cache miss, a block read, and a window update.
