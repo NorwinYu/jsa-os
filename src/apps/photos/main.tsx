@@ -28,6 +28,8 @@ function App() {
   const [undoDelete, setUndoDelete] = useState<{ path: string; bytes: Uint8Array } | null>(null);
   const [loading, setLoading] = useState(true);
   const [slideIndex, setSlideIndex] = useState<number | null>(null);
+  const [slideOrder, setSlideOrder] = useState<number[]>([]);
+  const [shuffleSlide, setShuffleSlide] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<1 | -1>(1);
@@ -42,10 +44,12 @@ function App() {
           sortKey: SortKey;
           cell: number;
           folder: string;
+          shuffleSlide?: boolean;
         }>;
         if (raw.sortKey === 'name' || raw.sortKey === 'mtime' || raw.sortKey === 'size') setSortKey(raw.sortKey);
         if (typeof raw.cell === 'number' && Number.isFinite(raw.cell)) setCell(Math.min(260, Math.max(90, Math.round(raw.cell))));
         if (typeof raw.folder === 'string') setFolder(raw.folder);
+        if (typeof raw.shuffleSlide === 'boolean') setShuffleSlide(raw.shuffleSlide);
       } catch {
         // First run: defaults are fine.
       } finally {
@@ -57,9 +61,9 @@ function App() {
   useEffect(() => {
     if (!prefsLoaded.current) return;
     void sys.fs
-      .writeText('/home/.photos.json', JSON.stringify({ sortKey, cell, folder }, null, 2))
+      .writeText('/home/.photos.json', JSON.stringify({ sortKey, cell, folder, shuffleSlide }, null, 2))
       .catch(() => undefined);
-  }, [sortKey, cell, folder]);
+  }, [sortKey, cell, folder, shuffleSlide]);
   const [intervalMs, setIntervalMs] = useState(3000);
 
 
@@ -179,15 +183,29 @@ function App() {
 
   const startSlideshow = (): void => {
     if (visible.length === 0) return;
-    const index = visible.findIndex((photo) => photo.path === selected);
-    setSlideIndex(index >= 0 ? index : 0);
+    const selectedIndex = Math.max(0, visible.findIndex((photo) => photo.path === selected));
+    if (shuffleSlide) {
+      const order = visible.map((_, index) => index);
+      for (let i = order.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j]!, order[i]!];
+      }
+      const at = order.indexOf(selectedIndex);
+      if (at > 0) [order[0], order[at]] = [order[at]!, order[0]!];
+      setSlideOrder(order);
+      setSlideIndex(0);
+    } else {
+      setSlideOrder(visible.map((_, index) => index));
+      setSlideIndex(selectedIndex);
+    }
     setPlaying(true);
   };
 
   useEffect(() => {
     if (slideIndex === null || !playing || visible.length < 2) return;
+    const total = visible.length;
     const timer = setInterval(() => {
-      setSlideIndex((index) => (index === null ? index : (index + 1) % visible.length));
+      setSlideIndex((index) => (index === null ? index : (index + 1) % total));
     }, intervalMs);
     return () => clearInterval(timer);
   }, [slideIndex, playing, visible.length, intervalMs]);
@@ -457,12 +475,12 @@ function App() {
         </select>
       </div>
 
-      {slideIndex !== null && visible[slideIndex] ? (
+      {slideIndex !== null && visible[slideOrder[slideIndex] ?? slideIndex] ? (
         <div className="photos-slide" onClick={() => setSlideIndex(null)}>
           <img
             className="photos-slide-image"
-            src={visible[slideIndex].url}
-            alt={visible[slideIndex].name}
+            src={visible[slideOrder[slideIndex] ?? slideIndex]!.url}
+            alt={visible[slideOrder[slideIndex] ?? slideIndex]!.name}
             draggable={false}
             onClick={(event) => event.stopPropagation()}
           />
@@ -481,6 +499,24 @@ function App() {
             </button>
             <button
               type="button"
+              className={`photos-slide-shuffle${shuffleSlide ? ' is-on' : ''}`}
+              title={t('photos.shuffle')}
+              aria-pressed={shuffleSlide}
+              onClick={() => {
+                setShuffleSlide((value) => !value);
+                const order = visible.map((_, index) => index);
+                for (let i = order.length - 1; i > 0; i -= 1) {
+                  const j = Math.floor(Math.random() * (i + 1));
+                  [order[i], order[j]] = [order[j]!, order[i]!];
+                }
+                setSlideOrder(order);
+                setSlideIndex(0);
+              }}
+            >
+              ⤨
+            </button>
+            <button
+              type="button"
               onClick={() =>
                 setSlideIndex((index) => (index === null ? index : (index + 1) % visible.length))
               }
@@ -489,7 +525,7 @@ function App() {
               ›
             </button>
             <span className="photos-slide-caption">
-              {visible[slideIndex].name} · {slideIndex + 1}/{visible.length}
+              {visible[slideOrder[slideIndex] ?? slideIndex]!.name} · {slideIndex + 1}/{visible.length}
             </span>
             <span className={`photos-slide-progress${playing ? '' : ' is-paused'}`}>
               <span

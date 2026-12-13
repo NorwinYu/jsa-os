@@ -665,3 +665,13 @@ body,
   flex: none;
   overflow: visible;
 }
+
+.photos-slide-shuffle {
+  color: inherit;
+  opacity: 0.55;
+}
+
+.photos-slide-shuffle.is-on {
+  opacity: 1;
+  color: #ffd60a;
+}
