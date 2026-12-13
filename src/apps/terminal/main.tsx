@@ -79,6 +79,7 @@ const TERM_EN: Record<string, string> = {
   点击变量名插入到命令行: 'Click a name to insert it',
   '用法：cp <源> <目标>': 'usage: cp <src> <dst>',
   '用法：grep [-i] [-v] [-n] <模式> [文件]': 'usage: grep [-i] [-v] [-n] <pattern> [file]',
+  '用法：tee [-a] <文件>': 'usage: tee [-a] <file>',
   '用法：mkdir <目录>': 'usage: mkdir <dir>',
   '用法：mv <源> <目标>': 'usage: mv <src> <dst>',
   '用法：open <路径>': 'usage: open <path>',
@@ -200,6 +201,7 @@ const HELP_EN = [
   'grep [-i] [-v] [-n] <pattern> [file]  filter lines: ignore case/invert/line numbers',
   'history [-c]        show or clear command history; !! repeats the last command',
   'wc                  count lines, words and bytes',
+  'tee [-a] <file>     copy input to a file and pass it through',
   'sort                sort input lines',
   'uniq                drop adjacent duplicate lines',
   'head [-n N]         show the first lines (default 10)',
@@ -258,6 +260,7 @@ const COMMANDS = [
   'pwd',
   'rm',
   'sort',
+  'tee',
   'source',
   'tail',
   'touch',
@@ -804,6 +807,17 @@ function App() {
           if (hit !== invert) output.push(numbers ? `${index + 1}:${line}` : line);
         });
         return output.join('\n');
+      }
+      case 'tee': {
+        const appendFlag = args.includes('-a');
+        const target = args.find((arg) => !arg.startsWith('-'));
+        if (!target) throw new Error(tf('用法：tee [-a] <文件>'));
+        const file = absolute(target);
+        const existing = appendFlag ? await sys.fs.readText(file).catch(() => '') : '';
+        const separator = appendFlag && existing !== '' && !existing.endsWith('\n') && stdin !== '' ? '\n' : '';
+        const text = appendFlag ? existing + separator + stdin : stdin;
+        await sys.fs.writeText(file, text);
+        return stdin;
       }
       case 'wc': {
         const flags = args.filter((arg) => arg.startsWith('-'));
