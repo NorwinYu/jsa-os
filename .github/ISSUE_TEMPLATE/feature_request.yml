@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a capability, an app or a kernel improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: If it touches the kernel or SDK, describe the syscall surface and permission model.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: App-only change (no new syscalls)
+        - label: Kernel, device or SDK change
+        - label: Shell / window manager change
+        - label: Documentation or tooling

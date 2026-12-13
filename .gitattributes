@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+
+# Generated app bundles (not committed, but keep diffs sane if they are).
+public/images/** linguist-generated=true
+dist/** linguist-generated=true -diff
+
+# Screenshots are evidence, not source: keep them out of language stats.
+docs/screenshots/** linguist-documentation=true

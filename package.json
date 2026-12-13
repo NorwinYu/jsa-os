@@ -25,7 +25,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "audit:theme": "node scripts/audit-theme.mjs"
+    "audit:theme": "node scripts/audit-theme.mjs",
+    "verify": "npm run typecheck && npm test && npm run audit:theme && npm run build",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "^1.9.1",
