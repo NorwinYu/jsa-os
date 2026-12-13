@@ -576,3 +576,170 @@ body,
 :root[data-theme='dark'] .browser-bookmark-chip:hover {
   background: rgba(255, 255, 255, 0.1);
 }
+
+/* Minimal document styles for the HTML renderer */
+.browser-doc {
+  max-width: 760px;
+  padding: 18px 22px 34px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #1d1d1f;
+}
+
+.browser-h {
+  margin: 0.9em 0 0.4em;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.browser-h1 {
+  font-size: 24px;
+}
+
+.browser-h2 {
+  font-size: 19px;
+}
+
+.browser-h3 {
+  font-size: 16px;
+}
+
+.browser-h4,
+.browser-h5,
+.browser-h6 {
+  font-size: 14px;
+}
+
+.browser-p {
+  margin: 0.55em 0;
+}
+
+.browser-ul,
+.browser-ol {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+
+.browser-li {
+  margin: 0.18em 0;
+}
+
+.browser-quote {
+  margin: 0.7em 0;
+  padding: 4px 12px;
+  border-left: 3px solid rgba(10, 132, 255, 0.4);
+  color: #4a4a4f;
+  background: rgba(10, 132, 255, 0.04);
+}
+
+.browser-pre {
+  margin: 0.7em 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.05);
+  font-size: 12px;
+  overflow: auto;
+}
+
+.browser-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.browser-link {
+  display: inline;
+  border: none;
+  background: transparent;
+  color: #0a84ff;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+.browser-link:hover {
+  color: #0060df;
+}
+
+.browser-table {
+  border-collapse: collapse;
+  margin: 0.7em 0;
+  font-size: 12px;
+}
+
+.browser-th,
+.browser-td {
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.browser-th {
+  background: rgba(0, 0, 0, 0.04);
+  font-weight: 600;
+}
+
+.browser-hr {
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  margin: 1em 0;
+}
+
+.browser-img {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.05);
+  font-size: 11.5px;
+  opacity: 0.75;
+}
+
+.browser-small {
+  font-size: 0.9em;
+  opacity: 0.75;
+}
+
+.browser-mark {
+  background: rgba(255, 214, 10, 0.5);
+}
+
+.browser-dl {
+  margin: 0.6em 0;
+}
+
+.browser-dt {
+  font-weight: 600;
+}
+
+.browser-dd {
+  margin: 0 0 0.4em 1.4em;
+}
+
+:root[data-theme='dark'] .browser-doc {
+  color: #e5e5ea;
+}
+
+:root[data-theme='dark'] .browser-pre,
+:root[data-theme='dark'] .browser-code {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+:root[data-theme='dark'] .browser-th {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+:root[data-theme='dark'] .browser-th,
+:root[data-theme='dark'] .browser-td {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-theme='dark'] .browser-hr {
+  border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme='dark'] .browser-quote {
+  color: #c7c7cc;
+}

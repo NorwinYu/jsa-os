@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sys } from '@js-anything/sdk';
 import { documentLanguage, tr } from '../../shared/i18n';
+import { HtmlView } from './html';
 import './style.css';
 
 const t = (key: string): string => tr(documentLanguage(), key);
@@ -14,6 +15,8 @@ interface Link {
 interface Page {
   title: string;
   text: string;
+  html: string;
+  plain: boolean;
   links: Link[];
   source: string;
   status: string;
@@ -33,7 +36,7 @@ const START_PAGE = `<!doctype html>
   </ul>
   <p>试试下面的链接：</p>
   <ul>
-    <li><a href="jsa:///home/欢迎.txt">/home/欢迎.txt</a></li>
+    <li><a href="jsa:///home/文档/欢迎.txt">/home/文档/欢迎.txt</a></li>
     <li><a href="jsa:///home/文档">/home/文档</a></li>
   </ul>
 </body></html>`;
@@ -44,7 +47,7 @@ const DEMO_PAGE = `<!doctype html>
   <h1>这是一个本地页面</h1>
   <p>它由浏览器写入虚拟磁盘 <code>/home/示例.html</code>，再从文件系统读回来渲染。</p>
   <h2>链接</h2>
-  <p><a href="jsa:///home/欢迎.txt">打开欢迎.txt</a> · <a href="jsa://start">回到起始页</a></p>
+  <p><a href="jsa:///home/文档/欢迎.txt">打开欢迎.txt</a> · <a href="jsa://start">回到起始页</a></p>
 </body></html>`;
 
 const decode = (text: string): string =>
@@ -177,12 +180,14 @@ function App(): React.ReactElement {
     setPage(null);
     setListing(null);
     let html = '';
+    let plain = false;
     let source = '';
     let status = '';
     let error = '';
     try {
       if (target === 'jsa://start') {
         html = START_PAGE;
+        plain = false;
         source = t('browser.local');
         status = 'jsa://start';
       } else if (target.startsWith('jsa://') || target.startsWith('/')) {
@@ -200,6 +205,7 @@ function App(): React.ReactElement {
           return;
         } else {
           html = await sys.fs.readText(path);
+          plain = !/<[a-z!/]/i.test(html);
         }
         source = t('browser.local');
         status = path;
@@ -208,6 +214,7 @@ function App(): React.ReactElement {
         status = `${response.status}`;
         if (response.status >= 400) throw new Error(`HTTP ${response.status}`);
         html = response.body;
+        plain = !/<[a-z!/]/i.test(html);
         source = t('browser.network');
       }
     } catch (err) {
@@ -218,6 +225,8 @@ function App(): React.ReactElement {
     const rendered = render(html);
     setPage({
       ...rendered,
+      html,
+      plain,
       source,
       status,
       error,
@@ -508,25 +517,41 @@ function App(): React.ReactElement {
         ) : !busy && page ? (
           <>
             <h1 className="browser-title">{page.title}</h1>
-            <pre className="browser-text">
-              {findOpen && findQuery !== '' && findMatches(page.text, findQuery).length > 0
-                ? (() => {
-                    let matchNo = -1;
-                    return findMatches(page.text, findQuery).map((segment, index) => {
-                      if (segment.match === '') return <span key={`t-${index}`}>{segment.before}</span>;
-                      matchNo += 1;
-                      const current = matchNo === findIndex;
-                      return (
-                        <span key={`t-${index}`}>
-                          {segment.before}
-                          <mark className={`browser-hit${current ? ' is-current' : ''}`}>{segment.match}</mark>
-                        </span>
-                      );
-                    });
-                  })()
-                : page.text || t('browser.emptyPage')}
-            </pre>
-            {page.links.length > 0 ? (
+            {page.plain ? (
+              <pre className="browser-text">
+                {findOpen && findQuery !== '' && findMatches(page.text, findQuery).length > 0
+                  ? (() => {
+                      let matchNo = -1;
+                      return findMatches(page.text, findQuery).map((segment, index) => {
+                        if (segment.match === '') return <span key={`t-${index}`}>{segment.before}</span>;
+                        matchNo += 1;
+                        const current = matchNo === findIndex;
+                        return (
+                          <span key={`t-${index}`}>
+                            {segment.before}
+                            <mark className={`browser-hit${current ? ' is-current' : ''}`}>{segment.match}</mark>
+                          </span>
+                        );
+                      });
+                    })()
+                  : page.text || t('browser.emptyPage')}
+              </pre>
+            ) : (
+              <div className="browser-page-render">
+                {page.text === '' ? (
+                  <div className="browser-empty">{t('browser.emptyPage')}</div>
+                ) : (
+                  <HtmlView
+                    source={page.html}
+                    base={url}
+                    needle={findOpen ? findQuery : ''}
+                    current={findIndex}
+                    onNavigate={(target) => void navigate(target)}
+                  />
+                )}
+              </div>
+            )}
+            {page.plain && page.links.length > 0 ? (
               <div className="browser-links">
                 <div className="browser-links-title">{t('browser.links')}</div>
                 {page.links.map((link, position) => (
