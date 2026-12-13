@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { sys } from '@js-anything/sdk';
 
 /**
  * A deliberately small HTML renderer.
@@ -10,7 +11,7 @@ import type { ReactNode } from 'react';
 
 type HNode =
   | { kind: 'text'; text: string }
-  | { kind: 'el'; tag: string; href?: string; alt?: string; children: HNode[] };
+  | { kind: 'el'; tag: string; href?: string; alt?: string; src?: string; children: HNode[] };
 
 const ALLOWED = new Set([
   'h1',
@@ -79,7 +80,15 @@ function convert(node: Node): HNode[] {
   const children: HNode[] = [];
   for (const child of Array.from(element.childNodes)) children.push(...convert(child));
   if (tag === 'img') {
-    return [{ kind: 'el', tag: 'img', alt: element.getAttribute('alt') ?? '', children: [] }];
+    return [
+      {
+        kind: 'el',
+        tag: 'img',
+        alt: element.getAttribute('alt') ?? '',
+        src: element.getAttribute('src') ?? undefined,
+        children: [],
+      },
+    ];
   }
   if (tag === 'br' || tag === 'hr') return [{ kind: 'el', tag, children: [] }];
   if (!ALLOWED.has(tag)) return children;
@@ -156,6 +165,7 @@ interface RenderOptions {
   onNavigate: (target: string) => void;
   needle: string;
   current: number;
+  images: Record<string, string>;
 }
 
 function highlight(text: string, needle: string, options: RenderOptions, counter: { value: number }): ReactNode {
@@ -283,12 +293,18 @@ function renderNodes(nodes: HNode[], options: RenderOptions, counter: { value: n
           </button>
         );
       }
-      case 'img':
+      case 'img': {
+        const source = node.src ? resolveHref(options.base, node.src) : null;
+        const url = source ? options.images[source] : undefined;
+        if (url) {
+          return <img key={key} className="browser-img-real" src={url} alt={node.alt ?? ''} draggable={false} />;
+        }
         return (
           <span key={key} className="browser-img">
             🖼 {node.alt || 'image'}
           </span>
         );
+      }
       case 'table':
         return (
           <table key={key} className="browser-table">
@@ -350,8 +366,41 @@ export interface HtmlViewProps {
 }
 
 export function HtmlView({ source, base, needle = '', current = 0, onNavigate }: HtmlViewProps): React.ReactElement {
-  const parsed = parseHtml(source);
+  const parsed = useMemo(() => parseHtml(source), [source]);
+  const [images, setImages] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const targets = new Set<string>();
+    const visit = (nodes: HNode[]): void => {
+      for (const node of nodes) {
+        if (node.kind !== 'el') continue;
+        if (node.tag === 'img' && node.src) {
+          const resolved = resolveHref(base, node.src);
+          if (resolved && resolved.startsWith('jsa://')) targets.add(resolved);
+        }
+        visit(node.children);
+      }
+    };
+    visit(parsed.nodes);
+    let cancelled = false;
+    void (async () => {
+      const next: Record<string, string> = {};
+      for (const target of targets) {
+        try {
+          const bytes = await sys.fs.readFile(target.slice('jsa://'.length));
+          next[target] = URL.createObjectURL(new Blob([bytes.slice()], { type: 'image/png' }));
+        } catch {
+          // Missing image keeps the placeholder.
+        }
+      }
+      if (!cancelled && Object.keys(next).length > 0) setImages(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [parsed, base]);
+
   const counter = { value: 0 };
-  const options: RenderOptions = { base, onNavigate, needle, current };
+  const options: RenderOptions = { base, onNavigate, needle, current, images };
   return <div className="browser-doc">{renderNodes(parsed.nodes, options, counter)}</div>;
 }
