@@ -722,6 +722,7 @@ export const DICT: Record<string, [string, string]> = {
   'paint.dontSave': ['不保存', 'Do not save'],
   'cal.monthView': ['月', 'Month'],
   'cal.weekView': ['周', 'Week'],
+  'cal.todayShort': ['今天', 'Today'],
   'cal.today': ['今天', 'Today'],
   'cal.exportCsv': ['导出 CSV', 'Export CSV'],
   'cal.csvFile': ['日程.csv', 'schedule.csv'],

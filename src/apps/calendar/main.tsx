@@ -407,7 +407,8 @@ function App() {
             >
               <button type="button" className="cal-week-head" onClick={() => setSelected(date)}>
                 <span className="cal-week-name">{WEEKDAYS[date.getDay()]}</span>
-                <span className="cal-week-date">{date.getDate()}</span>
+                <span className={`cal-week-date${today ? ' is-today' : ''}`}>{date.getDate()}</span>
+                {today ? <span className="cal-week-today">{t('cal.todayShort')}</span> : null}
               </button>
               <div className="cal-week-events">
                 {dayEvents.map((text, index) => (
