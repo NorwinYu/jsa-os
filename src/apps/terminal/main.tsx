@@ -65,6 +65,10 @@ function parseAnsi(text: string): { segments: Segment[]; clear: boolean } {
 const EN = (): boolean => documentLanguage() === 'en';
 
 const TERM_EN: Record<string, string> = {
+  命令别名: 'Aliases',
+  别名: 'name',
+  命令: 'command',
+  添加: 'Add',
   已清屏: 'Screen cleared',
   行输出: 'lines',
   显示之前的输出: 'Show previous output',
@@ -349,6 +353,8 @@ function App() {
   const [input, setInput] = useState('');
   const [search, setSearch] = useState<{ index: number } | null>(null);
   const [envOpen, setEnvOpen] = useState(false);
+  const [aliasOpen, setAliasOpen] = useState(false);
+  const [aliasDraft, setAliasDraft] = useState({ name: '', value: '' });
   const [topOpen, setTopOpen] = useState(false);
   const [topRows, setTopRows] = useState<{ pid: number; appId: string; state: string; cpuMs: number; memory: number }[]>([]);
   const [topAt, setTopAt] = useState(0);
@@ -1368,6 +1374,84 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
         </div>
       ) : null}
 
+      {aliasOpen ? (
+        <div className="term-env-panel term-alias-panel">
+          <div className="term-env-head">
+            <span>{tf('命令别名')}</span>
+            <button type="button" className="term-env-close" onClick={() => setAliasOpen(false)} aria-label="close">
+              ×
+            </button>
+          </div>
+          {Object.entries(aliases).length === 0 ? (
+            <div className="term-env-empty">{tf('（没有别名）')}</div>
+          ) : (
+            Object.entries(aliases)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([name, value]) => (
+                <div key={name} className="term-alias-row">
+                  <button
+                    type="button"
+                    className="term-alias-use"
+                    title={`${name}=${value}`}
+                    onClick={() => {
+                      setInput((previous) => previous + name);
+                      setAliasOpen(false);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <span className="term-env-name">{name}</span>
+                    <span className="term-env-value">{value}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="term-alias-remove"
+                    aria-label="remove"
+                    onClick={() => {
+                      const next = { ...aliasesRef.current };
+                      delete next[name];
+                      setAliases(next);
+                      aliasesRef.current = next;
+                      writeRc(envRef.current, next);
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))
+          )}
+          <div className="term-alias-form">
+            <input
+              className="term-alias-input"
+              placeholder={tf('别名')}
+              value={aliasDraft.name}
+              onChange={(event) => setAliasDraft({ ...aliasDraft, name: event.target.value })}
+            />
+            <input
+              className="term-alias-input"
+              placeholder={tf('命令')}
+              value={aliasDraft.value}
+              onChange={(event) => setAliasDraft({ ...aliasDraft, value: event.target.value })}
+            />
+            <button
+              type="button"
+              className="term-env-hint"
+              onClick={() => {
+                const name = aliasDraft.name.trim();
+                const value = aliasDraft.value.trim();
+                if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(name) || value === '') return;
+                const next = { ...aliasesRef.current, [name]: value };
+                setAliases(next);
+                aliasesRef.current = next;
+                writeRc(envRef.current, next);
+                setAliasDraft({ name: '', value: '' });
+              }}
+            >
+              {tf('添加')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {envOpen ? (
         <div className="term-env-panel">
           <div className="term-env-head">
@@ -1568,6 +1652,18 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
             }
           }}
         />
+        <button
+          type="button"
+          className={`term-env-toggle${aliasOpen ? ' is-on' : ''}`}
+          title={tf('命令别名')}
+          onClick={(event) => {
+            event.stopPropagation();
+            setAliasOpen((value) => !value);
+            setEnvOpen(false);
+          }}
+        >
+          ALIAS
+        </button>
         <button
           type="button"
           className={`term-env-toggle${envOpen ? ' is-on' : ''}`}
