@@ -36,6 +36,41 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [bom, setBom] = useState(false);
   const [showLines, setShowLines] = useState(true);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+  const undoStack = useRef<string[]>([]);
+  const redoStack = useRef<string[]>([]);
+  const lastPush = useRef(0);
+
+  const snapshot = (): void => {
+    const now = Date.now();
+    if (now - lastPush.current < 400 && undoStack.current.length > 0) return;
+    lastPush.current = now;
+    undoStack.current = [...undoStack.current.slice(-99), valueRef.current];
+    redoStack.current = [];
+    setCanUndo(true);
+    setCanRedo(false);
+  };
+
+  const undo = (): void => {
+    const previous = undoStack.current.pop();
+    if (previous === undefined) return;
+    redoStack.current = [...redoStack.current, value];
+    setValue(previous);
+    setDirty(true);
+    setCanUndo(undoStack.current.length > 0);
+    setCanRedo(true);
+  };
+
+  const redo = (): void => {
+    const next = redoStack.current.pop();
+    if (next === undefined) return;
+    undoStack.current = [...undoStack.current, value];
+    setValue(next);
+    setDirty(true);
+    setCanRedo(redoStack.current.length > 0);
+    setCanUndo(true);
+  };
   const gutterRef = useRef<HTMLDivElement>(null);
   const prefsLoaded = useRef(false);
 
@@ -210,6 +245,10 @@ function App() {
       const text = new TextDecoder().decode(bytes);
       setBom(bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf);
       setValue(text);
+      undoStack.current = [];
+      redoStack.current = [];
+      setCanUndo(false);
+      setCanRedo(false);
       setCurrent(target);
       setDirty(false);
       setCaret({ line: 1, column: 1 });
@@ -356,6 +395,12 @@ function App() {
         </button>
         <button type="button" className="te-button" onClick={() => openFind(false)}>
           {t('te.find')}
+        </button>
+        <button type="button" className="te-button" onClick={undo} disabled={!canUndo}>
+          {t('te.undo')}
+        </button>
+        <button type="button" className="te-button" onClick={redo} disabled={!canRedo}>
+          {t('te.redo')}
         </button>
         <button
           type="button"
@@ -528,6 +573,7 @@ function App() {
         spellCheck={false}
         wrap="soft"
         onChange={(event) => {
+          snapshot();
           setValue(event.target.value);
           setDirty(true);
           updateCaret(event.target);
@@ -548,6 +594,17 @@ function App() {
           if (event.nativeEvent.isComposing) return;
           const modifier = event.ctrlKey || event.metaKey;
 
+          if (modifier && event.code === 'KeyZ') {
+            event.preventDefault();
+            if (event.shiftKey) redo();
+            else undo();
+            return;
+          }
+          if (modifier && event.code === 'KeyY') {
+            event.preventDefault();
+            redo();
+            return;
+          }
           if (modifier && event.code === 'KeyS') {
             event.preventDefault();
             void save();
