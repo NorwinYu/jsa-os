@@ -671,6 +671,7 @@ export const DICT: Record<string, [string, string]> = {
   'te.wholeWord': ['全词匹配', 'Whole word'],
   'te.undo': ['撤销', 'Undo'],
   'te.redo': ['重做', 'Redo'],
+  'te.wordWrap': ['自动换行', 'Wrap'],
   'te.lineNumbers': ['行号', 'Lines'],
   'te.find': ['查找', 'Find'],
   'te.recent': ['最近', 'Recent'],

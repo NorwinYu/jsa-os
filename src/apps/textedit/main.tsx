@@ -40,6 +40,7 @@ function App() {
   const [bom, setBom] = useState(false);
   const [showLines, setShowLines] = useState(true);
   const [lastDir, setLastDir] = useState('/home/文档');
+  const [wordWrap, setWordWrap] = useState(true);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const undoStack = useRef<string[]>([]);
@@ -84,9 +85,11 @@ function App() {
         const raw = JSON.parse(await sys.fs.readText('/home/.textedit.json')) as Partial<{
           showLines: boolean;
           lastDir: string;
+          wordWrap: boolean;
         }>;
         if (typeof raw.showLines === 'boolean') setShowLines(raw.showLines);
         if (typeof raw.lastDir === 'string' && raw.lastDir.startsWith('/')) setLastDir(raw.lastDir);
+        if (typeof raw.wordWrap === 'boolean') setWordWrap(raw.wordWrap);
       } catch {
         // First run.
       } finally {
@@ -97,8 +100,8 @@ function App() {
 
   useEffect(() => {
     if (!prefsLoaded.current) return;
-    void sys.fs.writeText('/home/.textedit.json', JSON.stringify({ showLines, lastDir }, null, 2)).catch(() => undefined);
-  }, [showLines, lastDir]);
+    void sys.fs.writeText('/home/.textedit.json', JSON.stringify({ showLines, lastDir, wordWrap }, null, 2)).catch(() => undefined);
+  }, [showLines, lastDir, wordWrap]);
   const [recent, setRecent] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
@@ -414,6 +417,15 @@ function App() {
         </button>
         <button
           type="button"
+          className={`te-button${wordWrap ? ' is-on' : ''}`}
+          onClick={() => setWordWrap((value) => !value)}
+          title={t('te.wordWrap')}
+          aria-pressed={wordWrap}
+        >
+          {t('te.wordWrap')}
+        </button>
+        <button
+          type="button"
           className={`te-button${showLines ? ' is-on' : ''}`}
           onClick={() => setShowLines((value) => !value)}
           title={t('te.lineNumbers')}
@@ -581,7 +593,7 @@ function App() {
           }}
         value={value}
         spellCheck={false}
-        wrap="soft"
+        wrap={wordWrap ? 'soft' : 'off'}
         onChange={(event) => {
           snapshot();
           setValue(event.target.value);
