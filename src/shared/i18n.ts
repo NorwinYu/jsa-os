@@ -989,6 +989,8 @@ export const DICT: Record<string, [string, string]> = {
   'music.playing': ['播放中', 'Playing'],
   'music.paused': ['已暂停', 'Paused'],
   'music.seek': ['进度', 'Seek'],
+  'music.search': ['搜索曲目', 'Search tracks'],
+  'music.noMatch': ['没有匹配的曲目', 'No matching tracks'],
   'music.volume': ['音量', 'Volume'],
   'music.hint': [
     '内置曲目通过内核音频设备（sys.audio）实时合成，应用本身不直接使用 WebAudio。',

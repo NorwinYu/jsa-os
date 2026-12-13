@@ -48,6 +48,7 @@ function App(): React.ReactElement {
   const en = documentLanguage() === 'en';
   const [trackId, setTrackId] = useState(TRACKS[0]!.id);
   const [playing, setPlaying] = useState(false);
+  const [trackQuery, setTrackQuery] = useState('');
   const [position, setPosition] = useState(0);
   const positionRef = useRef(0);
   positionRef.current = position;
@@ -270,8 +271,21 @@ function App(): React.ReactElement {
         </div>
       </div>
 
+      <div className="music-search-row">
+        <input
+          className="music-search"
+          value={trackQuery}
+          placeholder={t('music.search')}
+          spellCheck={false}
+          onChange={(event) => setTrackQuery(event.target.value)}
+        />
+      </div>
       <ul className="music-list">
-        {TRACKS.map((item) => (
+        {TRACKS.filter((item) => {
+          const needle = trackQuery.trim().toLowerCase();
+          if (needle === '') return true;
+          return `${item.titleZh} ${item.titleEn}`.toLowerCase().includes(needle);
+        }).map((item) => (
           <li key={item.id}>
             <button
               type="button"
@@ -289,6 +303,13 @@ function App(): React.ReactElement {
             </button>
           </li>
         ))}
+        {TRACKS.filter((item) => {
+          const needle = trackQuery.trim().toLowerCase();
+          if (needle === '') return true;
+          return `${item.titleZh} ${item.titleEn}`.toLowerCase().includes(needle);
+        }).length === 0 ? (
+          <li className="music-no-match">{t('music.noMatch')}</li>
+        ) : null}
       </ul>
 
       <div className="music-controls">

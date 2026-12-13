@@ -345,3 +345,31 @@
 .music-now.is-playing .music-cover {
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
 }
+
+/* Track search */
+.music-search-row {
+  padding: 0 14px 6px;
+}
+
+.music-search {
+  width: 100%;
+  height: 24px;
+  border: 1px solid rgba(0, 0, 0, 0.13);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  padding: 0 8px;
+}
+
+.music-no-match {
+  list-style: none;
+  padding: 10px 4px;
+  font-size: 11.5px;
+  opacity: 0.55;
+}
+
+:root[data-theme='dark'] .music-search {
+  border-color: rgba(255, 255, 255, 0.18);
+}
