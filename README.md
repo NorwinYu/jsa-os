@@ -1,5 +1,16 @@
 # JS Anything
 
+**A simulated desktop operating system that runs in the browser.**
+
+Windows, a Dock, a menu bar, a virtual disk, a file system, processes and system calls are all real software running on the page — next to an inspector that shows what the kernel is doing. Apps run in sandboxed iframes and can only reach the system through syscalls; the disk is a 64 MiB block device with JSFS stored in IndexedDB.
+
+```sh
+npm install
+npm run dev
+```
+
+Requires Node.js 22+. Type-check, tests and production build: `npm run typecheck && npm test && npm run build`. A Chinese quick start follows below.
+
 一个运行在浏览器里的模拟操作系统。页面里是一台台式电脑：窗口、Dock、菜单栏、虚拟磁盘、文件系统、进程和系统调用都是真的在跑，旁边还有一块可以实时观察内核动作的监视面板。
 
 应用跑在沙箱 iframe 里，只能通过系统调用访问文件、窗口和对话框。磁盘是一个 64 MiB 的块设备，文件系统 JSFS 直接读写 IndexedDB。
@@ -28,7 +39,7 @@ npm run dev
 
 ## 现在能做什么
 
-### 应用（29 个镜像：27 个窗口应用 + 2 个控制台程序；另有 1 个可选应用源）
+### 应用（30 个镜像：28 个窗口应用 + 2 个控制台程序；另有 1 个可选应用源）
 
 | 应用 | 说明 |
 |---|---|
@@ -122,7 +133,7 @@ src/fs         JSFS、块缓存、fsck
 src/kernel     进程表、系统调用、权限、Vfs、镜像、启动流程
 src/shell      桌面、窗口管理器、菜单栏、Dock、对话框、监视面板
 src/sdk        应用使用的 SDK
-src/apps       内置应用与调试示例（29 个镜像）
+src/apps       内置应用与调试示例（30 个镜像）
 store-apps     应用商店的可选应用镜像源（番茄钟、天气）
 docs           设计总览、规格、实施计划、进度
 ```
@@ -133,7 +144,7 @@ docs           设计总览、规格、实施计划、进度
 npm test
 ```
 
-当前 **225 条测试（33 个文件）**，覆盖路径规则、事件总线、内核生命周期、系统调用分发、镜像校验/安装/损坏自愈、设置的读写与去重降级、权限与授权（含按用户 home 映射）、块设备、块缓存、JSFS（含 2000 步随机模型对照和 `fsck`）、Vfs、窗口管理器（含虚拟桌面）、剪贴板、模糊匹配、单位换算、Markdown 渲染与调度器（自动化 / 倒计时 / 提醒 / 闹钟 / 通知稍后提醒）、搜索索引、计算器求值、2048 与扫雷逻辑、i18n 键覆盖、net 通配权限，以及终端 pi 的 `web_search` 解析。
+当前 **242 条测试（37 个文件）**，覆盖路径规则、事件总线、内核生命周期、系统调用分发、镜像校验/安装/损坏自愈、设置的读写与去重降级、权限与授权（含按用户 home 映射）、块设备、块缓存、JSFS（含 2000 步随机模型对照和 `fsck`）、Vfs、窗口管理器（含虚拟桌面）、剪贴板、模糊匹配、单位换算、Markdown 渲染与调度器（自动化 / 倒计时 / 提醒 / 闹钟 / 通知稍后提醒）、搜索索引、计算器求值、2048 与扫雷逻辑、i18n 键覆盖、net 通配权限，以及终端 pi 的 `web_search` 解析。
 
 另有 `npm run audit:theme` 检查浅色应用里是否残留未作用域的深色样式。
 
@@ -164,5 +175,15 @@ npm test
 - [docs/plan.md](docs/plan.md)：工程搭建、目录结构、任务拆分、验收标准。
 - [docs/progress.md](docs/progress.md)：每个阶段的实现状态和验收记录。
 - [docs/apps.md](docs/apps.md)：每个应用的系统集成度（哪些真用内核、哪些是纯本地 UI）与 pi 的真实接入情况。
-- [docs/acceptance.md](docs/acceptance.md)：235 条验收勾选项。
-- [docs/acceptance.md](docs/acceptance.md)：可勾选的验收清单，区分已自动验证和需要人工确认的项。
+- [docs/acceptance.md](docs/acceptance.md)：逐阶段验收记录与 200 轮小结。
+
+## 开源与许可
+
+- 许可证：[MIT](LICENSE)。
+- 第三方依赖与字体/图标声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 参与开发：[CONTRIBUTING.md](CONTRIBUTING.md)（应用必须走 SDK、必须双语、不要提交密钥）。
+- 安全模型与漏洞报告：[SECURITY.md](SECURITY.md)。沙箱用于**模拟隔离**，不是浏览器安全边界。
+
+## License
+
+MIT. See [LICENSE](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The sandbox isolates simulated apps, not the host machine: see [SECURITY.md](SECURITY.md).

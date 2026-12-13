@@ -1,7 +1,22 @@
 {
   "name": "js-anything",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
+  "description": "A simulated desktop operating system that runs in the browser: kernel, devices, syscalls, VFS and sandboxed apps.",
+  "license": "MIT",
+  "keywords": [
+    "os",
+    "simulator",
+    "browser",
+    "kernel",
+    "desktop",
+    "sandbox",
+    "javascript",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "scripts": {
     "build:apps": "node scripts/build-apps.mjs",
