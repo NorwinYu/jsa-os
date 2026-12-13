@@ -66,6 +66,7 @@ const EN = (): boolean => documentLanguage() === 'en';
 
 const TERM_EN: Record<string, string> = {
   命令历史: 'History',
+  行: 'lines',
   清空历史: 'Clear history',
   命令别名: 'Aliases',
   别名: 'name',
@@ -80,6 +81,7 @@ const TERM_EN: Record<string, string> = {
   '用法：cp <源> <目标>': 'usage: cp <src> <dst>',
   '用法：grep [-i] [-v] [-n] <模式> [文件]': 'usage: grep [-i] [-v] [-n] <pattern> [file]',
   '用法：tee [-a] <文件>': 'usage: tee [-a] <file>',
+  '用法：less <文件>': 'usage: less <file>',
   '用法：mkdir <目录>': 'usage: mkdir <dir>',
   '用法：mv <源> <目标>': 'usage: mv <src> <dst>',
   '用法：open <路径>': 'usage: open <path>',
@@ -191,6 +193,7 @@ const HELP_EN = [
   'ls [-l] [dir]       list a directory; -l shows modification times',
   'cd [dir]            change directory: ~ is home, - is the previous directory',
   'cat [file]          print a file; reads piped input without arguments',
+  'less <file>         page through a file; q or Esc closes the pager',
   'mkdir <dir>         create a directory',
   'touch <file>        create an empty file',
   'rm [-r] <path>      remove a file or directory',
@@ -261,6 +264,7 @@ const COMMANDS = [
   'rm',
   'sort',
   'tee',
+  'less',
   'source',
   'tail',
   'touch',
@@ -361,6 +365,7 @@ function App() {
   const [aliasOpen, setAliasOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyList, setHistoryList] = useState<string[]>([]);
+  const [pager, setPager] = useState<{ title: string; lines: string[] } | null>(null);
   const HISTORY_FILE = '/home/.shell-history';
   const [aliasDraft, setAliasDraft] = useState({ name: '', value: '' });
   const [topOpen, setTopOpen] = useState(false);
@@ -724,6 +729,13 @@ function App() {
             return `${long ? `\u001b[90m${meta}\u001b[0m` : meta}${shown}`;
           })
           .join('\n');
+      }
+      case 'less': {
+        const target = args.find((arg) => !arg.startsWith('-'));
+        if (!target) throw new Error(tf('用法：less <文件>'));
+        const text = await sys.fs.readText(absolute(target));
+        setPager({ title: absolute(target), lines: text.split('\n') });
+        return '';
       }
       case 'cat':
         return readStdinOrFile(args[0], stdin);
@@ -1381,6 +1393,26 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
             tf('未找到')}
         </div>
       ) : null}
+      {pager ? (
+        <div className="term-pager">
+          <div className="term-env-head">
+            <span className="term-pager-title">{pager.title}</span>
+            <span className="term-top-meta">{pager.lines.length} {tf('行')}</span>
+            <button type="button" className="term-env-close" onClick={() => setPager(null)} aria-label="close">
+              ×
+            </button>
+          </div>
+          <pre className="term-pager-body">
+            {pager.lines.map((line, index) => (
+              <div key={index} className="term-pager-line">
+                <span className="term-pager-number">{index + 1}</span>
+                <span>{line}</span>
+              </div>
+            ))}
+          </pre>
+        </div>
+      ) : null}
+
       {topOpen ? (
         <div className="term-top">
           <div className="term-env-head">
@@ -1595,6 +1627,11 @@ function splitList(line: string): { text: string; join: ';' | '&&' | '||' }[] {
           onClick={updateCaret}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
+            if (pager && (event.key === 'Escape' || event.key === 'q')) {
+              event.preventDefault();
+              setPager(null);
+              return;
+            }
             if (topOpen && event.key === 'Escape') {
               event.preventDefault();
               setTopOpen(false);
