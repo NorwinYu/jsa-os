@@ -9699,6 +9699,7 @@ var x = {
 	"fm.recent": ["最近使用", "Recent"],
 	"fm.clearRecent": ["清空最近", "Clear recent"],
 	"fm.recentEmpty": ["最近还没有打开过文件", "No recent files yet"],
+	"fm.newTextFileShortcut": ["新建文件（⌘⌥⇧N）", "New file (⌘⌥⇧N)"],
 	"fm.newFolder": ["新建文件夹", "New folder"],
 	"fm.name": ["名称", "Name"],
 	"fm.modified": ["修改日期", "Modified"],

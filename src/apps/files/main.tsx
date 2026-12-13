@@ -922,7 +922,7 @@ function App() {
       }
       if (modifier && event.shiftKey && event.code === 'KeyN') {
         event.preventDefault();
-        void createNew('dir');
+        void createNew(event.altKey ? 'file' : 'dir');
         return;
       }
       if (event.key === 'F2' && selected.length === 1) {
@@ -1226,6 +1226,9 @@ function App() {
         </button>
         <button type="button" className="fm-action" onClick={() => void createNew('dir')}>
           {t('fm.newFolder')}
+        </button>
+        <button type="button" className="fm-action" onClick={() => void createNew('file')}>
+          {t('fm.newTextFile')}
         </button>
         <div className="fm-recent-wrap">
           <button
