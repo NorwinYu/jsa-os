@@ -2897,3 +2897,12 @@ html[data-theme='dark'] .menubar-desktop-dot.is-active {
 #screen[data-high-contrast='true'] .wm-titlebar {
   font-weight: 650;
 }
+
+/* Read notifications stay visible but recede. */
+.notify-row.is-read .notify-item {
+  opacity: 0.55;
+}
+
+.notify-row.is-read .notify-item-title {
+  font-weight: 500;
+}

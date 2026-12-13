@@ -122,6 +122,37 @@ export function Desktop({ kernel, shell }: DesktopProps) {
   stateRef.current = state;
 
   const [unread, setUnread] = useState(0);
+  const [readIds, setReadIds] = useState<number[]>(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('jsa.notify.read') ?? '[]') as unknown;
+      return Array.isArray(raw) ? raw.filter((item): item is number => typeof item === 'number').slice(-200) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const markRead = (id: number): void => {
+    setReadIds((previous) => {
+      if (previous.includes(id)) return previous;
+      const next = [...previous, id].slice(-200);
+      try {
+        localStorage.setItem('jsa.notify.read', JSON.stringify(next));
+      } catch {
+        // Badge only.
+      }
+      return next;
+    });
+  };
+
+  const markAllRead = (): void => {
+    const next = [...new Set([...readIds, ...notes.map((note) => note.id)])].slice(-200);
+    setReadIds(next);
+    try {
+      localStorage.setItem('jsa.notify.read', JSON.stringify(next));
+    } catch {
+      // Badge only.
+    }
+  };
   const [centerOpen, setCenterOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [clipHistory, setClipHistory] = useState<{ text: string; at: number }[]>([]);
@@ -847,6 +878,9 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               <div className="notify-center">
                 <div className="notify-center-head">
                   <span>{tr(state.language, 'notify.center')}</span>
+                  <button type="button" className="notify-clear" onClick={markAllRead} disabled={notes.length === 0}>
+                    {tr(state.language, 'notify.readAll')}
+                  </button>
                   <button
                     type="button"
                     className="notify-clear"
@@ -959,11 +993,12 @@ export function Desktop({ kernel, shell }: DesktopProps) {
                           {collapsed
                             ? null
                             : group.map((note) => (
-                                <div key={note.id} className="notify-row">
+                                <div key={note.id} className={`notify-row${readIds.includes(note.id) ? ' is-read' : ''}`}>
                                   <button
                                     type="button"
                                     className="notify-item"
                                     onClick={() => {
+                                      markRead(note.id);
                                       if (app) shell.launch(app.id);
                                       setCenterOpen(false);
                                     }}
@@ -1065,7 +1100,7 @@ export function Desktop({ kernel, shell }: DesktopProps) {
               shell={shell}
               language={state.language}
               appName={appName ?? tr(state.language, 'app.desktop')}
-              unread={unread}
+              unread={notes.filter((note) => !readIds.includes(note.id)).length}
               desktop={wmState.activeDesktop}
               onSwitchDesktop={() => shell.switchDesktop(1)}
               onOverview={() => setOverviewOpen((value) => !value)}
