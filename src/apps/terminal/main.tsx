@@ -367,7 +367,7 @@ function App() {
   const [lines, setLines] = useState<Line[]>([
     {
       kind: 'out',
-      text: EN() ? 'JS Anything terminal. Type help for commands.' : 'JS Anything 终端。输入 help 查看命令。',
+      text: EN() ? 'JSA OS terminal. Type help for commands.' : 'JSA OS 终端。输入 help 查看命令。',
     },
   ]);
   const [input, setInput] = useState('');
@@ -443,7 +443,7 @@ function App() {
   const RC_FILE = '/home/.shellrc';
 
   const writeRc = (nextEnv: Record<string, string>, nextAliases: Record<string, string>): void => {
-    const lines = ['# JS Anything shell configuration', ''];
+    const lines = ['# JSA OS shell configuration', ''];
     for (const [name, value] of Object.entries(nextEnv).sort(([a], [b]) => a.localeCompare(b))) {
       lines.push(`export ${name}=${value}`);
     }

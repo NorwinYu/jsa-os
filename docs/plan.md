@@ -197,7 +197,7 @@ console.log(`built ${images.length} images: ${ids.join(', ')}`);
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JS Anything</title>
+  <title>JSA OS</title>
 </head>
 <body>
   <div id="page"></div>

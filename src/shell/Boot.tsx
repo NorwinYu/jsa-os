@@ -15,7 +15,7 @@ export function Boot({ phase, stepLabel, error, onRetry, onReinstall }: BootProp
           <rect x="2" y="2" width="44" height="44" rx="12" fill="#0a84ff" />
           <path d="M15 33V15m0 8h18m0 10V15" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
         </svg>
-        <div className="boot-name">JS Anything</div>
+        <div className="boot-name">JSA OS</div>
       </div>
 
       {phase === 'error' ? (

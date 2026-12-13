@@ -1,5 +1,5 @@
 {
-  "name": "js-anything",
+  "name": "jsa-os",
   "version": "0.1.0",
   "private": true,
   "description": "A simulated desktop operating system that runs in the browser: kernel, devices, syscalls, VFS and sandboxed apps.",

@@ -66,7 +66,7 @@ describe('JSFS formatting and mounting', () => {
     expect(await listDir(fs, '/')).toEqual(['apps', 'home', 'system', 'tmp']);
     expect(await listDir(fs, '/home')).toEqual(['图片', '文档']);
     expect(await listDir(fs, '/home/文档')).toEqual(['欢迎.txt']);
-    expect(new TextDecoder().decode(await readFile(fs, '/home/文档/欢迎.txt'))).toContain('JS Anything');
+    expect(new TextDecoder().decode(await readFile(fs, '/home/文档/欢迎.txt'))).toContain('JSA OS');
 
     const stats = await fs.statfs();
     expect(stats.totalBlocks).toBe(16384);

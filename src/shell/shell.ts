@@ -647,7 +647,7 @@ export class Shell implements WindowHost {
   showAbout(): void {
     const language = this.state.language;
     void this.prompt({
-      title: 'JS Anything',
+      title: 'JSA OS',
       message: `${tr(language, 'about.version')}\n${tr(language, 'about.message')}`,
       buttons: [tr(language, 'about.ok')],
     });

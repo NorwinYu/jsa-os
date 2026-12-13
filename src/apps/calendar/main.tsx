@@ -176,7 +176,7 @@ function App() {
     const lines: string[] = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//JS Anything//Calendar//CN',
+      'PRODID:-//JSA OS//Calendar//CN',
       'CALSCALE:GREGORIAN',
     ];
     for (const key of keys) {

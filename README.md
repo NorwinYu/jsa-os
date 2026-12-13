@@ -1,4 +1,4 @@
-# JS Anything
+# JSA OS
 
 **A simulated desktop operating system that runs in the browser.**
 

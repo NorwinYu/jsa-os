@@ -406,7 +406,7 @@ function App() {
         <div className="about-hero">
           <div className="about-mark">JS</div>
           <div className="about-hero-text">
-            <div className="about-name">JS Anything</div>
+            <div className="about-name">JSA OS</div>
             <div className="about-version">{t('about.version')} 0.1.0</div>
           </div>
         </div>

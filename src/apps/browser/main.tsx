@@ -25,9 +25,9 @@ interface Page {
 }
 
 const START_PAGE = `<!doctype html>
-<html><head><title>JS Anything 起始页</title></head>
+<html><head><title>JSA OS 起始页</title></head>
 <body>
-  <h1>JS Anything 起始页</h1>
+  <h1>JSA OS 起始页</h1>
   <p>这是一个跑在模拟系统里的浏览器：本地页面通过文件系统读取，网络页面通过内核 net.fetch 抓取。</p>
   <p>地址栏支持：</p>
   <ul>
@@ -42,7 +42,7 @@ const START_PAGE = `<!doctype html>
 </body></html>`;
 
 const DEMO_PAGE = `<!doctype html>
-<html><head><title>示例页面 · JS Anything</title></head>
+<html><head><title>示例页面 · JSA OS</title></head>
 <body>
   <h1>这是一个本地页面</h1>
   <p>它由浏览器写入虚拟磁盘 <code>/home/示例.html</code>，再从文件系统读回来渲染。</p>

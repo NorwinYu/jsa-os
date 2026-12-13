@@ -13,7 +13,7 @@ interface WireToolCall {
 }
 
 const toWire = (messages: ChatMessage[], tools: ToolSpec[]): unknown[] => {
-  const system = '你是运行在 JS Anything 中的编程智能体，可以读写 /home 下的文件。';
+  const system = '你是运行在 JSA OS 中的编程智能体，可以读写 /home 下的文件。';
   return [
     { role: 'system', content: system },
     ...messages.map((message) => {

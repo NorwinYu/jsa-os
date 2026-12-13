@@ -8991,7 +8991,7 @@ var e = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e
 new TextEncoder();
 // src/sdk/index.ts
 var f = globalThis.__jsa;
-if (!f) throw Error("@js-anything/sdk must run inside a JS Anything container");
+if (!f) throw Error("@js-anything/sdk must run inside a JSA OS container");
 var p = f, m = /* @__PURE__ */ new Map(), h = /* @__PURE__ */ new Map(), g = 1;
 function _(e, t = []) {
 	let n = g;
@@ -9223,7 +9223,7 @@ var x = {
 	"menu.cascade": ["层叠窗口", "Cascade windows"],
 	"menu.overview": ["显示全部窗口", "Show All Windows"],
 	"menu.shortcuts": ["快捷键与设置", "Shortcuts & Settings"],
-	"menubar.about": ["关于 JS Anything", "About JS Anything"],
+	"menubar.about": ["关于 JSA OS", "About JSA OS"],
 	"menubar.light": ["浅色外观", "Light appearance"],
 	"menubar.dark": ["深色外观", "Dark appearance"],
 	"menubar.system": ["跟随系统外观", "Follow system appearance"],
@@ -9242,7 +9242,7 @@ var x = {
 	"lock.pinHint": ["输入 4 位 PIN 后按回车", "Enter your 4-digit PIN and press Enter"],
 	"lock.cooldown": ["尝试次数过多，请 {n} 秒后再试", "Too many attempts — try again in {n}s"],
 	"lock.pinWrong": ["PIN 不正确", "Wrong PIN"],
-	"lock.user": ["JS Anything", "JS Anything"],
+	"lock.user": ["JSA OS", "JSA OS"],
 	"ag.newSession": ["新会话", "New session"],
 	"ag.saved": ["已保存（密钥以明文存放在 /home/.agent.json）", "Saved (the key is stored in plain text at /home/.agent.json)"],
 	"ag.saveFailed": ["保存失败", "Save failed"],

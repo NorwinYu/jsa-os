@@ -50,7 +50,7 @@ interface ContainerState {
 
 const container = (globalThis as unknown as { __jsa?: ContainerState }).__jsa;
 if (!container) {
-  throw new Error('@js-anything/sdk must run inside a JS Anything container');
+  throw new Error('@js-anything/sdk must run inside a JSA OS container');
 }
 
 const state: ContainerState = container;

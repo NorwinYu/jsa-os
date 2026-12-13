@@ -771,7 +771,7 @@ function markFree(bitmap: Uint8Array, block: number): void {
   bitmap[index] = (bitmap[index] ?? 0) & ~(1 << (block & 7));
 }
 
-const WELCOME_TEXT = `欢迎使用 JS Anything。
+const WELCOME_TEXT = `欢迎使用 JSA OS。
 
 这是一个运行在浏览器里的模拟操作系统。
 你正在看的这个文件保存在一块虚拟磁盘上，磁盘的数据存在浏览器里。
