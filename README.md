@@ -29,8 +29,22 @@ It is **not** a virtual machine and **not** a security product. It does not emul
 - Install an extra app from the App Store (signed catalog) or write your own against the SDK.
 - Watch the kernel work in the inspector while all of the above happens.
 
-![Terminal](docs/screenshots/phase5-terminal-flow.png)
-![Browser](docs/screenshots/phase5-browser-render.png)
+## Screenshots
+
+| | |
+|---|---|
+| ![Terminal](docs/screenshots/phase5-terminal-flow.png) | ![Browser](docs/screenshots/phase5-browser-render.png) |
+| Terminal: prompt follows output, pipes, aliases, `jsa://` URLs | Browser: sanitized HTML rendering with local images |
+| ![Files](docs/screenshots/phase2-files.png) | ![Photos](docs/screenshots/phase5-photos-en.png) |
+| Files: tabs, thumbnails, drag and drop, ZIP | Photos: albums, slideshow, wallpaper |
+| ![Calendar](docs/screenshots/phase5-calendar-week.png) | ![Mail](docs/screenshots/phase5-mail-remove-attach.png) |
+| Calendar: week view, drag to reschedule, CSV export | Mail: drafts, search, attachments |
+| ![Settings](docs/screenshots/phase5-settings-search.png) | ![Editor](docs/screenshots/phase5-textedit-wrap.png) |
+| Settings: searchable navigation, permissions | Text editor: encodings, wrap, line numbers, size |
+| ![Paint](docs/screenshots/phase3-paint.png) | ![Music](docs/screenshots/phase5-music-search.png) |
+| Paint: brushes, shapes, undo, PNG save | Music: synthesized tracks, search, equalizer |
+| ![App Store](docs/screenshots/phase5-appstore-catalog.png) | ![Lock screen](docs/screenshots/phase5-lock-en.png) |
+| App Store: signed catalog, permissions, updates | Lock screen: multi-user, PIN, blurred wallpaper |
 
 ## Quick start
 

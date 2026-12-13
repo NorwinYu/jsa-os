@@ -7,3 +7,20 @@ coverage
 .env.*
 public/images
 scripts/.store-key.json
+
+# Only representative screenshots live in the repository; the full evidence
+# set is archived outside git (see docs/progress.md).
+docs/screenshots/*
+!docs/screenshots/phase5-desktop-en.png
+!docs/screenshots/phase2-files.png
+!docs/screenshots/phase5-terminal-flow.png
+!docs/screenshots/phase5-browser-render.png
+!docs/screenshots/phase5-photos-en.png
+!docs/screenshots/phase5-calendar-week.png
+!docs/screenshots/phase5-mail-remove-attach.png
+!docs/screenshots/phase5-settings-search.png
+!docs/screenshots/phase5-textedit-wrap.png
+!docs/screenshots/phase3-paint.png
+!docs/screenshots/phase5-music-search.png
+!docs/screenshots/phase5-appstore-catalog.png
+!docs/screenshots/phase5-lock-en.png
