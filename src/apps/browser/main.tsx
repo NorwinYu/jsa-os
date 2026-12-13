@@ -186,7 +186,8 @@ function App(): React.ReactElement {
         source = t('browser.local');
         status = 'jsa://start';
       } else if (target.startsWith('jsa://') || target.startsWith('/')) {
-        const path = target.startsWith('jsa://') ? target.slice('jsa://'.length) : target;
+        let path = target.startsWith('jsa://') ? target.slice('jsa://'.length) : target;
+        if (!path.startsWith('/')) path = `/${path}`;
         const stat = await sys.fs.stat(path);
         if (stat.type === 'dir') {
           const entries = await sys.fs.readdir(path);
@@ -317,6 +318,23 @@ function App(): React.ReactElement {
           {t('browser.demo')}
         </button>
       </div>
+
+      {bookmarks.length > 0 ? (
+        <div className="browser-bookmarks-bar">
+          {bookmarks.slice(0, 8).map((item) => (
+            <button
+              type="button"
+              key={item.url}
+              className={`browser-bookmark-chip${item.url === url ? ' is-active' : ''}`}
+              title={item.url}
+              onClick={() => void navigate(item.url)}
+            >
+              <span className="browser-bookmark-dot" aria-hidden="true" />
+              <span className="browser-bookmark-name">{item.title}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {findOpen ? (
         <div className="browser-find">
