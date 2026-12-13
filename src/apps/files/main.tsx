@@ -121,6 +121,19 @@ function App() {
   const setCwd = (next: string): void => updateActive({ cwd: next });
   const [entries, setEntries] = useState<DirEntry[]>([]);
 
+  const clearRecent = async (): Promise<void> => {
+    setRecent([]);
+    await sys.fs.writeText('/home/最近文档.json', JSON.stringify([], null, 2)).catch(() => undefined);
+  };
+
+  const forgetRecent = async (target: string): Promise<void> => {
+    const next = recent.filter((item) => item.path !== target);
+    setRecent(next);
+    await sys.fs
+      .writeText('/home/最近文档.json', JSON.stringify(next.map((item) => item.path), null, 2))
+      .catch(() => undefined);
+  };
+
   const loadRecent = async (): Promise<void> => {
     try {
       const list = JSON.parse(await sys.fs.readText('/home/最近文档.json')) as string[];
@@ -1203,20 +1216,37 @@ function App() {
               {recent.length === 0 ? (
                 <div className="fm-recent-empty">{t('fm.recentEmpty')}</div>
               ) : (
-                recent.map((item) => (
-                  <button
-                    key={item.path}
-                    type="button"
-                    className="fm-recent-item"
-                    onClick={() => {
-                      setRecentOpen(false);
-                      void sys.proc.open(item.path).catch(() => undefined);
-                    }}
-                  >
-                    <span className="fm-recent-name">{item.name}</span>
-                    <span className="fm-recent-dir">{item.path.slice(0, item.path.lastIndexOf('/'))}</span>
-                  </button>
-                ))
+                <>
+                  <div className="fm-recent-head">
+                    <span>{recent.length} {t('fm.items')}</span>
+                    <button type="button" className="fm-recent-clear" onClick={() => void clearRecent()}>
+                      {t('fm.clearRecent')}
+                    </button>
+                  </div>
+                  {recent.map((item) => (
+                    <div key={item.path} className="fm-recent-row">
+                      <button
+                        type="button"
+                        className="fm-recent-item"
+                        onClick={() => {
+                          setRecentOpen(false);
+                          void sys.proc.open(item.path).catch(() => undefined);
+                        }}
+                      >
+                        <span className="fm-recent-name">{item.name}</span>
+                        <span className="fm-recent-dir">{item.path.slice(0, item.path.lastIndexOf('/'))}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="fm-recent-remove"
+                        aria-label={t('te.removeRecent')}
+                        onClick={() => void forgetRecent(item.path)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </>
               )}
             </div>
           ) : null}
