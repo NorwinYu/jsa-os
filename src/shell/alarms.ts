@@ -11,9 +11,16 @@ export interface Alarm {
 
 const FILE = '/home/.alarms.json';
 
+
+/** Scheduler files live in the current user's home (virtual /home maps there). */
+const filePath = (kernel: Kernel): string => {
+  const mapper = (kernel as unknown as { homePath?: (path: string) => string }).homePath;
+  return mapper ? mapper.call(kernel, FILE) : FILE;
+};
+
 export const readAlarms = async (kernel: Kernel): Promise<Alarm[]> => {
   try {
-    const parsed = JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(FILE))) as Alarm[];
+    const parsed = JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(filePath(kernel)))) as Alarm[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -40,6 +47,6 @@ export async function fireDueAlarms(kernel: Kernel, now = Date.now()): Promise<n
     changed = true;
     kernel.notify(0, alarm.label || '闹钟', `闹钟 ${alarm.time}`);
   }
-  if (changed) await kernel.vfs.writeFile(FILE, new TextEncoder().encode(JSON.stringify(list)));
+  if (changed) await kernel.vfs.writeFile(filePath(kernel), new TextEncoder().encode(JSON.stringify(list)));
   return fired;
 }

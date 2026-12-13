@@ -648,6 +648,20 @@ export class Kernel {
     return { played };
   }
 
+  /** System sounds (reminders, alerts) that are not tied to an app process. */
+  playTone(tone: { frequency: number; durationMs: number; gain?: number; atMs?: number }): boolean {
+    this.audioStats.tones += 1;
+    this.audioStats.recent.push(Math.round(tone.frequency));
+    if (this.audioStats.recent.length > 48) this.audioStats.recent.splice(0, this.audioStats.recent.length - 48);
+    return this.audio.play({
+      frequency: tone.frequency,
+      durationMs: tone.durationMs,
+      gain: tone.gain ?? 0.25,
+      atMs: tone.atMs ?? 0,
+      type: 'sine',
+    });
+  }
+
   audioGain(pid: number, raw: unknown): unknown {
     const proc = this.procs.get(pid);
     if (!proc) throw new SysError('ENOENT', 'no such process');

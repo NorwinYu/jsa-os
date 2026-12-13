@@ -9,9 +9,16 @@ export interface SnoozedNotification {
 
 const FILE = '/home/.snoozed.json';
 
+
+/** Scheduler files live in the current user's home (virtual /home maps there). */
+const filePath = (kernel: Kernel): string => {
+  const mapper = (kernel as unknown as { homePath?: (path: string) => string }).homePath;
+  return mapper ? mapper.call(kernel, FILE) : FILE;
+};
+
 export const readSnoozed = async (kernel: Kernel): Promise<SnoozedNotification[]> => {
   try {
-    const parsed = JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(FILE))) as SnoozedNotification[];
+    const parsed = JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(filePath(kernel)))) as SnoozedNotification[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -19,7 +26,7 @@ export const readSnoozed = async (kernel: Kernel): Promise<SnoozedNotification[]
 };
 
 export const writeSnoozed = async (kernel: Kernel, list: SnoozedNotification[]): Promise<void> => {
-  await kernel.vfs.writeFile(FILE, new TextEncoder().encode(JSON.stringify(list)));
+  await kernel.vfs.writeFile(filePath(kernel), new TextEncoder().encode(JSON.stringify(list)));
 };
 
 /** Re-post notifications whose snooze deadline passed. */

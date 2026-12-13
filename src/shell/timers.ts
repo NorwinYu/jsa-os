@@ -9,9 +9,16 @@ export interface PendingTimer {
 
 const FILE = '/home/.timers.json';
 
+
+/** Scheduler files live in the current user's home (virtual /home maps there). */
+const filePath = (kernel: Kernel): string => {
+  const mapper = (kernel as unknown as { homePath?: (path: string) => string }).homePath;
+  return mapper ? mapper.call(kernel, FILE) : FILE;
+};
+
 export const readTimers = async (kernel: Kernel): Promise<PendingTimer[]> => {
   try {
-    const parsed = JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(FILE))) as PendingTimer[];
+    const parsed = JSON.parse(new TextDecoder().decode(await kernel.vfs.readFile(filePath(kernel)))) as PendingTimer[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -19,7 +26,7 @@ export const readTimers = async (kernel: Kernel): Promise<PendingTimer[]> => {
 };
 
 export const writeTimers = async (kernel: Kernel, list: PendingTimer[]): Promise<void> => {
-  await kernel.vfs.writeFile(FILE, new TextEncoder().encode(JSON.stringify(list)));
+  await kernel.vfs.writeFile(filePath(kernel), new TextEncoder().encode(JSON.stringify(list)));
 };
 
 /** Fire every timer whose deadline passed, even if the app that set it is closed. */
