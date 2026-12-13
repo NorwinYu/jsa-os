@@ -642,3 +642,26 @@ body,
   padding: 0 4px;
 }
 
+
+.photos-undo {
+  border: 1px solid rgba(10, 132, 255, 0.45);
+  border-radius: 5px;
+  background: rgba(10, 132, 255, 0.1);
+  color: #0a84ff;
+  font: inherit;
+  font-size: 10.5px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+
+/* Album sections share one scroll container so the status bar stays visible. */
+.photos-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.photos-scroll .photos-grid {
+  flex: none;
+  overflow: visible;
+}

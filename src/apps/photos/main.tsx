@@ -25,6 +25,7 @@ function App() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  const [undoDelete, setUndoDelete] = useState<{ path: string; bytes: Uint8Array } | null>(null);
   const [loading, setLoading] = useState(true);
   const [slideIndex, setSlideIndex] = useState<number | null>(null);
   const [playing, setPlaying] = useState(true);
@@ -251,8 +252,12 @@ function App() {
     });
     if (answer !== 1) return;
     try {
+      const bytes = await sys.fs.readFile(selected);
       await sys.fs.unlink(selected);
       setSelected(null);
+      setUndoDelete({ path: selected, bytes });
+      setStatus(t('photos.deleted'));
+      window.setTimeout(() => setUndoDelete((current) => (current?.path === selected ? null : current)), 10_000);
       await refresh();
     } catch {
       setStatus(t('photos.deleteFailed'));
@@ -394,17 +399,21 @@ function App() {
           );
           const columns = { gridTemplateColumns: `repeat(auto-fill, minmax(${cell}px, 1fr))` };
           if (folder === '' && folders.length > 1) {
-            return folders.map(([dir, count]) => (
-              <div key={dir || 'root'} className="photos-section">
-                <div className="photos-section-head">
-                  <span className="photos-section-name">{dir === '' ? '根目录' : dir}</span>
-                  <span className="photos-section-count">{count}</span>
-                </div>
-                <div className="photos-grid" style={columns}>
-                  {visible.filter((photo) => photo.dir === dir).map(renderPhoto)}
-                </div>
+            return (
+              <div className="photos-scroll">
+                {folders.map(([dir, count]) => (
+                  <div key={dir || 'root'} className="photos-section">
+                    <div className="photos-section-head">
+                      <span className="photos-section-name">{dir === '' ? '根目录' : dir}</span>
+                      <span className="photos-section-count">{count}</span>
+                    </div>
+                    <div className="photos-grid" style={columns}>
+                      {visible.filter((photo) => photo.dir === dir).map(renderPhoto)}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ));
+            );
           }
           return (
             <div className="photos-grid" style={columns}>
@@ -416,6 +425,26 @@ function App() {
 
       <div className="photos-status">
         <span>{status || (selected ? path.basename(selected) : t('photos.hint'))}</span>
+        {undoDelete ? (
+          <button
+            type="button"
+            className="photos-undo"
+            onClick={() => {
+              void (async () => {
+                try {
+                  await sys.fs.writeFile(undoDelete.path, undoDelete.bytes);
+                  setUndoDelete(null);
+                  setStatus(t('photos.restored'));
+                  await refresh();
+                } catch {
+                  setStatus(t('photos.deleteFailed'));
+                }
+              })();
+            }}
+          >
+            {t('photos.undo')}
+          </button>
+        ) : null}
         <select
           className="photos-interval"
           value={intervalMs}
